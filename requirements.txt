@@ -1,0 +1,6 @@
+# Versions used for the P0 audit (Python 3.12.1). Extend as phases add models.
+numpy==1.26.4        # arrays, the audit cache
+pandas==2.2.0        # CSV reading, tables
+# external tool: pdftotext (Poppler), only for src/audit/a_paper_tables.py
+# later phases (pin when installed): scikit-learn, lightgbm==4.6.0 (4.7.0 crashed on Windows), statsforecast,
+# neuralforecast, matplotlib

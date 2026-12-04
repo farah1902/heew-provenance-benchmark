@@ -1,0 +1,9 @@
+# Paper handoff
+
+State of the science for the writer. Written in P9 (see `RESEARCH_PLAYBOOK.md` §9). Until then, read `docs/research_guide.md`, `docs/decisions.md` and `docs/findings.md`.
+
+## Claims the paper must NOT make
+
+- That HEEW's published files went through the CRAC stage (F02).
+- That curated cells can be found reliably without raw data (F10).
+- That the community/region files are measured campus totals (F07).

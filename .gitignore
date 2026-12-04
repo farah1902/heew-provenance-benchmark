@@ -1,0 +1,16 @@
+# input data: never committed (rebuilt by tools/get_data.py, pinned by SHA-256)
+data/raw/
+data/external/
+data/interim/
+*.zip
+*.pdf
+
+# regenerable caches
+results/audit/cache/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# local tooling
+.claude/settings.local.json
+.env

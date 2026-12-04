@@ -1,0 +1,512 @@
+# Research guide: hidden curation in a public energy dataset and its effect on forecasting benchmarks
+
+`docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
+
+**Status:** v1.0 (2026-12-04). Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+
+---
+
+## 1. Summary
+
+**Pitch.** Public energy datasets are often released after their authors have cleaned them: missing values are filled in and outliers are replaced. Forecasting papers then rank models on these files as if every value had been measured. HEEW (Dong et al., *Scientific Data* 2025) is unusual: it publishes the raw data and the cleaning code alongside the cleaned files, and that code reproduces the cleaned files exactly. This gives a cell-level record of which values were measured and which were created or deleted by the authors. We use that record to measure how much a dataset's own cleaning changes forecasting accuracy and model rankings. We then test whether the effect carries over by applying the same cleaning to a second dataset.
+
+**Core idea.** Each cleaning intervention (filling, replacing a value, deleting readings into a "not installed" placeholder, recomputing aggregates) leaves synthetic or missing values at a different level of the building hierarchy and in a different part of the load distribution. As a result, the same models can be ranked differently depending on which version of the data they are trained on and which cells they are scored on.
+
+**Contributions** (each must be supported by the results before it goes into the paper):
+- **C1 Provenance.** An exact, cell-level record of what was changed between HEEW's raw and published files (the provenance mask), organised as a typology of interventions. Released together with a corrected, documented version of the data (working name **HEEW-R**).
+- **C2 Controlled measurement.** A factorial experiment that separates two effects. *Evaluation contamination* means scoring a model on values that were filled in. *Training contamination* means training a model on cleaned data. We measure both by variable, hierarchy level and load regime, including peaks.
+- **C3 Ranking stability.** Statistical tests of whether model rankings and pairwise conclusions change between data versions.
+- **C4 Cleaning as a treatment.** A test of transfer. The HEEW cleaning and alternative cleanings are applied to (a) gaps injected into HEEW's measured stretches, where the true values are known, and (b) the raw files of a second dataset, BDG2.
+- **C5 Protocol.** An evaluation and reporting protocol for energy forecasting benchmarks that takes the provenance mask into account, as a short checklist.
+
+**Working title.** *When the benchmark is partly synthetic: how dataset curation changes building-load forecasting results.*
+Alternative: *Hidden curation: quantifying the effect of dataset cleaning on energy forecasting benchmarks.*
+
+---
+
+## 2. Problem, research questions, hypotheses
+
+**Problem.** Studies of missing data in energy forecasting delete values at random from a complete series, then measure the damage. Examples are Hussain et al. 2025 (*Electronics*) and Lee et al. 2024 (*Energy*). Nobody has measured what a real author's cleaning of a published benchmark does to forecasting results, because the exact positions of the curated cells were not available. Our audit found that this cannot be fixed by guessing. Rules that look for the patterns of filled-in values reach a precision of 0.08–0.53 and a recall of 0.42–0.56 (audit §5.7). The raw data and the code are what make the mask exact.
+
+**Research questions.**
+- **RQ1.** How much of HEEW is not measured, and where is it concentrated? (By intervention type, variable, hierarchy level, year and load regime.)
+- **RQ2 (evaluation contamination).** Does scoring forecasts on curated cells make models look more accurate than they are on measured cells? By how much, and for which horizons, variables and levels?
+- **RQ3 (training contamination).** Does training on the published cleaned data change accuracy on measured cells, especially at peaks, compared with training on raw data with problem values masked?
+- **RQ4 (ranking).** Do model rankings and pairwise significance conclusions change between data versions?
+- **RQ5 (transfer).** Do the effects found in RQ2–RQ4 appear when the same cleaning is applied (a) to gaps injected where the true values are known, and (b) to a second dataset's raw files?
+
+**Hypotheses.** Each is stated with the direction we expect and what would falsify it. A null result is reported, never hidden.
+- **H1 (inflation).** For the same model, series and horizon, forecast error on filled cells is lower than on measured cells in the same month and hour bins. The ratio (Eq. 9) is below 1. We expect a stronger effect at h = 1 than at day-ahead, because filled values are averages of neighbouring values. *Falsified if* the matched ratio is ≥ 1, or its 95% CI includes 1, for the majority of series.
+- **H2 (peak suppression).** The 5×Q75 rule replaced 129,018 genuine raw readings (audit §10). Models trained on the published data therefore under-predict peaks in measured data more than models trained on masked raw data. Expected: a larger negative bias on the top 1% of measured hours. *Falsified if* the peak-hour error difference between the two training versions is not significant (DM test, Holm-corrected).
+- **H3 (localised instability).** Rankings are stable where the curated share is small and unstable where it is large.
+  - *Small:* region electricity, 0.68% of energy filled in (audit §5.4).
+  - *Large:* building-level cooling and heat, and CN04 PV (36.7%).
+
+  Expected: Kendall τ ≥ 0.9 at region electricity, and lower τ at the high-share series. *Falsified if* τ shows no relation to the curated share. This is tested with a rank correlation across series.
+- **H4 (transfer).** When gaps are injected and the HEEW cleaning is applied, H1 and H2 hold with the same sign, both in HEEW and in BDG2. *Falsified if* the signs differ in BDG2.
+
+**Expected null (stated in advance).** At region level, aggregated electricity may show no ranking change. We report that as a result: it tells benchmark users at which level the curation matters.
+
+---
+
+## 3. Data inventory and verified quirks (from P0)
+
+**Primary dataset: HEEW** (figshare doi:10.6084/m9.figshare.28425647; paper doi:10.1038/s41597-025-06010-8; code github.com/hanjiang98/HEEW-dataset, commit 3d8575f).
+- **Archive audited:** `HEEW-20250912.zip`, 244,469,660 bytes, SHA-256 `6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726`.
+- **Contents:** two folders, `cleaned data/` and `raw data/`, each with 153 CSV files (152 energy files and 1 weather file). Every file has 78,888 hourly rows from 2014-01-01 00:00 to 2022-12-31 23:00, in Arizona local standard time with no DST.
+- **Hierarchy:** 147 buildings (BN001–BN147) feed 4 communities, which feed the region:
+  - CN01 = BN001–011
+  - CN02 = BN012–036
+  - CN03 = BN037–136
+  - CN04 = BN137–147
+- **Variables:**
+  - Electricity [kW], PV [kW], Cooling [Ton], Heat [mmBTU]
+  - Total Energy [mmBTU] and Emission [t], both derived
+  - Weather: T [°F], dew point [°F], RH [%], wind speed and gust [mph], station pressure [inHg], precipitation [in]
+
+**Quirk table** (all numbers come from `HEEW_audit.md`; the section is given in brackets):
+
+| Quirk | Where | Count | Evidence |
+|---|---|---|---|
+| Filled-in cells (from an empty cell, from the −0.01 code, or a replaced value) | 147 BN × E/PV/C/H | 205,125 cells (E 49,932; PV 16,228; C 81,068; H 57,897) | §5.1 |
+| Raw readings above 5×Q75 replaced by filled-in values | E/PV/C/H | 129,018 (E 15,098; PV 15,143; C 44,087; H 54,690) | §5.1, §10 |
+| Real readings set to "not installed" (−1) | 44 columns | Cooling 142,974 positive readings (17 BN); Heat 151,738 (25 BN) | §5.2 |
+| Cause of the deletions: Q75 = 0 makes the threshold 0, then the all-zero rule sets the column to −1 | 37 of 44 columns | | §5.2 |
+| Zero runs of ≥ 24 h inside active Electricity | 102 BN | 583 runs, 284,760 h; BN110–113 read 0 from 2019-08-01 to 2022-03-28 | §3.4 |
+| Two placeholder codes | −1 in E/PV/C/H; 0 in Total Energy/Emission | 459,333 rows | §3.2 |
+| Aggregates are sums of buildings, not measured totals | CN, Total | Buildings = 37.9% of measured region PV, 88.7% of cooling, 82.3% of heat; E drifts from 88% (2014) to 112% (2022) | §6.4 |
+| Hours where the region series is mostly synthetic | Region E | 19 hours with > 50% filled; 2021-05-18 19:00 → 05-19 09:00 has every building raw-empty | §5.4 |
+| Filled-in cells concentrated in time | E | 14,091 (2021) and 14,755 (2022) vs ≤ 4,988 in earlier years | §5.3 |
+| CRAC stage described in the paper but not applied | code | Published files reproduced exactly without it | §5.8 |
+| Emission is a deterministic function: (TE·1000/3.41 − own PV)·0.5428/1000 | all | Fits 147 of 147 buildings | §7.2 |
+| Weather | KPHX via Weather Underground; station pressure; T = 0 °F for 15 h; no irradiance | | §8 |
+| Paper's record count and file count | | 11,987,328 = 152 × 78,864 (one day short); 153 files, not 152 | Claims 1, 3 |
+
+**Second dataset: BDG2** (Miller et al., *Scientific Data* 7:368, 2020; doi:10.1038/s41597-020-00712-x).
+- **Size:** 3,053 meters in 1,636 non-residential buildings at 19 sites, hourly, 2016–2017.
+- **Versions:** raw and cleaned. The cleaned version **removes** values (sets them to NaN) rather than filling them in: S-H-ESD outliers, zero runs longer than 24 h, and zero readings on electricity meters.
+- **To check in P3:** licence, exact repository version and hash, and which sites have electricity and chilled water.
+
+---
+
+## 4. Corrections to earlier plans and claims
+
+Keep this table up to date throughout the project.
+
+| Plan item or claim | Problem found | Fix |
+|---|---|---|
+| HEEW paper: two-stage cleaning (TCCA + CRAC) | CRAC is never applied; the published files equal the TCCA output plus aggregation | Describe the published files as "TCCA output"; cite audit §5.8 |
+| HEEW paper: missing and abnormal rates are 0% | Rates are 0% only because cells were filled in; 236,678 negative emission cells remain | Report provenance, not "0% missing" |
+| HEEW paper: emissions use a PV offset shared across buildings | Each building subtracts only its own PV | Exclude Emission as a target (D04) |
+| HEEW paper: weather from the NWS, sea-level pressure | Weather Underground KPHX; the pressure is station pressure | Rename the column; cite the source correctly |
+| External summary (pasted text): the mask can be "approximated" | The mask is exact from the raw/cleaned diff; approximation is unreliable (precision 0.08–0.53) | State "exact" and cite §5.7 |
+| External summary: "almost no dataset releases raw and cleaned versions" | BDG2 does, but it removes values rather than filling them in | Claim instead: raw + cleaned + code that reproduces the cleaned files exactly, with filling |
+| Idea 3 (carbon-aware cooling) | Not pursued now | Kept for a follow-up paper |
+
+---
+
+## 5. Typology of curation interventions
+
+The provenance code is $m_{s,t}$ for series $s$ at hour $t$. Codes 0–6 are computed exactly, cell by cell, from raw vs published files (audit §5). Codes Z, A and W are flags that we add.
+
+| Code | Type | Family | Level | Measurable signature | Observed example |
+|---|---|---|---|---|---|
+| 0 | Unchanged measurement | M (measured) | BN | published = raw, raw valid | most cells |
+| 1 | Filled from an empty cell | S (synthetic) | BN | raw empty → number | 2021-05-18/19: all 147 BN empty for 15 h, filled |
+| 2 | Filled from the −0.01 code | S | BN | raw ≤ −0.01 → number | E 28,734 cells |
+| 3 | Replaced value | S | BN | raw valid ≠ published | BN144 PV: 14,135 h replaced |
+| 4 | Real reading deleted to −1 | D (deleted) | BN | raw ≥ 0 → −1 | BN106 Cooling: 10,012 positive h, max 525.6 Ton |
+| 5 | Placeholder over an empty cell | P (placeholder) | BN | raw empty, leading run → −1 | late-starting buildings |
+| 6 | Placeholder over the −0.01 code | P | BN | raw −0.01 column → −1 | 7.6 M PV cells |
+| Z | Zero run of ≥ 24 h inside an active period | Q (questionable) | BN | exact 0 for ≥ 24 h between positive values | BN110–113, 23,289 h |
+| A | Aggregate built from members that include S or D cells | derived | CN, Total | share φ (Eq. 4) > 0 | CN04 PV: φ = 36.7% of energy |
+| W | Weather filled or impossible value | S/Q | region | raw empty → filled; T = RH = Td = 0 | 2015-08-31 22:00 onwards |
+
+The families are **M** measured, **S** synthetic, **D** deleted, **P** placeholder and **Q** questionable. Only M cells not flagged Z count as truth (Eq. 2).
+
+---
+
+## 6. Notation and preprocessing equations
+
+**Notation.**
+- $r_{s,t}$: raw value; $p_{s,t}$: published value; $x_{s,t}$: value in the data version being used.
+- $\mathcal{S}$: series; $\mathcal{C}_c$: the members of community $c$.
+- $h$: forecast horizon; $\hat{x}_{s,t|t-h}$: forecast.
+
+**(1) Raw validity**
+$$v_{s,t} = \mathbb{1}\left[r_{s,t}\ \text{is numeric} \wedge r_{s,t} > -0.01 \wedge r_{s,t} < 10^{7}\right]$$
+The $10^{7}$ cap removes sentinel values such as 1.29e36 (audit §6.4).
+
+**(2) Measured truth indicator**
+$$M_{s,t} = \mathbb{1}\left[m_{s,t}=0\right]\cdot\left(1-Z_{s,t}\right)$$
+
+**(3) Zero-run flag**
+$Z_{s,t}=1$ if $t$ lies in a maximal run of $x=0$ with length $\ge L_Z$ that falls strictly between the series' first and last positive values. Defaults: $L_Z = 24$ h for Electricity; for Cooling and Heat, flag only (seasonal zeros are plausible).
+
+**(4) Curated share of an aggregate**
+$$\varphi^{c}_t=\frac{\sum_{s\in\mathcal{C}_c}|p_{s,t}|\,\mathbb{1}[m_{s,t}\in\{1,2,3\}]}{\sum_{s\in\mathcal{C}_c}|p_{s,t}|}$$
+Placeholders count as 0.
+
+**(5) HEEW cleaning (TCCA), as implemented** (used as a treatment in §11)
+$$\theta_s=\mu\,Q_{0.75}(x_s),\quad \mu=5;\qquad x_{s,t}\leftarrow \text{NaN}\ \text{if}\ x_{s,t}>\theta_s$$
+$$\tilde{x}_{s,t}=\frac{1}{2}\left(x_{s,t-k^*}+x_{s,t+k^*}\right),\quad k^*=\min\{k\in(1,24,168,720): x_{s,t\pm k}\ \text{valid}\}$$
+If no pair exists, $\tilde{x}_{s,t}$ is one valid value of the column sampled with seed 77. Columns where $\operatorname{isclose}(x_s,0)$ holds everywhere are set to −1. The exact order of operations follows `energy_data_cleaning.py` and is recorded in `docs/methods.md`.
+
+**(6) Aggregation in the published files**
+$$p_{c,t}=\sum_{s\in\mathcal{C}_c}\max(p_{s,t},0)$$
+The aggregate is set to −1 if every member is −1.
+
+**(7) Error metrics on an evaluation set $\mathcal{E}$**
+$$\text{MAE}_{\mathcal{E}}=\frac{1}{|\mathcal{E}|}\sum_{(s,t)\in\mathcal{E}}|y_{s,t}-\hat{x}_{s,t|t-h}|,\qquad \text{MASE}_{\mathcal{E}}=\frac{\text{MAE}_{\mathcal{E}}}{\frac{1}{|\mathcal{T}^{M}|}\sum_{t\in\mathcal{T}^{M}}|r_{s,t}-r_{s,t-168}|}$$
+The MASE scale is computed on measured training cells only ($\mathcal{T}^{M}$), so the scale is identical for every data version. Also report RMSE. Never report MAPE (loads near zero). For PV, use nMAE normalised by the series' measured p99, daytime hours only.
+
+**(8) Inflation index** (RQ2)
+$$I=\frac{\text{MAE}_{\mathcal{E}^{\text{all}}}}{\text{MAE}_{\mathcal{E}^{\text{meas}}}}-1$$
+$\mathcal{E}^{\text{all}}$ is scored against published values (what a typical user does). $\mathcal{E}^{\text{meas}}$ is scored against raw values with $M=1$. A negative $I$ means accuracy looks better than it is.
+
+**(9) Matched error ratio** (H1; removes confounding by season and time of day)
+$$R=\frac{\sum_{b} w_b\,\text{MAE}_b^{\text{filled}}}{\sum_b w_b\,\text{MAE}_b^{\text{meas}}},\quad b=(\text{series},\text{month},\text{hour}),\ w_b=n_b^{\text{filled}}$$
+The same model's errors are compared on filled cells ($m\in\{1,2,3\}$, scored against published values) and on measured cells in the same bin.
+
+**(10) Peak error** (H2)
+$$\text{PE}_{q}=\frac{1}{|\mathcal{P}_q|}\sum_{(s,t)\in\mathcal{P}_q}(\hat{x}_{s,t}-r_{s,t}),\qquad \mathcal{P}_q=\{(s,t): M_{s,t}=1,\ r_{s,t}\ge Q_q(r_s^{M})\},\ q=0.99$$
+This is a signed bias; report MAE on $\mathcal{P}_q$ as well. Also report the daily peak-hour timing error in hours.
+
+**(11) Ranking agreement** (RQ4)
+Kendall $\tau_b$ between model rankings by MASE under two (data version, evaluation set) conditions, computed per series and then summarised. CIs come from a moving-block bootstrap with weekly blocks. Also report top-1 agreement and the number of *significant reversals*: model pairs whose Diebold–Mariano sign flips with Holm-adjusted $p<0.05$ in both conditions.
+
+**(12) Diebold–Mariano test** with the Harvey–Leybourne–Newbold small-sample correction and HAC variance with lag $h-1$:
+$$d_t=|e^{A}_t|-|e^{B}_t|$$
+
+**(13) Fill error with known truth** (injection, §11)
+$$\text{FE}=\frac{1}{|\mathcal{G}|}\sum_{(s,t)\in\mathcal{G}}|\tilde{x}_{s,t}-r_{s,t}|/\text{scale}_s$$
+$\mathcal{G}$ is the set of injected gap cells; the scale is the same as in Eq. 7.
+
+---
+
+## 7. Data versions and evaluation sets
+
+This replaces the playbook's "labelling rules" section.
+
+**Data versions** (the training data a model sees):
+
+| Version | Name | Construction |
+|---|---|---|
+| **V0** | Published | HEEW cleaned files as released |
+| **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums over hours where every member is measured or "not installed"; otherwise NaN. |
+| **V2** | HEEW-R (ours) | V1 plus the documented minimal cleaning rules R1–R8 below |
+| **V3** | Removal-style | V1 with BDG2-style cleaning (S-H-ESD outliers and zero runs ≥ 24 h become NaN). A sensitivity check and the bridge to the transfer study. |
+
+**HEEW-R rules (V2).** Parameters are defaults; any change is recorded as a D-entry.
+- **R1.** Empty cells and raw values ≤ −0.01 become *missing* (M̄).
+- **R2.** A leading or whole-column missing run becomes *not installed* (NI). NI is a separate code from missing, and from a measured 0 in every column, including derived ones.
+- **R3.** A negative value (> −0.01) becomes missing.
+- **R4.** Electricity zero runs of ≥ 24 h inside the active period are flagged Z and excluded as targets. They stay in the files with their flag.
+- **R5.** Only gross outliers are removed: raw > 10⁷ (sentinels), or > 10 × the series' measured p99.9, checked by eye in NB1. **Real peaks are never replaced.**
+- **R6.** Gaps of ≤ 3 h are filled by linear interpolation and flagged S. Longer gaps stay missing.
+- **R7.** Aggregates are recomputed from members. Every aggregate cell carries a completeness share (Eq. 4 generalised to missing members).
+- **R8.** Weather: hours where T, Td and RH are all 0, and pressure = 0, become missing; gaps of ≤ 3 h are interpolated. The pressure column is renamed `StationPressure`.
+
+**Model inputs with missing values (D06).**
+- LightGBM uses NaN natively.
+- Deep models get seasonal-naive-filled inputs plus a binary mask channel, and the loss is masked to $M=1$ targets.
+- This fill is for inputs only. Targets are never filled.
+
+**Evaluation sets** (which cells are scored):
+
+| Set | Cells | Truth |
+|---|---|---|
+| $\mathcal{E}^{\text{all}}$ | every cell with a published non-placeholder target | published value $p$ |
+| $\mathcal{E}^{\text{meas}}$ | $M=1$ | raw value $r$ (= $p$ on these cells) |
+| $\mathcal{E}^{\text{fill}}$ | $m\in\{1,2,3\}$ | published value $p$ (for Eq. 9) |
+| $\mathcal{P}_{0.99}$ | top 1% of measured cells per series | $r$ |
+| $\mathcal{E}^{\text{del}}$ | code 4 cells (real readings deleted in V0) | $r$, scored only for models trained on V1 or V2 |
+
+**The factorial design** (the core of C2):
+
+| | Scored on $\mathcal{E}^{\text{all}}$ (published targets) | Scored on $\mathcal{E}^{\text{meas}}$ |
+|---|---|---|
+| **Trained on V0** | What a typical HEEW paper reports | Training contamination only |
+| **Trained on V1 / V2** | Evaluation contamination only | Clean reference |
+
+**Controls:**
+- **Input-only contamination:** train on V1, but feed V0 lagged inputs at test time.
+- **Zero-shot foundation model:** no training on HEEW, so no training contamination. Isolates evaluation contamination. Optional; see §15.
+
+---
+
+## 8. Forecasting setup
+
+This replaces the playbook's "label model and end model" section.
+
+**Targets and scope** (D05):
+
+| Tier | Series | Models |
+|---|---|---|
+| A | Electricity: 146 BN, 4 CN, region. Cooling: 89–91 BN with data, 4 CN, region. | All models |
+| B | Heat: 45 BN, CN03, region. PV: 46 BN, CN03. | Classical, LightGBM, and naive models only |
+
+Excluded:
+- **Emission:** deterministic from energy, see D04.
+- **CN04 PV and CN02 PV:** too little measured signal. They appear only in RQ1 descriptive statistics.
+
+**Horizons:**
+- $h=1$ (rolling one hour ahead).
+- Day-ahead: issued at 23:00 for the 24 hours of the next day.
+
+**Exogenous inputs:**
+- Calendar: hour, weekday, month, holiday flag (ASU academic calendar if obtainable, otherwise US federal holidays).
+- Observed weather, used as a perfect forecast. This is stated as a limitation and applied equally to every model.
+
+**Models** (playbook rule 8: classical + deep + the sub-field's standard tool):
+
+| Model | Family | Tool |
+|---|---|---|
+| Seasonal naive, daily and weekly | baseline | own code |
+| MSTL + AutoETS | classical statistical | `statsforecast` |
+| Ridge regression on calendar + weather + lags (Tao-style vanilla) | practitioner baseline | `scikit-learn` |
+| LightGBM, global across series | the field's standard tool (the GEPIII winners used GBDTs) | `lightgbm` 4.6.0 (pinned) |
+| N-HiTS | deep, MLP | `neuralforecast` |
+| PatchTST | deep, Transformer | `neuralforecast` |
+| Chronos-Bolt, zero-shot (optional control) | pretrained foundation model | `chronos-forecasting` (check the current release) |
+
+**Splits** (expanding window, yearly test folds; D07):
+- **Development fold:** train 2014–2016, validate on 2017. This is the only fold used for hyperparameter selection.
+- **Hyperparameter budget:** equal for every model, 20 configurations each.
+- **Test folds:** for each year $Y$ in {2018, 2019, 2020, 2021, 2022}, train on 2014 through $Y-1$ and test on $Y$. They are run **once**, after the design is frozen. Then record "test folds spent" (D08).
+- **Why yearly folds:** they cover COVID (2020) and the years where filled electricity cells are concentrated (2021–2022). The PV and cooling filled cells are mostly in earlier years (audit §5.3), so a single test year would hide them.
+
+**Seeds:** 5 per stochastic model (0–4), reported as mean ± s.d.
+
+---
+
+## 9. Design diagram
+
+```
+                 HEEW raw ──diff── HEEW published ──► provenance mask m, Z, φ   (C1)
+                     │                    │
+              V1 raw-masked        V0 published         V2 HEEW-R    V3 removal-style
+                     └───────┬────────────┴──────────────┬──────────────┘
+                             ▼                           ▼
+                 models × horizons × folds × seeds (Tier A/B)
+                             │
+             ┌───────────────┼──────────────────┬──────────────────┐
+             ▼               ▼                  ▼                  ▼
+        E_all vs E_meas   E_fill (matched)   P_0.99 peaks     rankings + DM
+        inflation I (8)   ratio R (9)        bias PE (10)     τ_b, reversals (11-12)
+             └───────────────┴─────────┬────────┴──────────────────┘
+                                       ▼
+         Transfer: injected gaps (HEEW, BDG2) × cleaners → FE (13), I, R, τ   (C4)
+                                       ▼
+                            Protocol + checklist (C5)
+```
+
+---
+
+## 10. Curation-episode catalogue
+
+This replaces the playbook's event catalogue. Each episode gets a figure in NB1 and a row in `results/catalogue/episodes.csv`.
+
+| ID | Episode | Type | Signature | Numbers (audit §) | To check |
+|---|---|---|---|---|---|
+| K1 | 2021-05-18 19:00 → 05-19 09:00 | 1 at all BN, A | every building raw-empty; region series 100% synthetic | 15 h, 147 BN (§5.4) | the fill pattern: offsets used |
+| K2 | 2021-04-21 08:00–09:00; 2016-03-23 16:00 | 1, A | campus-wide gaps | §5.4 | same |
+| K3 | BN144 PV replaced | 3 | peaks above 5×Q75 replaced; drives CN04 PV φ = 36.7% | 14,135 h (§5.4, §10) | plot raw vs published |
+| K4 | BN106 / BN037 / BN082 Cooling deleted | 4 | Q75 = 0 → whole column −1 | 10,012 h up to 525.6 Ton (BN106); BN037 max 1,307 Ton (§5.2) | are these real loads? Check against CN totals |
+| K5 | BN110–113 Electricity zero run | Z | identical 23,289 h run across 4 buildings | 2019-08-01 → 2022-03-28 (§3.4) | meter swap or outage? |
+| K6 | BN053 Electricity interior −1 | 4/P | 744 interior −1 cells | §3.2 | |
+| K7 | Weather zeros | W | T = Td = RH = 0 | 2015-08-31 22:00 onwards, 15 h (§8) | |
+| K8 | E aggregate drift | A | sum of BN vs measured total: 88% (2014) → 112% (2022) | §6.4 | new buildings or double counting? |
+
+---
+
+## 11. Injection protocol: cleaning as a treatment (C4, RQ5)
+
+The purpose is to obtain **known truth** for filled cells. HEEW's real filled cells have no truth, so injection is what lets us measure fill error and true inflation.
+
+- **Source stretches:** maximal runs where $M=1$ for every member of the target group. For HEEW: Electricity and Cooling, Tier A buildings. For BDG2: electricity and chilled-water meters at sites with ≥ 10 buildings and full coverage.
+- **Gap generator:** signatures are copied from HEEW's real raw gaps.
+  - Gap lengths are sampled from the empirical distribution of HEEW raw-empty runs, per variable.
+  - With probability $p_{\text{sim}}$, a gap is *simultaneous* across every building of a site, modelled on K1 and K2.
+  - The empirical share of simultaneous gaps sets $p_{\text{sim}}$.
+- **Contamination rates:** {0.5%, 2%, 8%} of cells. The observed per-building filled share ranges from about 0.45% overall to 10.8% for the worst building (audit §5.3).
+- **Hard cases:** gaps placed on daily peaks, on holidays, and at the start or end of the cooling season (Q75 ≈ 0 regime).
+- **Cleaners compared:**
+
+| Code | Cleaner |
+|---|---|
+| C0 | none (NaN kept) |
+| C-lin | linear interpolation of gaps ≤ 3 h only |
+| C-snaive | weekly seasonal naive fill |
+| C-HEEW | authors' TCCA code, run unmodified on HEEW; I/O-only adaptation on BDG2 (every adaptation listed in `docs/transfer_protocol.md`) |
+| C-BDG2 | S-H-ESD + zero-run removal, no fill |
+
+- **Measurements:**
+  - Fill error FE (Eq. 13), by gap length.
+  - **False-outlier rate:** the share of true measured values that each cleaner deletes or replaces. This tests the mechanism behind H2 on known-good data.
+  - Then the forecasting evaluation on injected cells: I, R and τ, with LightGBM and N-HiTS (to save compute).
+- **Seeds:** development seeds 100–104 for any setting choices; test seeds 0–9 run once. The smallest attainable Wilcoxon p with 10 seeds is 0.002.
+- **Fairness statement (playbook rule 6):** injected gaps copy HEEW's gap statistics. That favours no particular cleaner, but it is HEEW-shaped. The BDG2 transfer is the check on that.
+
+---
+
+## 12. Metrics
+
+| Question | Metric | Notes |
+|---|---|---|
+| How much is curated? | Cell counts and energy shares by code × variable × level × year; φ (Eq. 4) | RQ1 |
+| Does it inflate accuracy? | I (Eq. 8); matched ratio R (Eq. 9) with block-bootstrap CI | RQ2 / H1 |
+| Effect of training on V0 | ΔMASE on $\mathcal{E}^{\text{meas}}$ between V0- and V1/V2-trained models; PE and MAE on $\mathcal{P}_{0.99}$; MAE on $\mathcal{E}^{\text{del}}$ | RQ3 / H2 |
+| Ranking stability | Kendall τ_b, top-1 agreement, number of significant reversals | RQ4 / H3 |
+| Point accuracy | MASE (headline), MAE, RMSE; PV: daytime nMAE | Never MAPE |
+| Fill quality | FE (Eq. 13); false-outlier rate | Injection only |
+| Significance | DM-HLN with HAC per series (Holm across pairs); Wilcoxon signed-rank across series; moving-block bootstrap (weekly blocks) | Report effect sizes with CIs, not only p-values |
+| Dose-response | Spearman ρ between a series' curated share and its Δτ or I | Tests H3 directly |
+
+---
+
+## 13. Practical impact (downstream)
+
+1. **Peak planning:** the error in annual peak demand and in the top-10 peak hours per building and community, by data version. Peaks drive chiller sizing and demand charges.
+2. **"Would the conclusion change?":** recreate the typical setup of a published HEEW or ASU forecasting paper (region or community level, one year held out). Report whether its headline model comparison survives under $\mathcal{E}^{\text{meas}}$. Name no paper as wrong; describe it as a sensitivity check of a common setup.
+3. **Coverage warning:** how much "region" PV, heat and cooling actually represent the campus (§6.4 of the audit). This is a short paragraph, not an experiment.
+
+---
+
+## 14. HEEW-R release
+
+- **Files:** for each series, a parquet file with `value`, `code` (0–6, NI, M̄), `Z`, `S_ours` and `completeness`. Also `weather.parquet` with flags.
+- **Scripts:** the scripts that rebuild every file from the figshare archive (verified by hash).
+- **Docs:** a data dictionary.
+- **Licence:** CC BY 4.0 for derived data, if HEEW's licence allows it (**check in P3**); MIT for code.
+- **Not redistributed:** the raw HEEW files. We point to figshare and use the hash.
+
+---
+
+## 15. Baselines, ablations, generalisation
+
+- **Baselines:** seasonal naive (the floor), MSTL-ETS (classical), Ridge (practitioner), LightGBM (the sub-field's standard). The deep models are N-HiTS and PatchTST.
+- **Ablations and controls:**
+  - (a) Training-only vs evaluation-only contamination (the factorial cells in §7).
+  - (b) Input-only contamination.
+  - (c) V2 vs V1: does our minimal cleaning help or hurt on $\mathcal{E}^{\text{meas}}$?
+  - (d) V3 removal-style vs V0 fill-style.
+  - (e) Exclude the K-episodes, to show the results are not driven by one event.
+  - (f) Chronos zero-shot, with no training contamination.
+- **Generalisation:**
+  - BDG2 injection and cleaning transfer (§11).
+  - If time allows, a third, small dataset with raw data only, used for the injection test.
+
+---
+
+## 16. Figures and tables plan
+
+| ID | Content | Source |
+|---|---|---|
+| Fig 1 | Provenance heatmap: buildings × time, coloured by code family | NB1 |
+| Fig 2 | Curated share by variable × level × year | NB1 |
+| Fig 3 | Episode panels K1, K3, K4: raw vs published | NB1 |
+| Fig 4 | Inflation I and ratio R by model × horizon × variable | NB5 |
+| Fig 5 | Ranking bump chart: V0 / $\mathcal{E}^{\text{all}}$ → V1 / $\mathcal{E}^{\text{meas}}$ | NB5 |
+| Fig 6 | Peak bias PE by training version | NB5 |
+| Fig 7 | Injection: FE vs gap length per cleaner; false-outlier rates | NB3 |
+| Fig 8 | Transfer to BDG2: I, R, τ per cleaner | NB6 |
+| Fig 9 | Protocol diagram (the basis for the graphical abstract) | NB7 |
+| Tab 1 | Data inventory + hash | P0 |
+| Tab 2 | Provenance typology with counts | NB1 |
+| Tab 3 | Data versions and cleaners | guide §7, §11 |
+| Tab 4 | Models, hyperparameter spaces, budgets | NB4 |
+| Tab 5 | Main factorial results (MASE) | NB5 |
+| Tab 6 | τ, reversals, DM summary | NB5 |
+| Tab 7 | Transfer results | NB6 |
+| Tab 8 | Reporting checklist (C5) | NB7 |
+
+---
+
+## 17. Roadmap
+
+| Phase | Work | Gate |
+|---|---|---|
+| P3 | Repo setup, `CLAUDE.md`, logs seeded with D01–D08 and F01–F10 (below); port the audit scripts to `src/audit/` | Audit numbers reproduced from the code (hash match, §5.1 counts identical) |
+| P4 / NB1 | Provenance mask (exact), flags Z/A/W, episode catalogue and figures | Tab 2 + Fig 1–3; counts equal the audit |
+| NB2 | Build V0–V3 + HEEW-R; data dictionary | Each version rebuilt from the hash; unit tests on R1–R8 |
+| NB3 | Injection benchmark on HEEW (dev seeds → freeze → test seeds once) | FE, false-outlier, I/R with known truth; "test seeds spent" logged |
+| NB4 | Forecasting benchmark: dev fold tuning → freeze → test folds once | All Tier A/B runs complete; "test folds spent" logged |
+| NB5 | Analysis: I, R, PE, τ, DM, dose-response; downstream §13 | `results_summary.md` §RQ2–RQ4 filled |
+| NB6 | BDG2 transfer (same frozen design) | Tab 7; `transfer_protocol.md` complete |
+| NB7 | Final figures/tables, MANIFEST, HEEW-R release, checklist | Every number traceable to a file |
+| P9 | Paper (handoff doc → outline → sections in the playbook's order) | Each section passes the §10 checklist |
+| P10 | Robustness, journal check, submission | Submission checklist complete |
+
+---
+
+## 18. Risks and threats to validity
+
+| Risk | Mitigation |
+|---|---|
+| Effects are small at region level | Pre-stated in §2. Report by level; H3's dose-response makes a small aggregate effect informative. |
+| Measured cells are not missing at random (gaps cluster in outages) | Matched ratio (Eq. 9); a sensitivity check scoring only measured cells > 48 h from any gap vs near gaps; discussed as a limitation |
+| "Just a data-cleaning paper" objection | The factorial design, injection with known truth, transfer to a second dataset, and a protocol. The contribution is evaluation methodology, not a dataset fix. |
+| Tone toward the HEEW authors | Neutral wording; report what the code does, not intent; consider contacting the authors before submission; credit them for releasing raw data and code, which made the study possible |
+| The authors' code on BDG2 needs adaptation | I/O-only changes, listed one by one; also run C-HEEW as a re-implementation from Eq. 5 and show both agree on HEEW |
+| Observed weather used as the forecast | Applied equally to all models; stated as a limitation |
+| Tuning leakage | One dev fold; test folds and test seeds run once; recorded as D08 |
+| Compute | Tier B limits deep models; Colab runs with a resumable loop over (fold, model, version, seed) |
+| Licences | Check HEEW and BDG2 licences in P3; never redistribute raw files without permission |
+| Other papers used ASU data from a different download | Their results are not re-judged. §13 uses a generic setup only. |
+
+---
+
+## 19. References
+
+**Verify every entry from its DOI record (Crossref) before citing (playbook rule 7). Status: unverified unless marked.**
+
+- Dong H. et al. (2025) A hierarchical dataset on multiple energy consumption and PV generation with emissions and weather information. *Scientific Data* 12:1727. doi:10.1038/s41597-025-06010-8. Read for the audit.
+- Dong H., Zhu J., Chung C.Y. (2025) HEEW dataset, figshare. doi:10.6084/m9.figshare.28425647.
+- Miller C. et al. (2020) The Building Data Genome Project 2. *Scientific Data* 7:368. doi:10.1038/s41597-020-00712-x.
+- Hussain A. et al. (2025) Analyzing the effect of error estimation on random missing data patterns in mid-term electrical forecasting. *Electronics* 14(7):1383.
+- Lee K. et al. (2024) Evaluating missing data handling methods for developing building energy benchmarking models. *Energy* 308.
+- Fu C., Quintana M., Nagy Z., Miller C. (2024) Filling time-series gaps using image techniques… building energy data imputation. arXiv:2307.05926 (check the journal version).
+- Leprince J. et al. (2023) Hierarchical learning, forecasting coherent spatio-temporal individual and aggregated building loads. *Applied Energy* 348.
+- Hewamalage H., Ackermann K., Bergmeir C. (2023) Forecast evaluation for data scientists: common pitfalls and best practices. *Data Mining and Knowledge Discovery* 37.
+- Diebold F.X., Mariano R.S. (1995) Comparing predictive accuracy. *J. Business & Economic Statistics* 13(3).
+- Harvey D., Leybourne S., Newbold P. (1997) Testing the equality of prediction mean squared errors. *Int. J. Forecasting* 13(2).
+- Hyndman R.J., Koehler A.B. (2006) Another look at measures of forecast accuracy. *Int. J. Forecasting* 22(4).
+- Ke G. et al. (2017) LightGBM. *NeurIPS*.
+- Challu C. et al. (2023) N-HiTS. *AAAI*.
+- Nie Y. et al. (2023) PatchTST: A time series is worth 64 words. *ICLR*.
+- Ansari A.F. et al. (2024) Chronos: learning the language of time series. *TMLR* (check the Bolt variant).
+- Hochenbaum J., Vallis O., Kejariwal A. (2017) Automatic anomaly detection in the cloud via statistical learning (S-H-ESD). arXiv:1704.07706.
+- **Search in P9:** literature on benchmark validity and data provenance in ML, and recent papers using ASU Campus Metabolism data, to position against.
+
+**Target journals** (check the current cost model, playbook P10):
+- **Applied Energy:** first choice; hybrid journal.
+- **Energy and Buildings:** hybrid.
+- **Applied Soft Computing:** hybrid.
+- **Energy and AI:** fully open access, so an APC applies. Only if the APC is acceptable.
+
+---
+
+## Seed entries for the logs (P3)
+
+**Decisions:**
+- **D01:** Topic: Idea 1 (curation and benchmarks). Rejected: Idea 2 (hierarchical forecasting under COVID) and Idea 3 (carbon-aware cooling), both kept for follow-ups.
+- **D02:** Build from the raw files; the published files are used only as V0.
+- **D03:** The provenance mask comes from the exact raw/published diff, not from pattern-based guessing (audit §5.7).
+- **D04:** Emission and Total Energy are excluded as targets (deterministic functions of the others).
+- **D05:** Tier A/B scope as in §8.
+- **D06:** Missing inputs for deep models are filled for inputs only, with a mask channel; targets are never filled.
+- **D07:** Dev fold 2017; test folds 2018–2022 with an expanding window.
+- **D08:** Test folds and test seeds are run once. *To be written when spent.*
+
+**Findings** (from the audit; confidence: solid):
+- **F01:** The authors' code reproduces the published files exactly.
+- **F02:** CRAC is not applied.
+- **F03:** 205,125 filled cells.
+- **F04:** 129,018 replaced readings.
+- **F05:** 294,712 positive heat and cooling readings deleted to −1.
+- **F06:** Zero runs of ≥ 24 h in 102 buildings.
+- **F07:** Aggregates are sums of buildings, not measured totals.
+- **F08:** Emission is deterministic.
+- **F09:** Weather is from KPHX via Weather Underground; the pressure is station pressure.
+- **F10:** Pattern-based detection of filled cells is unreliable (precision 0.08–0.53).
