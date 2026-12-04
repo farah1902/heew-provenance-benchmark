@@ -87,3 +87,11 @@ in `results/audit/` (see the research log, 2026-12-04).
   (after excluding constant triples). Audit §5.7.
 - **Reading:** without raw data and code, the curated cells of a benchmark cannot be located well; this motivates C1.
 - **Paper:** §2 Problem; §3 Data.
+
+### F11 — The P0 audit is reproduced from this repository — *solid*
+- **Evidence:** `results/audit/repro_check.json`: archive SHA-256 and size equal the audit header
+  (`6e206eec…2726`, 244,469,660 bytes); the §5.1 table is identical in all 36 cells and equal to `sec5.json`. In
+  addition, `results/audit/imputation_mask.npz` equals the P0 mask in every cell (4 variables × 147 × 78,888;
+  0 differing) and `imputation_mask_summary.csv` is identical.
+- **Reading:** the P3 gate (guide §17) is met; F01–F10 rest on code in this repository.
+- **Paper:** data availability; reproducibility statement.

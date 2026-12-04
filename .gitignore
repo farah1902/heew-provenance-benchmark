@@ -7,6 +7,10 @@ data/interim/
 
 # regenerable caches
 results/audit/cache/
+# run logs (hold local paths)
+results/audit/logs/
+# full text of the HEEW paper, regenerated from the PDF
+results/audit/paper/paper_text.txt
 __pycache__/
 *.pyc
 .ipynb_checkpoints/

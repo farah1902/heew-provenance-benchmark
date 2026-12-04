@@ -84,3 +84,18 @@ Template:
 - **Alternatives considered:** committing the raw archive (244 MB). Rejected: guide §14 says the raw HEEW files are
   not redistributed; the hash pins the version instead.
 - **Code:** `.gitignore`, `CLAUDE.md`.
+
+### D10 — The audit scripts are ported with path changes only [infrastructure, P3]
+- **Request or reason:** author's P3 request (2026-12-04): port the audit scripts into `src/audit/` and confirm they
+  reproduce the audit's hash and §5.1 counts (guide §17, P3 gate).
+- **Change:** the 16 scripts of the P0 `audit/` folder are copied to `src/audit/`. Changes: (1) `common.py` paths now
+  point to `data/raw/` (archive and extracted folders), `data/external/` (authors' code, paper PDF) and
+  `results/audit/` (outputs); `SRC` is the scripts folder; (2) prose paths in the generated report say
+  `results/audit/…` and `src/audit/…`; (3) `a11` writes `results/audit/HEEW_audit.md` (the reference copy in
+  `docs/` is never overwritten); (4) `a05b` stores its work folder and step folders relative to the repository so no
+  local path reaches committed results, and `a05c` resolves it against the repository; (5) line endings normalised to
+  LF. No computation was changed.
+- **Alternatives considered:** rewriting the audit as modules now. Rejected for P3: the gate is reproduction, and a
+  rewrite would need its own verification. Modules come in P4 (`src/provenance.py`).
+- **Evidence:** `tools/check_audit_repro.py` → `results/audit/repro_check.json` (F11). **Code:** `src/audit/`,
+  `tools/get_data.py`, `tools/check_audit_repro.py`.

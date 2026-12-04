@@ -104,8 +104,9 @@ paper/                   manuscript (P9)
 ```bash
 # 1. data (≈ 1 min with a local zip; checks the SHA-256 of the archive)
 python tools/get_data.py --zip "<path to HEEW-20250912.zip>"      # or no argument: download from figshare
-# 2. the audit (from the repo root; ≈ 6 min without a05b, + ≈ 23 min for a05b)
-python -E -P -X utf8 src/audit/a00_build_cache.py   # then a_paper_tables, a01 … a11 in the order of docs/HEEW_audit.md
+# 2. the audit (from the repo root; a00 ≈ 5 min, a_paper_tables + a01–a09 ≈ 1 min, a05b ≈ 23 min)
+#    order: a00_build_cache, a_paper_tables, a01 … a09, a05b_run_authors_code data/interim/repro, a05c, a10, a11
+python -E -P -X utf8 src/audit/a00_build_cache.py
 # 3. gate check: hash and §5.1 counts against docs/HEEW_audit.md
 python -E -P -X utf8 tools/check_audit_repro.py
 ```

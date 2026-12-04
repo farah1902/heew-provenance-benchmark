@@ -7,8 +7,8 @@ changes.
 
 ## P0 audit (HEEW, archive SHA-256 `6e206eec…2726`)
 
-Source: `docs/HEEW_audit.md` (reference copy, 2026-12-01). The ported scripts write the same numbers to
-`results/audit/out/*.json`. The reproduction check is recorded in the research log.
+Source: `docs/HEEW_audit.md` (reference copy, 2026-12-01). The ported scripts (`src/audit/`) write the same
+numbers to `results/audit/out/*.json`; reproduction verified 2026-12-04 (`results/audit/repro_check.json`, F11).
 
 | Quantity | Value | Source (audit §) |
 |---|---|---|

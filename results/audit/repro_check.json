@@ -1,0 +1,18 @@
+{
+ "hash": {
+  "reference_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
+  "reproduced_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
+  "reference_bytes": 244469660,
+  "reproduced_bytes": 244469660,
+  "match": true
+ },
+ "sec5_1": {
+  "rows": 4,
+  "cells_compared": 36,
+  "same_shape": true,
+  "cells_differing": 0,
+  "json_mismatches": [],
+  "match": true
+ },
+ "report_tables": "results/audit/HEEW_audit.md not built yet"
+}
