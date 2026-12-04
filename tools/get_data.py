@@ -89,6 +89,7 @@ def get_code(src: str | None) -> None:
     if not dst.exists():
         EXT.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "clone", "--quiet", src or CODE_URL, str(dst)], check=True)
+        subprocess.run(["git", "-C", str(dst), "remote", "set-url", "origin", CODE_URL], check=True)
     subprocess.run(["git", "-C", str(dst), "checkout", "--quiet", CODE_COMMIT], check=True)
     head = subprocess.run(["git", "-C", str(dst), "log", "-1", "--format=%h %ad", "--date=short"],
                           capture_output=True, text=True, check=True).stdout.strip()

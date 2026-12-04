@@ -24,3 +24,14 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   identical (F11). Output: `results/audit/repro_check.json`.
 - **Open:** a05b (re-run of the authors' code, ≈ 23 min) then a05c, a10, a11 to rebuild the full report and compare
   every table with `docs/HEEW_audit.md`; licences (step 3).
+
+## 2026-12-04 — P3 step 3: licences
+- **Done:** HEEW figshare record (API): CC BY 4.0, v1 published 2025-11-01, one file `HEEW-20250912.zip`,
+  244,469,660 bytes, MD5 `b3ad8aa2…cea9` = our copy. HEEW code: MIT. BDG2: GitHub LICENSE is CC BY-SA (header "4.0
+  Unported", 3.0-style legal text; GitHub API `NOASSERTION`); Zenodo v1.0 release (10.5281/zenodo.3887306, 2020-06-10)
+  is CC BY 4.0. Recorded in `docs/licences.md` and D11. `tools/get_data.py` now resets the clone's remote to the
+  GitHub URL when cloning from a local copy.
+- **Commands:** `curl api.figshare.com/v2/articles/28425647`; `gh api repos/hanjiang98/HEEW-dataset/license`;
+  `gh api repos/buds-lab/building-data-genome-project-2/{license,contents/LICENSE,readme}`;
+  `curl zenodo.org/api/records?q="building-data-genome-project-2"`.
+- **Open:** BDG2 version choice (author, before NB6); full-report comparison after a05b.

@@ -13,4 +13,5 @@ See `CLAUDE.md` ("How to run"). The data are not in this repository: `tools/get_
 from figshare (or copies a local copy), checks its SHA-256 and extracts it into `data/raw/`.
 
 ## Licences
-Code: MIT (to be added at release). Data: see `docs/licences.md`. The raw HEEW files are not redistributed here.
+Code: MIT (to be added at release). HEEW data: CC BY 4.0 (Dong et al., figshare doi:10.6084/m9.figshare.28425647);
+the HEEW cleaning code is MIT. The raw HEEW files are not redistributed here. Details: `docs/licences.md`.

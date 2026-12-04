@@ -99,3 +99,13 @@ Template:
   rewrite would need its own verification. Modules come in P4 (`src/provenance.py`).
 - **Evidence:** `tools/check_audit_repro.py` → `results/audit/repro_check.json` (F11). **Code:** `src/audit/`,
   `tools/get_data.py`, `tools/check_audit_repro.py`.
+
+### D11 — Licences: HEEW-R may be released under CC BY 4.0; BDG2 version still to choose [licences, P3]
+- **Request or reason:** author's P3 request (2026-12-04) and guide §14/§18 ("check HEEW and BDG2 licences in P3").
+- **Change:** `docs/licences.md` records each licence with its source. HEEW data: CC BY 4.0 (figshare API, article
+  28425647 v1). HEEW code: MIT (LICENSE in commit 3d8575f). BDG2: CC BY-SA on GitHub (LICENSE file; GitHub API
+  `NOASSERTION`) but CC BY 4.0 on the Zenodo v1.0 release (10.5281/zenodo.3887306).
+- **Consequence:** the guide §14 plan holds for HEEW: derived files under CC BY 4.0 with attribution and a statement
+  of changes; raw HEEW files not redistributed. **Open for the author before NB6:** pin BDG2 to the Zenodo v1.0
+  archive (CC BY 4.0) or to the GitHub copy (ShareAlike would apply to released derived BDG2 files).
+- **Evidence:** `docs/licences.md`.
