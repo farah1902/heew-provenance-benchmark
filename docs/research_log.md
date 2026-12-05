@@ -226,3 +226,13 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   alternatives; guide §11. A first count from the masks alone (scratch script, the same functions as NB3) gave pooled
   holiday gaps at 0.5 % below 200 for every variable (E 119, PV 165, C 174, H 192) and ≥ 538 at 2 % and 8 %; the
   official decision is NB3 §5's.
+- **Step 6 (development seeds 100–104):** NB3 run in 76 min, 365 checks true. A dry run of the notebook code (seeds
+  100–101, PV only, scratch folder) first hung: the harness script had no `if __name__ == "__main__"` guard, so the
+  C-BDG2 process pool's spawned children re-ran it on Windows; the stuck process was stopped and the harness fixed (the
+  notebook itself was not affected). The dry run then found one check that assumed five seeds
+  (`targeted_pooled_holiday_ge_200`); a per-seed check was added and the pooled one applies only to a full run. Seed
+  100 reproduces the smoke run's masks, fill errors and coverage exactly. D33 result: targeted placement at 0.5 % for
+  all four variables. F31 recorded; the `smoke_*` files are replaced by `dev_*` (smoke files at commit 2add930).
+  Frozen-settings list in `docs/methods.md`. Test seeds 0–9 not run.
+- **Stopped:** for the author's review. Open: H2(b) vs "E^rep scored only for V1/V2" (D30); confirm the frozen NB3
+  settings; PV daytime definition for Eq. 7 (D32, proposed).

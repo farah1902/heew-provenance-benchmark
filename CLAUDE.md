@@ -112,7 +112,7 @@ results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
 results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, EX, V1 folds, manifest, rebuild check
 results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D25 gate; D28 residual)
-results/nb3_injection/   NB3: gap model, source stretches, smoke test on development seed 100 (D27, D29)
+results/nb3_injection/   NB3: gap model, source stretches, development seeds 100-104 (D27, D29, D31-D33)
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
 paper/                   manuscript (P9)
 ```
@@ -141,9 +141,9 @@ python -E -P -X utf8 tools/check_cbdg2.py
 python -E -P -X utf8 tools/diagnose_cbdg2.py
 # 7b. evaluation-set counts (E^rep, D30; about 1 min)
 python -E -P -X utf8 tools/evaluation_sets.py
-# 8. NB3 injection smoke test, development seed 100 only (≈ 40 min; test seeds 0–9 are never run here, D08)
+# 8. NB3 injection, development seeds 100–104 (≈ 1.5 h; test seeds 0–9 are never run here, D08)
 python -E -P -X utf8 tools/make_nb3_injection.py
-python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_injection.ipynb --ExecutePreprocessor.timeout=7200
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_injection.ipynb --ExecutePreprocessor.timeout=14400
 ```
 
 ## Environment notes

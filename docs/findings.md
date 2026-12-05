@@ -536,3 +536,35 @@ in `results/audit/` (see the research log, 2026-12-04).
   to short gaps, and the M = 1 truth set is defined by HEEW's own cleaning. They need the author's decision before
   seeds 101–104 (see the reply of 2026-12-05).
 - **Paper:** §4 Methods (NB3 design), §5 Results (RQ5), threats to validity.
+### F31 — NB3 development seeds (100–104): C-HEEW fills 1-h gaps like linear interpolation and most longer gaps better than the weekly seasonal naive, but gaps > 24 h in Heat and Electricity worse; re-run on HEEW it replaces 91–100 % of the code-3 readings and almost no M = 1 reading, while C-BDG2 removes 17–40 % of the code-3 readings and 0.3–1.7 % of the M = 1 readings — *provisional* (development seeds, 2014–2017)
+- **Evidence (`results/nb3_injection/`, NB3 run 2026-12-05, 365 checks true; seeds 100–104; mean ± s.d. over seeds;
+  `dev_pooled_*.csv`; tables in `docs/results_summary.md`):**
+  - **Realised rates:** at 8 %, 8.001–8.045 % (mean per variable); at 2 %, 2.011–2.099 %; at 0.5 %, 0.511–0.647 %
+    (max 0.838 %, Heat): a long gap can end the 0.5 % prefix far beyond its target.
+  - **Main result A (gaps ≤ 3 h; 8 %; FE mean, all cells), C-lin / C-snaive / C-HEEW:** 1 h: E 0.416 / 1.123 / 0.390;
+    PV 0.580 / 0.993 / 0.578; C 0.309 / 1.296 / 0.302; H 0.309 / 1.040 / 0.298. 2–3 h: E 0.566 / 1.041 / 0.784;
+    PV 0.924 / 1.005 / 0.789; C 0.394 / 1.425 / 0.604; H 0.342 / 1.041 / 0.474.
+  - **Main result B (all gaps; 8 %; FE mean, all cells), C-snaive / C-HEEW:** 4–24 h: E 1.147 / 0.866; PV 1.062 /
+    0.753; C 1.365 / 0.671; H 0.794 / 0.442. > 24 h: E 1.203 / 1.476; PV 1.151 / 0.734; C 1.104 / 0.902; **H 1.023 /
+    3.117** (medians 0.141 / 0.684). The order is the same on truth > 0 cells and on PV daytime cells.
+  - **Coverage (8 %):** C-snaive 100 %; C-HEEW 99.78–100 %; C-lin 3.9–20.6 % (gaps ≤ 3 h only).
+  - **VRR (all years, 8 %), total / M = 1 / code 3:** C-HEEW E 0.138 % / 0.001 % / 96.9 %; PV 0.444 % / 0.009 % /
+    98.0 %; C 0.657 % / 0.008 % / 99.2 %; H 1.462 % / 0.000 % / 90.8 % (± 9.5 %). C-BDG2 E 0.376 % / 0.327 % / 34.2 %;
+    PV 1.797 % / 1.730 % / 17.0 %; C 0.623 % / 0.366 % / 39.7 %; H 1.145 % / 0.664 % / 30.5 %. C0, C-lin, C-snaive: 0.
+  - **Holiday (D33):** pooled holiday gaps at 0.5 % were below 200 for every variable (E 119, PV 165, C 174, H 192),
+    so the targeted placement was used there (pooled after targeting: 200–263); at 2 % and 8 % ≥ 538. At 8 %, C-HEEW's
+    FE on holiday gaps (main result B) is high in E (2.050 vs C-snaive 1.390) and H (3.161 vs 1.056).
+  - **Reproducibility:** seed 100 reproduces the smoke run's masks (12 SHA-256 checks), fill errors and coverage
+    exactly.
+- **Reading:**
+  - At 1 h C-HEEW and C-lin give nearly the same error: both average the two neighbouring hours (Eq. 5, k* = 1). At
+    2–3 h C-HEEW is worse than linear interpolation except for PV, because inside a multi-hour gap the ±1 h pair is
+    missing and Eq. 5 moves to ±24 h or further.
+  - For gaps > 24 h in Heat and Electricity, C-HEEW is worse than the weekly seasonal naive. Which of its fill
+    methods (Eq. 5 pairs or the random draw) causes this was not decomposed in this run.
+  - The VRR split resolves F30's second limit: on M = 1 cells C-HEEW changes almost nothing (by construction), while
+    on the code-3 cells it replaces 91–100 % of the valid readings it is re-run on. C-BDG2 removes a smaller share of
+    the code-3 readings (17–40 %) but more M = 1 readings (0.3–1.7 %), mostly the highest values (F29).
+  - Limits: development seeds and 2014–2017 only; one FE scale per building (Eq. 7); the holiday and > 24 h rows have
+    large s.d. across seeds.
+- **Paper:** §5 Results (RQ5), Tab 5 candidate; Discussion (F29 mechanism).

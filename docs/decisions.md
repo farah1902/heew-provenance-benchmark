@@ -605,3 +605,8 @@ Template:
 - **Guide changes (v1.6):** §11 (hard cases).
 - **Code:** `src/injection.py` (`inject_targeted`, `mask_from_gaps`, `HOLIDAY_GAPS_POOLED_MIN`,
   `HOLIDAY_GAPS_PER_SEED`), `tests/test_injection.py` (`TargetedHoliday`), `tools/make_nb3_injection.py` (§5, §6).
+- **Result (NB3 run 2026-12-05, seeds 100–104; `dev_holiday_decision.csv`, `dev_holiday_targeted.csv`):**
+  pooled holiday gaps at 0.5 % / 2 % / 8 %: E 119 / 538 / 2,394; PV 165 / 676 / 3,080; C 174 / 541 / 1,983;
+  H 192 / 554 / 2,893. **Targeted placement at 0.5 % for all four variables; none at 2 % and 8 %.** After targeting,
+  pooled holiday gaps at 0.5 %: E 200, PV 263, C 237, H 257 (each seed ≥ 40); the targeted matrices are at
+  0.503–0.854 % of the eligible cells. The mask-only count made before the run gave the same pooled numbers.

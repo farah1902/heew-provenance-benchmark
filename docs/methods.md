@@ -233,3 +233,28 @@ filled by C-lin, C-snaive and C-HEEW (bins 1, 2–3 h), **main result B** on the
 (bins 1, 2–3, 4–24, > 24 h); each on all cells, truth > 0, and for PV daytime cells (the (month, hour) pairs where
 ≥ 50 % of the M = 1 PV cells of 2014–2016 are > 0). Per seed: FE mean and median; pooled over the seeds: mean and
 sample s.d. of the per-seed values. VRR per cleaner (D31). Realised rate = injected / eligible cells.
+**NB3 settings after the development seeds (listed 2026-12-05 for the author's review; to be frozen before the test
+seeds 0–9, D08).**
+1. Seeds: development 100–104 (run); test 0–9, run once, on 2014–2022 (D08, D29b).
+2. Target groups: communities CN01–CN04; eligible cells = non-EX members with M = 1 at the community's Magg hours
+   (D27); development years 2014–2017.
+3. Gap model: interior raw-missing runs per building; campus episodes by the G rule per variable; p_sim = event share
+   (E 0.0030, PV 0.0816, C 0.0012, H 0.0635); lengths drawn from the empirical lists (D27).
+4. Rates 0.5 %, 2 %, 8 % of eligible cells; nested masks from one event sequence per (seed, variable, community),
+   `SeedSequence([seed, variable index, community index])`; no overlap; redraw when a length fits nowhere (D29a).
+5. Gap = contiguous injected run per building column; length bins 1, 2–3, 4–24, > 24 h; tags peak, holiday (US
+   federal), season edge (March, April, October, November) (D29c).
+6. Holiday targeted placement at 0.5 % for E, PV, C and H: extra building gaps on a copy of the main mask until each
+   seed has 40 holiday gaps, `SeedSequence([seed, variable index, 10 + rate index])`; holiday FE only (D33).
+7. Cleaners: C0; C-lin (≤ 3 h); C-snaive (t − 168 k, then t + 168 k); C-HEEW (`tcca_column`, −1 read as deleted);
+   C-BDG2 (S-H-ESD, `max_anoms` 0.02, both directions, no guard) (D14, D23, D28, D29).
+8. FE = |fill − truth| / scale (Eq. 13); scale = mean |r_t − r_{t−168}| over M = 1 pairs in 2014–2016 (all years if
+   none); buildings without a scale left out.
+9. Main result A: C-lin / C-snaive / C-HEEW on their common cells, bins 1 and 2–3 h; main result B: C-snaive /
+   C-HEEW on their common cells, bins 1, 2–3, 4–24, > 24 h (D32).
+10. Cell subsets: all; truth > 0; PV daytime = (month, hour) with ≥ 50 % of the M = 1 PV cells of 2014–2016 > 0
+    (D32).
+11. VRR: reference cells = (M = 1 ∪ code 3) − R5 − G/B/C hours − injected cells; total, M = 1 and code-3 parts; all
+    years and the injection years (D31).
+12. Reporting: per seed FE mean and median, coverage, VRR, realised rate; pooled as mean ± s.d. over seeds (test
+    seeds: also the Wilcoxon test across seeds, guide §11).
