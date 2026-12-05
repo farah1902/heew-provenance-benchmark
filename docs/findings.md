@@ -99,3 +99,107 @@ in `results/audit/` (see the research log, 2026-12-04).
   script line counts. The re-run again gives 0 differing cells against the published files (§5.8).
 - **Reading:** the P3 gate (guide §17) is met; F01–F10 rest on code in this repository.
 - **Paper:** data availability; reproducibility statement.
+
+### F12 — The cleaning re-implementation reproduces every published building value — *solid*
+- **Evidence:** `src/tcca.py` on the raw files, followed by the final rounding, gives 0 cells that differ from the
+  published files. This holds for Electricity, PV, Cooling and Heat (147 buildings × 78,888 h each).
+  `results/nb1_provenance/summary.json` checks `tcca_reproduces_published_*`.
+- **Reading:**
+  - Every published building cell can be traced to the cleaning step that produced it
+    (`results/nb1_provenance/fill_labels.npz`).
+  - The same cleaner can be applied to injected gaps (guide §11).
+- **Paper:** §3 Data (provenance); §4 Method (C-HEEW cleaner).
+
+### F13 — About 4 in 10 filled cells are random draws, not interpolations — *solid*
+- **Evidence:** a filled cell (codes 1–3) is a random draw when no ±1/24/168/720 h pair exists. The value is then
+  drawn from the same column with seed 77. Shares of filled cells drawn this way:
+  - Electricity: 23,915 of 49,932 (47.9 %)
+  - PV: 5,983 of 16,228 (36.9 %)
+  - Cooling: 30,001 of 81,068 (37.0 %)
+  - Heat: 21,069 of 57,897 (36.4 %)
+
+  Example: BN144 PV, 5,913 of its 14,135 replaced readings. Source: `results/nb1_provenance/tcca_mechanisms.csv`
+  and `fill_methods.csv`.
+- **Reading:**
+  - A random draw takes a value from another time of the series. Its hour, season and level are unrelated to the
+    gap.
+  - These cells are a separate, probably harder case for forecast scoring (H1). Keep the label as a stratum.
+- **Paper:** §3 Data; §5 Results (stratify R by fill method).
+
+### F14 — Readings are deleted to −1 by two mechanisms: θ = 0 columns and random draws of −1 — *solid*
+- **Evidence (`results/nb1_provenance/tcca_mechanisms.csv`, `deleted_columns.csv`):**
+  - **θ = 0 columns.** When a column's Q75 is 0, θ = 5 · Q75 = 0 and every positive reading is treated as an
+    outlier. The refilled column is all close to 0, so the zero-column rule sets it to −1.
+    - Cooling: 137,341 of 142,974 deleted positive readings, in 11 of 17 columns. These include BN106 (10,012 h,
+      max 525.6 Ton), BN037 (10,344 h, max 1,307.4 Ton) and BN082 (10,344 h, max 155.1 Ton).
+    - Heat: all 151,738 deleted positive readings, in 20 of 20 columns.
+  - **Random draws of −1.** The random fallback samples from all non-NaN cells, including the −1 cells of the
+    leading run, so it can write −1 inside the active period. This affects:
+    - 5,633 deleted positive Cooling readings (e.g. BN123, BN142, BN018);
+    - the 31 deleted Electricity readings;
+    - all 777 interior −1 cells in Electricity (BN018, BN048, BN053, BN142; BN053 has 744 of them).
+- **Reading:**
+  - The deletions are side effects of the outlier threshold and the fallback. They are not an explicit choice per
+    building.
+  - Audit §5.2 counts are reproduced exactly (gate check `deleted_equal_audit_5_2`).
+- **Paper:** §3 Data; typology (code 4).
+
+### F15 — K1 is 15 h of fully synthetic region electricity, of which 14 h have no building reading at all — *solid* (numbers); *provisional* (reading)
+- **Evidence (`results/nb1_provenance/episodes.csv`):**
+  - Region Electricity φ = 100 % from 2021-05-18 19:00 to 05-19 09:00 (15 h). All 147 buildings are raw-empty in
+    14 of those hours.
+  - **09:00:** 126 buildings empty, 2 coded, and 19 readings of exactly 0, kept as measured (code 0).
+  - **18:00 (the hour before):** 5 buildings empty, 4 coded. The valid raw readings sum to 5,353 kW, against
+    22,178 kW at 17:00, and are kept as measured.
+  - **Fill offsets used in K1:** ±1 h 146 cells, ±24 h 2,012, random draw 13.
+  - **K2 (other hours with φ > 0.5):** 2016-03-23 16:00, 2016-05-23 02:00 and 2021-04-21 08:00–09:00.
+- **Reading:**
+  - This corrects guide §5/§10, which says "all 147 BN empty for 15 h".
+  - The hours around a campus-wide gap carry readings that the exact mask calls measured but that look partial
+    (a 76 % drop in the valid sum at 18:00, and zeros at 09:00). Codes 0–6, Z and W do not flag them.
+  - NB2 should consider a rule for such boundary hours (author's decision).
+- **Paper:** §3 Data; episode table.
+
+### F16 — K4: the CN03 total neither confirms nor rules out that the deleted cooling loads are real — *provisional*
+- **Evidence:** the comparison covers the hours when deleted CN03 Cooling readings are positive and the raw CN03
+  total is valid (22,028 h, 2014-01-01 to 2020-10-18).
+  - The published members sum to 78.1 % of the raw CN03 total.
+  - With the deleted readings added back, they sum to 80.4 %.
+  - The Pearson r between (CN03 total − published members) and the deleted readings is 0.21.
+
+  Source: `results/nb1_provenance/summary.json` → `k4_check`.
+- **Reading:**
+  - Adding the deleted readings back moves the member sum towards the total, but the link is weak.
+  - The raw community totals themselves are not member sums (F07, K8), so this check cannot decide the question.
+  - Keep K4 cells as *deleted*, not *wrong*.
+- **Paper:** §3 Data (K4), with this caveat.
+
+### F17 — The zero run of K5 and the impossible weather hours of K7 are already in the raw files — *solid*
+- **Evidence (`results/nb1_provenance/episodes.csv`):**
+  - **K5:** BN110–BN113 Electricity, 2019-08-01 04:00 to 2022-03-28 12:00 (23,289 h). Of the 93,156 raw cells,
+    93,088 are exactly 0 and 68 are empty.
+  - **K5 check:** in the 30 days before the run, the four buildings averaged 30 kW in total. Across the start of
+    the run, the raw CN03 total went from 25,089 to 26,867 kW (+1,779), and the other CN03 members from 25,288 to
+    27,404 kW (+2,116).
+  - **K7:** there are 17 impossible weather hours: 15 with T = Td = RH = 0 and 3 with pressure = 0. All 17 are
+    present in the raw weather file.
+- **Reading:**
+  - The cleaning did not create these anomalies. It kept them, and they appear as measured cells.
+  - The CN03 total cannot resolve a 30 kW change, so "meter swap or outage?" (K5) stays open.
+- **Paper:** §3 Data (Q family).
+
+### F18 — K8: the sum of raw building electricity drifts from 88 % to 112 % of the raw region total — *provisional*
+- **Evidence:** pooled over hours with a valid raw region total, the sum of raw building Electricity as a share of
+  that total, by year (number of buildings with any positive reading in brackets):
+
+  | Year | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Share | 87.7 % | 96.6 % | 97.0 % | 97.8 % | 100.4 % | 100.7 % | 103.1 % | 104.7 % | 112.1 % |
+  | Buildings | 135 | 138 | 138 | 143 | 145 | 146 | 142 | 142 | 146 |
+
+  Source: `results/nb1_provenance/episodes.csv`.
+- **Reading:**
+  - The number of metered buildings explains the early rise. It does not explain the shares above 100 % from 2018,
+    when the count is flat or falls.
+  - Double counting or a change in what the region meter covers would fit. Neither is shown.
+- **Paper:** §3 Data (A family, K8).

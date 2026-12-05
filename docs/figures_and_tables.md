@@ -4,3 +4,7 @@ Every figure and table: source code, data file, role in the paper. Plan in `docs
 
 | ID | Content | Code | Data file | Paper role | Status |
 |---|---|---|---|---|---|
+| Fig 1 | Provenance heatmap: 147 buildings × 3,287 days per metered variable, coloured by family (D > S > Q > M > P) | `tools/make_nb1_provenance.py` (NB1 §7) | `results/nb1_provenance/provenance_codes.npz`, `zero_flags.npz` → `figures/fig1_provenance_heatmap.{png,pdf}` | §3 Data: where the curation sits | done (P4) |
+| Fig 2 | Synthetic share (φ pooled by year) and deleted share by variable × aggregate (Total, CN01–CN04) × year, log axis | NB1 §8 | `results/nb1_provenance/curated_share_by_year.csv` → `figures/fig2_curated_share.{png,pdf}` | §3 Data: how much of each aggregate is curated | done (P4) |
+| Fig 3 | Episode panels K1 (region Electricity, 2021-05-17 to 05-21), K3 (BN144 PV, week of 2019-11-21), K4 (BN106 Cooling 2014–2016): raw vs published | NB1 §9 | `results/nb1_provenance/figures/fig3_episodes.{png,pdf}` | §3 Data: what the interventions look like | done (P4) |
+| Tab 2 | Provenance typology with counts: codes 0–6, Z, A (per metered variable), W (weather), with examples | NB1 §6 | `results/nb1_provenance/tab2_typology.csv` | §3 Data | done (P4) |

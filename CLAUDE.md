@@ -95,9 +95,13 @@ docs/
   HEEW_audit_prompt.md   the audit's task statement
   RESEARCH_AGENT_ROADMAP.md
 src/audit/               the P0 audit scripts, ported (a00 … a11)
+src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
+src/provenance.py        provenance codes 0–6, flags Z/A/W
+src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
 tools/                   get_data.py, check_audit_repro.py, notebook generators
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
+results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
 paper/                   manuscript (P9)
 ```
 
@@ -110,6 +114,9 @@ python tools/get_data.py --zip "<path to HEEW-20250912.zip>"      # or no argume
 python -E -P -X utf8 src/audit/a00_build_cache.py
 # 3. gate check: hash and §5.1 counts against docs/HEEW_audit.md
 python -E -P -X utf8 tools/check_audit_repro.py
+# 4. NB1 provenance (≈ 7 min; TCCA re-implementation ≈ 4.5 min of it)
+python -E -P -X utf8 tools/make_nb1_provenance.py
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB1_provenance.ipynb --ExecutePreprocessor.timeout=1800
 ```
 
 ## Environment notes

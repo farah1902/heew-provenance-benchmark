@@ -48,3 +48,28 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 ## 2026-12-05 — BDG2 version pinned
 - **Asked:** use Zenodo v1.0 for BDG2, then start P4/NB1.
 - **Done:** D12; `docs/licences.md` updated with the Zenodo file name, size and MD5 (Zenodo API).
+
+## 2026-12-05 — P4 / NB1: provenance mask, flags Z/A/W, episode catalogue, Tab 2, Fig 1–3
+- **Asked:** start P4/NB1 (after the BDG2 pin).
+- **Done:**
+  - New modules:
+    - `src/heew_io.py`: loading, plus a cache keyed by the hash.
+    - `src/provenance.py`: codes 0–6 and flags Z, A, W.
+    - `src/tcca.py`: the HEEW cleaning re-implemented with per-cell labels (D14).
+  - Notebook generator `tools/make_nb1_provenance.py` builds `notebooks/NB1_provenance.ipynb`. Outputs are in
+    `results/nb1_provenance/` (D13).
+  - Fixes made during development:
+    - the column named `aggregate` clashed with `DataFrame.aggregate` and was renamed `series`;
+    - K1 was redefined from the 14 h all-empty run to the 15 h φ > 0.5 window (F15);
+    - K4 now names the Cooling columns listed in the guide;
+    - Fig 2 uses a log axis;
+    - the Fig 3 K4 panel now shows 2014–2016, because the year first chosen held only deleted zeros.
+- **Gate (guide §17 P4): PASS.** All 11 checks in `results/nb1_provenance/summary.json` are true:
+  - codes vs the audit mask, and the §5.1 counts;
+  - the cleaning re-implementation equals the published values for all 4 variables;
+  - Z runs (§3.4), φ (§5.4), weather filled cells (§5.6) and deleted readings (§5.2) equal the audit.
+  - Tab 2 and Fig 1–3 are written.
+- **New:** D13, D14; F12–F18 (random draws, two deletion mechanisms, K1 correction, K4/K5/K7/K8 checks).
+- **Open for the author:**
+  - a rule in NB2 for the partial readings at the edges of campus-wide gaps (F15);
+  - whether fill method (neighbour vs random draw) becomes a scoring stratum (F13).

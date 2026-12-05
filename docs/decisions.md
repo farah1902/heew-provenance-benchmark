@@ -118,3 +118,45 @@ Template:
   fetcher is added to `tools/get_data.py` in NB6 and checks size and MD5.
 - **Alternatives considered:** the GitHub copy (CC BY-SA LICENSE file); rejected by the author.
 - **Evidence:** `docs/licences.md`.
+
+### D13 — NB1 builds provenance from modules, with fixed definitions for the flags, figures and episodes [method, P4]
+- **Request or reason:** author's request (2026-12-05): "start P4/NB1"; guide §5, §10, §16, §17.
+- **Change:**
+  1. The audit's mask logic moves to `src/provenance.py::mask_codes` (same rule as `src/audit/a05_imputation.py`;
+     identical in every cell). Loading is in `src/heew_io.py`, with a parsed-array cache in `data/interim/` keyed by
+     the archive's SHA-256.
+  2. Flag Z (Eq. 3) is computed on the published values of all 152 series with L_Z = 24 h for all four metered
+     variables; as the guide says, it is a flag only for Cooling and Heat. Tab 2 counts Z cells on the 147 building
+     files (the audit's §3.4 counts all 152 files).
+  3. Flag A uses Eq. 4 per aggregate (Total, CN01–CN04). Its yearly *deleted share* is
+     Σ raw > 0 of the code-4 member cells / (Σ |published| of the members + that deleted sum).
+  4. Flag W: `filled` = raw empty and published present; `impossible` = T, Td and RH all 0, or pressure 0.
+  5. Fig 1 colours a building-day by the most severe family in it: D > S > Q (zero run on a code-0 cell) > M > P.
+  6. Fig 2 uses one log axis for all panels; zero years are not drawn.
+  7. Episode windows: **K1** = the run of hours with region Electricity φ > 0.5 that contains the longest run of
+     hours where every building is raw-empty. **K2** = all other hours with φ > 0.5. **K4** = BN106, BN037 and
+     BN082 Cooling, as in guide §10. **K6** = every −1 inside the active span of an Electricity column.
+  8. All NB1 outputs go to `results/nb1_provenance/`. The catalogue is `results/nb1_provenance/episodes.csv`, not
+     the `results/catalogue/episodes.csv` that guide §10 names. **[guide deviation, path only]**
+- **Alternatives considered:**
+  - For K1, the 14 h in which all 147 buildings are raw-empty. Rejected: the region series is 100 % synthetic for
+    15 h (F15), and this window matches the audit's φ > 50 % list (19 h = K1 15 + K2 4).
+  - For Fig 2, a linear axis. Rejected: CN04 Heat (100 %) squeezed every other line to the baseline.
+- **Evidence:** `results/nb1_provenance/summary.json` (gate checks). **Code:** `tools/make_nb1_provenance.py`,
+  `src/heew_io.py`, `src/provenance.py`.
+
+### D14 — The HEEW cleaning (TCCA) is re-implemented as a module and used as the C-HEEW cleaner and cell labeller [method, P4]
+- **Request or reason:** guide §10 K1 asks which fill offsets were used. Guide §11 needs the HEEW cleaner as a
+  treatment that can be applied to injected gaps. The authors' scripts work on whole folders, so they cannot be
+  applied to a single series.
+- **Change:** `src/tcca.py::tcca_column` follows `energy_data_cleaning.py` (commit 3d8575f) step by step: codes
+  ≤ −0.01 become NaN; an all-NaN column becomes −1; a leading NaN run becomes −1; θ = 5 · Q75 (numpy linear
+  percentile over the non-NaN cells, the −1 cells included); cells > θ become NaN; NaN cells are filled in time order
+  from the first ±1/24/168/720 h pair with both values present, the mean rounded to 3 decimals; otherwise one value
+  is drawn from the column's non-NaN cells with pandas `Series.sample(1, random_state=77)`; a column that is
+  all-close to 0 becomes −1. The aggregation script's final `round(3)` is `published_value()`. Each cell gets a label
+  (kept, fill offset, random draw, or which −1 rule).
+- **Alternatives considered:** calling the authors' scripts on one-column folders. Rejected: slower, and gives no
+  per-cell label. The authors' scripts stay the reference (F01).
+- **Evidence:** 0 differing cells against the published building values for all four variables (147 × 78,888 each;
+  F12). **Code:** `src/tcca.py`; NB1 §2.
