@@ -160,3 +160,46 @@ Template:
   per-cell label. The authors' scripts stay the reference (F01).
 - **Evidence:** 0 differing cells against the published building values for all four variables (147 × 78,888 each;
   F12). **Code:** `src/tcca.py`; NB1 §2.
+
+### D15 — Boundary-hour flag B: hours next to campus-wide gaps are kept but are not truth [guide deviation] [method, NB2]
+- **Request or reason:** author's decision (2026-12-05), from F15 (the author called it "D14"; that number was
+  already taken, so it is recorded as D15). The hours next to the K1 gap carry readings that the exact mask calls
+  measured but that look partial: at 18:00 the valid sum fell from 22,178 to 5,353 kW, and 19 zeros were kept at
+  09:00.
+- **Change:**
+  1. **Campus-wide gap hour.** At least 50 % of the active buildings are raw-missing in Electricity, where
+     raw-missing means empty or a code ≤ −0.01.
+  2. **Boundary hour B.** Any hour within ±1 h of a campus-wide gap hour that is not itself a gap hour.
+  3. **At B hours,** every building cell (all metered variables) stays in the files with flag B and is excluded
+     from the truth set. Eq. 2 becomes M = 1[m = 0] · (1 − Z) · (1 − B).
+  4. **In V1 and V2,** the aggregates (CN01–CN04, Total) are set to missing at B hours.
+  5. No attempt is made to identify individual partial readings.
+  6. Guide §5 and §10 are corrected on K1: all 147 buildings are empty in 14 of the 15 h, not in all 15 (F15).
+- **Implementation choice (not specified by the author; reported for review with the counts):** a building is
+  *active* at hour t when t lies between its first and last valid raw Electricity reading (−0.01 < r < 10⁷).
+  Missing cells inside that span count as missing. Buildings outside their span are not counted.
+- **Guide changes:** §5 (row B, K1 example, truth rule), §6 (Eq. 2, new Eq. 3b), §10 (K1 row). §7 (the V1/V2
+  aggregate rule) was not part of the request and is not yet edited; the aggregate rule is stated in §5 and here.
+- **Alternatives considered:**
+  - Identifying partial readings one by one (e.g. a drop rule). Rejected by the author; a drop check is reported
+    for information only (NB2 §2).
+  - Defining active buildings from published values (not −1). Not used, because it depends on the cleaning being
+    studied.
+- **Evidence:** F15; NB2 §1–2 (`results/nb2_versions/`). **Code:** `src/provenance.py::campus_gap_flags`.
+
+### D16 — Filled cells are split by fill method for RQ2; H1 is restricted to interpolated fills and H1b is added [guide deviation] [analysis, NB5]
+- **Request or reason:** author's decision (2026-12-05), from F13 (the author called it "D15"; renumbered because
+  D-numbers are never reused). About 40 % of filled cells are random draws, not interpolations, and random draws
+  are expected to behave differently.
+- **Change:**
+  1. E^fill is split into three groups with `results/nb1_provenance/fill_labels.npz`:
+     - (a) interpolated from ±1 h (label 1);
+     - (b) interpolated from ±24/168/720 h (labels 2–4);
+     - (c) random draw (label 5).
+  2. The matched ratio R (Eq. 9) is reported for each group and for all filled cells together.
+  3. H1 (guide §2) now applies to interpolated fills (groups a and b): R < 1.
+  4. New **H1b:** random-draw cells (group c) have R > 1. *Falsified if* the 95 % CI of R includes 1 or lies below
+     it.
+- **Alternatives considered:** keeping one E^fill set. Rejected: it would average two cell types with opposite
+  expected effects.
+- **Evidence:** F13 (`results/nb1_provenance/tcca_mechanisms.csv`). **Code:** to come in NB5.

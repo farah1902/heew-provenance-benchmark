@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.0 (2026-12-04). Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -36,7 +36,9 @@ Alternative: *Hidden curation: quantifying the effect of dataset cleaning on ene
 - **RQ5 (transfer).** Do the effects found in RQ2–RQ4 appear when the same cleaning is applied (a) to gaps injected where the true values are known, and (b) to a second dataset's raw files?
 
 **Hypotheses.** Each is stated with the direction we expect and what would falsify it. A null result is reported, never hidden.
-- **H1 (inflation).** For the same model, series and horizon, forecast error on filled cells is lower than on measured cells in the same month and hour bins. The ratio (Eq. 9) is below 1. We expect a stronger effect at h = 1 than at day-ahead, because filled values are averages of neighbouring values. *Falsified if* the matched ratio is ≥ 1, or its 95% CI includes 1, for the majority of series.
+- **H1 (inflation, interpolated fills).** For the same model, series and horizon, forecast error on *interpolated* filled cells is lower than on measured cells in the same month and hour bins. The ratio (Eq. 9) is below 1. We expect a stronger effect at h = 1 than at day-ahead, because interpolated values are averages of neighbouring values. *Falsified if* the matched ratio is ≥ 1, or its 95% CI includes 1, for the majority of series. (D16)
+  - $\mathcal{E}^{\text{fill}}$ is split with `results/nb1_provenance/fill_labels.npz` into (a) interpolated from ±1 h, (b) interpolated from ±24/168/720 h and (c) random draw. R is reported for each group and for all filled cells together. H1 applies to (a) and (b).
+- **H1b (random draws).** Filled cells whose value was drawn at random from elsewhere in the same column (group c; 37–48% of filled cells, F13) have R > 1. *Falsified if* the 95% CI of R includes 1 or lies below it. (D16)
 - **H2 (peak suppression).** The 5×Q75 rule replaced 129,018 genuine raw readings (audit §10). Models trained on the published data therefore under-predict peaks in measured data more than models trained on masked raw data. Expected: a larger negative bias on the top 1% of measured hours. *Falsified if* the peak-hour error difference between the two training versions is not significant (DM test, Holm-corrected).
 - **H3 (localised instability).** Rankings are stable where the curated share is small and unstable where it is large.
   - *Small:* region electricity, 0.68% of energy filled in (audit §5.4).
@@ -112,17 +114,18 @@ The provenance code is $m_{s,t}$ for series $s$ at hour $t$. Codes 0–6 are com
 | Code | Type | Family | Level | Measurable signature | Observed example |
 |---|---|---|---|---|---|
 | 0 | Unchanged measurement | M (measured) | BN | published = raw, raw valid | most cells |
-| 1 | Filled from an empty cell | S (synthetic) | BN | raw empty → number | 2021-05-18/19: all 147 BN empty for 15 h, filled |
+| 1 | Filled from an empty cell | S (synthetic) | BN | raw empty → number | 2021-05-18 19:00 – 05-19 09:00: region 100% synthetic for 15 h; all 147 BN empty in 14 of them (F15) |
 | 2 | Filled from the −0.01 code | S | BN | raw ≤ −0.01 → number | E 28,734 cells |
 | 3 | Replaced value | S | BN | raw valid ≠ published | BN144 PV: 14,135 h replaced |
 | 4 | Real reading deleted to −1 | D (deleted) | BN | raw ≥ 0 → −1 | BN106 Cooling: 10,012 positive h, max 525.6 Ton |
 | 5 | Placeholder over an empty cell | P (placeholder) | BN | raw empty, leading run → −1 | late-starting buildings |
 | 6 | Placeholder over the −0.01 code | P | BN | raw −0.01 column → −1 | 7.6 M PV cells |
 | Z | Zero run of ≥ 24 h inside an active period | Q (questionable) | BN | exact 0 for ≥ 24 h between positive values | BN110–113, 23,289 h |
+| B | Boundary hour of a campus-wide gap | Q (questionable) | BN (all variables); CN, Total | hour within ±1 h of a campus-wide gap hour (≥ 50% of active BN raw-missing in Electricity; Eq. 3b) that is not itself a gap hour | 2021-05-18 18:00: valid raw sum 5,353 kW vs 22,178 kW an hour earlier (F15) |
 | A | Aggregate built from members that include S or D cells | derived | CN, Total | share φ (Eq. 4) > 0 | CN04 PV: φ = 36.7% of energy |
 | W | Weather filled or impossible value | S/Q | region | raw empty → filled; T = RH = Td = 0 | 2015-08-31 22:00 onwards |
 
-The families are **M** measured, **S** synthetic, **D** deleted, **P** placeholder and **Q** questionable. Only M cells not flagged Z count as truth (Eq. 2).
+The families are **M** measured, **S** synthetic, **D** deleted, **P** placeholder and **Q** questionable. Only M cells not flagged Z or B count as truth (Eq. 2). B cells stay in the files with their flag; individual partial readings are not identified. In V1 and V2 the aggregates (CN01–CN04, Total) are set to missing at B hours (D15).
 
 ---
 
@@ -138,10 +141,15 @@ $$v_{s,t} = \mathbb{1}\left[r_{s,t}\ \text{is numeric} \wedge r_{s,t} > -0.01 \w
 The $10^{7}$ cap removes sentinel values such as 1.29e36 (audit §6.4).
 
 **(2) Measured truth indicator**
-$$M_{s,t} = \mathbb{1}\left[m_{s,t}=0\right]\cdot\left(1-Z_{s,t}\right)$$
+$$M_{s,t} = \mathbb{1}\left[m_{s,t}=0\right]\cdot\left(1-Z_{s,t}\right)\cdot\left(1-B_{t}\right)$$
+$B_t$ is the boundary-hour flag (Eq. 3b, D15).
 
 **(3) Zero-run flag**
 $Z_{s,t}=1$ if $t$ lies in a maximal run of $x=0$ with length $\ge L_Z$ that falls strictly between the series' first and last positive values. Defaults: $L_Z = 24$ h for Electricity; for Cooling and Heat, flag only (seasonal zeros are plausible).
+
+**(3b) Campus-wide gap and boundary-hour flags** (D15)
+$$G_t=\mathbb{1}\left[\,\left|\{b\in\mathcal{A}_t: r^{E}_{b,t}\ \text{empty or}\le -0.01\}\right| \ge 0.5\,|\mathcal{A}_t|\,\right],\qquad B_t=\mathbb{1}\left[\,G_t=0\ \wedge\ \max(G_{t-1},G_{t+1})=1\,\right]$$
+$\mathcal{A}_t$ is the set of buildings active at hour $t$: $t$ lies between the building's first and last valid raw Electricity reading ($-0.01 < r < 10^{7}$). $B_t$ applies to every building cell (all variables) and every aggregate at hour $t$.
 
 **(4) Curated share of an aggregate**
 $$\varphi^{c}_t=\frac{\sum_{s\in\mathcal{C}_c}|p_{s,t}|\,\mathbb{1}[m_{s,t}\in\{1,2,3\}]}{\sum_{s\in\mathcal{C}_c}|p_{s,t}|}$$
@@ -309,7 +317,7 @@ This replaces the playbook's event catalogue. Each episode gets a figure in NB1 
 
 | ID | Episode | Type | Signature | Numbers (audit §) | To check |
 |---|---|---|---|---|---|
-| K1 | 2021-05-18 19:00 → 05-19 09:00 | 1 at all BN, A | every building raw-empty; region series 100% synthetic | 15 h, 147 BN (§5.4) | the fill pattern: offsets used |
+| K1 | 2021-05-18 19:00 → 05-19 09:00 | 1 at all BN, A; B at the hours next to it | region series 100% synthetic for 15 h; every building raw-empty in 14 of them (126 of 147 at 09:00) | 15 h; all 147 BN empty in 14 h (§5.4; F15) | the fill pattern: offsets used (±24 h 2,012 cells, ±1 h 146, random 13; F15) |
 | K2 | 2021-04-21 08:00–09:00; 2016-03-23 16:00 | 1, A | campus-wide gaps | §5.4 | same |
 | K3 | BN144 PV replaced | 3 | peaks above 5×Q75 replaced; drives CN04 PV φ = 36.7% | 14,135 h (§5.4, §10) | plot raw vs published |
 | K4 | BN106 / BN037 / BN082 Cooling deleted | 4 | Q75 = 0 → whole column −1 | 10,012 h up to 525.6 Ton (BN106); BN037 max 1,307 Ton (§5.2) | are these real loads? Check against CN totals |

@@ -73,3 +73,18 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Open for the author:**
   - a rule in NB2 for the partial readings at the edges of campus-wide gaps (F15);
   - whether fill method (neighbour vs random draw) becomes a scoring stratum (F13).
+
+## 2026-12-05 — Decisions for NB2 recorded (D15, D16); guide v1.1
+- **Asked:** record two decisions, tagged [guide deviation], and update guide §2, §5, §6 (Eq. 2) and §10. The author
+  numbered them D14 and D15. D14 was already used (cleaning re-implementation), so they are recorded as **D15**
+  (boundary-hour flag B) and **D16** (fill-method groups, H1b). D-numbers are never reused.
+- **Done:**
+  - `docs/decisions.md`: D15, D16.
+  - `docs/research_guide.md` v1.1:
+    - §2: H1 restricted to interpolated fills; new H1b.
+    - §5: row B; corrected K1 example; truth rule now excludes B.
+    - §6: Eq. 2 with (1 − B); new Eq. 3b for G and B.
+    - §10: K1 row corrected.
+- **Implementation choice to review:** "active building" = the hour lies between the building's first and last
+  valid raw Electricity reading (D15).
+- **Not edited:** guide §7 (V1/V2 construction) does not yet state the B rule for aggregates; it is in §5 and D15.
