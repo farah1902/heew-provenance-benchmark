@@ -508,3 +508,26 @@ in `results/audit/` (see the research log, 2026-12-04).
   mostly the highest readings, so both pipelines err in the same direction (removing real high readings) and differ
   in extent. The wording is left for the author to settle.
 - **Paper:** Discussion; NB3 (mechanism behind the false-outlier rate).
+
+### F30 — NB3 smoke test (development seed 100): two limits of the measures as specified, and C-BDG2's false-outlier rate — *solid* (limits, by construction); *provisional* (rates: one seed)
+- **Evidence (`results/nb3_injection/`; seed 100; injection in 2014–2017; D29):**
+  - **Common cells are only in gaps ≤ 3 h.** C-lin fills only gaps ≤ 3 h (coverage 2.4–33.1 % of injected cells),
+    so the common cells of D29d lie in the 1 h and 2–3 h bins; the 4–24 h and > 24 h bins have **no common cells**
+    for any variable or rate (`smoke_fill_error.csv`). At 8 % these two bins hold 81–96 % of the injected cells
+    (`smoke_gap_lengths.csv`). For longer gaps FE exists only on the cells filled by C-snaive and C-HEEW
+    (information rows, `cell_set = snaive_heew_info`).
+  - **C-HEEW's false-outlier rate is near 0 by construction on HEEW.** M = 1 requires code m = 0, a cell HEEW's own
+    cleaning left equal to raw, and C-HEEW is that cleaning (D14). Re-run on the injected data it changes at most
+    0.009 % of those cells (all years), only because the injection moves each column's Q75 and its neighbour fills.
+    On HEEW this measure therefore cannot judge C-HEEW; on BDG2 (NB6) it can.
+  - **C-BDG2's false-outlier rate** (M = 1 cells not injected, all years; 0.5 / 2 / 8 %): Electricity 0.32–0.33 %,
+    PV 1.44–1.75 %, Cooling 0.36–0.37 %, Heat 0.64–0.67 %; in 2014–2017: 0.36–0.40 %, 2.46–3.02 %, 0.41–0.43 %,
+    0.83–0.86 %. Not yet split by the F29 mechanism (rounding-level columns).
+  - **Holiday tag:** fewer than 200 gaps at 0.5 % and 2 % for every variable (7–147 gaps); 406–646 at 8 %. Peak and
+    season-edge tags have ≥ 266 gaps everywhere.
+  - **Injection:** every target reached; the 0.5 % masks overshoot where one long gap ends the prefix (Electricity
+    0.575 %, Heat 0.615 %); at 2 % and 8 % the realised rate is within 0.031 points of the target.
+- **Reading:** both limits follow from the definitions, not from the data: the D29d common-cell rule restricts FE
+  to short gaps, and the M = 1 truth set is defined by HEEW's own cleaning. They need the author's decision before
+  seeds 101–104 (see the reply of 2026-12-05).
+- **Paper:** §4 Methods (NB3 design), §5 Results (RQ5), threats to validity.

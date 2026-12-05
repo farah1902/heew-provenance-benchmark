@@ -186,3 +186,11 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   rounding-level column for S-H-ESD; S-H-ESD's removals there are the column's highest values (HEEW 100 %, BDG2
   release 99.5 %), zeros only in two all-but-constant Cooling columns. The requested framing ("opposite directions",
   "rounding noise") is not what the counts show; flagged for the author in F29.
+- **Step 3 (commit 280d340):** NB3 generator for D29 (all four variables, nested masks, 2014–2017, gap tags,
+  common-cell FE with an information table for long gaps); NB3 methods section.
+- **Step 4 (NB3 smoke test, seed 100 only):** NB3 run in 31 min, 50 checks true. A numpy warning in the scale
+  function printed the kernel's temp path into the notebook; the generator now silences it and the notebook was run
+  again; run 2 reproduced run 1 (same mask hashes and output tables). Seeds 101–104 and test seeds 0–9 not run.
+  F30: common cells exist only in gaps ≤ 3 h; C-HEEW's false-outlier rate is ~0 by construction; C-BDG2's is
+  0.32–1.75 %; the holiday tag has < 200 gaps at 0.5 % and 2 %.
+- **Stopped:** for the author's review (F29 wording; F30 limits; targeted placement after seeds 101–104).

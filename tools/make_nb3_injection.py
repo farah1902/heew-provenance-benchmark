@@ -228,11 +228,14 @@ only their false-outlier rate and removals are reported.
 
 code(r"""
 def scales(raw_b, M):
+    import warnings
     v = np.where(M, raw_b, np.nan)
     d = np.abs(v[:, 168:] - v[:, :-168])
     early = (YEAR[168:] <= 2016)[None, :]
-    s = np.nanmean(np.where(early, d, np.nan), axis=1)
-    s_all = np.nanmean(d, axis=1)
+    with warnings.catch_warnings():                  # buildings without M = 1 pairs: NaN scale, no fill error
+        warnings.simplefilter("ignore", RuntimeWarning)
+        s = np.nanmean(np.where(early, d, np.nan), axis=1)
+        s_all = np.nanmean(d, axis=1)
     return np.where(np.isfinite(s) & (s > 0), s, np.where(np.isfinite(s_all) & (s_all > 0), s_all, np.nan))
 
 FILLERS = ("C-lin", "C-snaive", "C-HEEW")

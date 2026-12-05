@@ -493,6 +493,8 @@ Template:
   - *season edge*: an hour of the gap falls in March, April, October or November.
   Fill error and gap counts are reported per tag. Targeted placement is used only if a tag has fewer than 200 gaps
   per seed; that is decided on the development seeds and recorded then (not yet: only seed 100 is run).
+  *Seed 100 (2026-12-05):* holiday has fewer than 200 gaps at 0.5 % and 2 % for every variable (7–147); peak and
+  season edge have ≥ 266 everywhere (F30). Decision pending seeds 101–104.
 - **d. Fill error on common cells.** FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
   (C-lin, C-snaive, C-HEEW) whose building has a scale; coverage (share of injected cells filled) per cleaner
   separately. C0 and C-BDG2 do not fill: only their false-outlier rate and removals are reported.
