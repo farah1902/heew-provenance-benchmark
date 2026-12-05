@@ -203,3 +203,37 @@ in `results/audit/` (see the research log, 2026-12-04).
     when the count is flat or falls.
   - Double counting or a change in what the region meter covers would fit. Neither is shown.
 - **Paper:** §3 Data (A family, K8).
+
+### F19 — 19 campus-wide gap hours in 4 episodes give 8 boundary hours B — *solid*
+- **Evidence:** Eq. 3b (D15) gives G = 19 h and B = 8 h, with 2 B hours per episode. Source:
+  `results/nb2_versions/gap_episodes.csv`, `summary_part1.json`.
+
+  | Episode | Start | End | Hours | Missing of active | B hours |
+  |---|---|---|---|---|---|
+  | G1 | 2016-03-23 16:00 | 2016-03-23 16:00 | 1 | 137 of 138 | 15:00, 17:00 |
+  | G2 | 2016-05-23 02:00 | 2016-05-23 02:00 | 1 | 77 of 138 | 01:00, 03:00 |
+  | G3 | 2021-04-21 08:00 | 2021-04-21 09:00 | 2 | 146 of 146 | 07:00, 10:00 |
+  | G4 = K1 | 2021-05-18 19:00 | 2021-05-19 09:00 | 15 | 127–146 of 146 | 05-18 18:00, 05-19 10:00 |
+
+  - The 19 G hours are exactly the audit's 19 hours with region Electricity φ > 50 % (gate check).
+  - The counts are the same (19 / 8) with two other definitions of *active*: published value not a placeholder,
+    and all 147 buildings.
+- **Reading:** B removes 8 h × all building cells from the truth set. Flag B affects very little data, and the
+  result does not depend on the choice of *active*.
+- **Paper:** §3 Data; truth set (Eq. 2).
+
+### F20 — Drop check: 32 hours with a > 50 % drop in the valid raw electricity sum outside the gaps; 2 are B hours — *solid* (counts); *provisional* (reading)
+- **Evidence (`results/nb2_versions/drop_check.csv`):**
+  - 32 hours on 24 days meet the condition: the valid raw building Electricity sum is > 50 % below the same hour
+    one week earlier, while fewer than 50 % of the active buildings are missing.
+  - 2 of them are B hours: 2021-04-21 10:00 and 2021-05-18 18:00.
+  - The largest drops are 2017-04-09 12:00 (−93.6 %, 1 building missing), 2021-04-21 10:00 (−91.4 %, B) and
+    2022-02-09 06:00 (−88.7 %, 0 missing).
+  - In several of the 10 largest drops, the hours before and after are at normal level. One example is
+    2017-12-22 20:00: 22,079 → 5,426 → 21,360 kW, with 0 buildings missing.
+  - The published Total keeps these dips: they are code-0 cells.
+- **Reading:**
+  - Partial readings also occur away from campus-wide gaps, as one-hour dips with no missing buildings.
+  - Flag B does not cover them, and by D15 no rule is added.
+  - Their size is small: 32 hours of the region series.
+- **Paper:** §3 Data (limitation of the truth set); not a rule.

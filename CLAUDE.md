@@ -102,6 +102,7 @@ tools/                   get_data.py, check_audit_repro.py, notebook generators
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
+results/nb2_versions/    NB2 outputs: flags G/B, drop check (V0–V3 to come)
 paper/                   manuscript (P9)
 ```
 
@@ -117,6 +118,9 @@ python -E -P -X utf8 tools/check_audit_repro.py
 # 4. NB1 provenance (≈ 7 min; TCCA re-implementation ≈ 4.5 min of it)
 python -E -P -X utf8 tools/make_nb1_provenance.py
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB1_provenance.ipynb --ExecutePreprocessor.timeout=1800
+# 5. NB2 data versions (part 1: flags G/B and drop check, ≈ 30 s)
+python -E -P -X utf8 tools/make_nb2_versions.py
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB2_versions.ipynb
 ```
 
 ## Environment notes

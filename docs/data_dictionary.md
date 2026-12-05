@@ -30,3 +30,8 @@ Every output file and column. Add a row whenever a file is created.
 | `results/nb1_provenance/summary.json` | versions, runtime, archive hash, gate checks, code counts, zero runs, weather, φ table, mechanisms, K1 window, K4 check | NB1 gate record | NB1 §11 |
 | `results/nb1_provenance/figures/` | `fig1_provenance_heatmap`, `fig2_curated_share`, `fig3_episodes` (`.png` 300 dpi, `.pdf`) | Fig 1–3 | NB1 §7–9 |
 | `data/interim/heew_{raw,published}_energy.npz/.json` (git-ignored) | `E`, `PV`, `C`, `H`, `TE`, `GHG`: float64 (152, 78,888); JSON: archive SHA-256, non-numeric cells per file | parsed-array cache | `src/heew_io.py` |
+| `results/nb2_versions/campus_gap_flags.npz` | `G`, `B`: bool (78,888,); `n_active`, `n_missing`: int16 (78,888,) | campus-wide gap hours and boundary hours (Eq. 3b, D15), per hour | NB2 §1 (`src/provenance.py::campus_gap_flags`) |
+| `results/nb2_versions/gap_episodes.csv` | episode, start, end, hours, n_active, missing_min, missing_max, region_phi_min_pct, B_hours, n_B | one row per run of G hours | NB2 §1 |
+| `results/nb2_versions/gap_boundary_hours.csv` | time, n_active, n_missing, missing_share, G, B, valid_raw_sum_kW, published_total_kW | the 27 G or B hours | NB2 §1 |
+| `results/nb2_versions/drop_check.csv` | time, valid_raw_sum_kW, same_hour_week_before_kW, drop_pct, hour_before_kW, hour_after_kW, published_total_kW, n_missing, n_active, B | hours with > 50 % drop of the valid raw Electricity sum vs one week earlier and G = 0, largest drop first (information only) | NB2 §2 |
+| `results/nb2_versions/summary_part1.json` | versions, runtime, checks, counts, episodes, sensitivity, drop-check top 10 | NB2 part 1 record | NB2 §3 |

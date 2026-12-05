@@ -88,3 +88,16 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Implementation choice to review:** "active building" = the hour lies between the building's first and last
   valid raw Electricity reading (D15).
 - **Not edited:** guide §7 (V1/V2 construction) does not yet state the B rule for aggregates; it is in §5 and D15.
+
+## 2026-12-05 — NB2 part 1: campus-wide gaps, flag B, drop check (stopped for review)
+- **Asked:** start NB2; before building V0–V3, report the B and gap-hour counts with episodes, and the drop check,
+  then stop for review.
+- **Done:**
+  - `src/provenance.py`: new `valid_raw`, `active_span`, `campus_gap_flags` (Eq. 3b).
+  - Generator `tools/make_nb2_versions.py` builds `notebooks/NB2_versions.ipynb` (part 1 only).
+  - Outputs are in `results/nb2_versions/`.
+- **Result:**
+  - G = 19 h in 4 episodes, and B = 8 h (F19). The counts do not change with the definition of *active*.
+  - The G hours equal the audit's φ > 50 % hours.
+  - Drop check: 32 h on 24 days, 2 of them B (F20). Information only, no rule.
+- **Stopped:** V0–V3 are not built, pending the author's review.

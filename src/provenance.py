@@ -86,6 +86,45 @@ def curated_share(pub_members: np.ndarray, m_members: np.ndarray) -> tuple[np.nd
     return num, p.sum(0)
 
 
+def valid_raw(raw: np.ndarray) -> np.ndarray:
+    """Raw validity v (guide Eq. 1): numeric, > -0.01 and < 1e7."""
+    raw = np.asarray(raw, float)
+    with np.errstate(invalid="ignore"):
+        return (raw > -0.01) & (raw < 1e7)
+
+
+def active_span(raw: np.ndarray) -> np.ndarray:
+    """Per row: True from the first to the last valid raw reading (D15 'active building')."""
+    v = valid_raw(raw)
+    act = np.zeros(v.shape, dtype=bool)
+    for i in range(v.shape[0]):
+        idx = np.flatnonzero(v[i])
+        if len(idx):
+            act[i, idx[0]:idx[-1] + 1] = True
+    return act
+
+
+def campus_gap_flags(raw_e: np.ndarray, share: float = 0.5, active: np.ndarray | None = None) -> pd.DataFrame:
+    """Campus-wide gap hours G and boundary hours B (guide Eq. 3b, D15) from the raw Electricity of the buildings.
+
+    raw-missing = empty or <= -0.01. G_t: missing among active buildings >= share * active buildings.
+    B_t: not G_t and G at t-1 or t+1. Returns one row per hour: n_active, n_missing, missing_share, G, B.
+    """
+    raw_e = np.asarray(raw_e, float)
+    act = active_span(raw_e) if active is None else active
+    with np.errstate(invalid="ignore"):
+        miss = np.isnan(raw_e) | (raw_e <= -0.01)
+    n_act = act.sum(0)
+    n_miss = (miss & act).sum(0)
+    g = (n_act > 0) & (n_miss >= share * n_act)
+    nb = np.zeros_like(g)
+    nb[1:] |= g[:-1]
+    nb[:-1] |= g[1:]
+    return pd.DataFrame(dict(n_active=n_act, n_missing=n_miss,
+                             missing_share=np.divide(n_miss, n_act, out=np.zeros(len(g)), where=n_act > 0),
+                             G=g, B=nb & ~g))
+
+
 def weather_flags(raw: pd.DataFrame, pub: pd.DataFrame) -> pd.DataFrame:
     """Per hour: filled_<col> for each column, any_filled, impossible_TTdRH0, impossible_P0, impossible."""
     f = pd.DataFrame(index=pub.index)
