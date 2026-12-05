@@ -396,6 +396,8 @@ Template:
   3. Remaining differences are listed by cause.
 - **Reading (ours):** the two thresholds are applied to each of BDG2's 8 meter types and to all meters pooled; the gate
   passes when every meter type passes. Both are reported.
+- **Result (2026-12-05): the gate fails** (7 of 8 meter types; pooled: 99.81 % of cells agree, 79.96 % of the
+  release's removals found). The cause is the D24 guard (F28). Stopped for the author's review; NB3 not started.
 - **Guide changes (v1.4):** §7 (V3 row).
 - **Code:** `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`.
 
@@ -409,3 +411,30 @@ Template:
   total.
 - **Finding:** F27 (a fully measured Electricity region total exists in 12,856 of 78,888 h).
 - **Guide changes (v1.4):** §7 (V1 row).
+
+### D27 — NB3 injection design (proposed; drafted, not run) [method, NB3]
+- **Status:** proposed 2026-12-05 for the author's review. The code is drafted and unit-tested (`src/injection.py`,
+  `src/cleaners.py`, `tests/test_injection.py`, `tools/make_nb3_injection.py`) but **not run**: NB3 was to start only
+  if the C-BDG2 gate and the NB2 gate both pass, and the C-BDG2 gate failed (F28). No seed has been run.
+- **Proposed choices (guide §11 leaves them open):**
+  1. **Building gap:** an interior run of raw-missing cells (empty or ≤ −0.01) between the building's first and last
+     valid raw reading of the variable. Leading runs are "not installed"; trailing runs are not bounded by readings.
+  2. **Campus-wide episode** of a variable: the G rule of D15 applied to that variable (≥ 50 % of active buildings
+     raw-missing). **p_sim** = campus-wide episodes / (campus-wide episodes + building gaps that touch no
+     campus-wide hour), i.e. a share of gap events.
+  3. **Target groups:** the four communities CN01–CN04 (disjoint; union = region). Source stretches = maximal runs of
+     Magg = 1 for the community; eligible cells = members with M = 1 there. The region's own stretches are too short
+     (Electricity: 683 runs, median 12 h; computed in this session from `data/versions/flags/`, to be written
+     by NB3 §2) for the empirical gap lengths.
+  4. **Sampling:** per (seed, variable, community, rate), a seeded NumPy generator draws events until rate × eligible
+     cells are injected; with probability p_sim a simultaneous event (length from the campus-wide episode lengths, all
+     eligible members), otherwise one member, a length from the building gap lengths and a uniform start where it
+     fits; no overlap; a length that fits nowhere is redrawn and counted. Masks at different rates are independent.
+  5. **Cleaners:** C0 (none); C-lin (R6-style linear fill of NaN runs ≤ 3 h); C-snaive (t − 168 k for the smallest
+     k with a value, else t + 168 k); C-HEEW (`tcca_column`, D14, on the raw values with codes); C-BDG2
+     (`cbdg2.clean_matrix`, D23–D24). Inputs: the valid raw values with the injected cells emptied.
+  6. **Fill error:** Eq. 13 with the scale of Eq. 7 (mean |r_t − r_{t−168}| over the building's M = 1 pairs in
+     2014–2016; all years if none); coverage = share of injected cells filled. **False-outlier rate:** share of the
+     M = 1 cells that are not injected and that the cleaner deletes or replaces.
+- **Open for the author:** whether injection may use test-year hours (2018–2022) with development seeds; nested or
+  independent masks across rates; the hard cases of §11 (peaks, holidays, season edges) are not yet drafted.

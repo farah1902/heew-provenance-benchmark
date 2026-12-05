@@ -146,3 +146,26 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   more cells; 88 % of the extra cells are in 140 columns the release did not clean, all starting after 2016-01-01
   (F25).
 - **Stopped:** before NB4, for the author's review of the C-BDG2 agreement (D22, F25).
+
+## 2026-12-05 — D23–D26; guide v1.4; C-BDG2 = outliers only with a MAD guard; D25 gate failed (stopped)
+- **Asked:** record D23 (C-BDG2 and V3 = released cleaning, outliers only), D24 (MAD guard), D25 (gate on the columns
+  the release cleaned: ≥ 99.5 % cells agree, ≥ 97 % removals found), D26 (region totals: V0 vs V2 on Magg); guide §3,
+  §7 → v1.4; rerun the C-BDG2 check against the gate; rebuild V3 and rerun the NB2 gate; report V3 aggregates; if both
+  gates pass, start NB3 on development seeds 100–104 only and stop after a smoke test.
+- **Done:**
+  - Commit 07005bb (before any rerun): D23–D26, guide v1.4 (§3, §7, and the §11 C-BDG2 row as a consequence of D23),
+    F26 (BDG2's documented and released cleaning differ; the BDG2 paper itself not re-read), F27 (Electricity region
+    total fully measured in 12,856 h), and the frozen list of the 140 uncleaned columns.
+  - `src/cbdg2.py`: no zero rules in `clean_matrix` (kept as `documented_zero_rules`), `mad_guard` (D24);
+    `src/versions.py` V3 = V1 + S-H-ESD removals, `shesd_guard`, V3 fold table; 3 new C-BDG2 tests (34 in
+    `test_versions.py`); `tools/check_cbdg2.py` (D25 gate, `gate.csv`, informational `gate_unguarded.csv`);
+    `tools/diagnose_cbdg2.py` (causes guard_D24, release_uncleaned); NB2 generator.
+  - NB3 drafted while the checks ran (D27, proposed): `src/injection.py`, `src/cleaners.py`, `tests/test_injection.py`
+    (7 tests, pass), `tools/make_nb3_injection.py`. **Not run; no seed used; no NB3 notebook or results.**
+- **Problems:** one new unit test failed at first (its spike was smaller than a zero block, so the 2 % cap went to the
+  zeros); the test was fixed, not the code.
+- **Result:** the D25 gate **fails** (F28): pooled 99.81 % cells agree, 79.96 % of the release's removals found; only
+  electricity passes. All remaining differences come from the D24 guard (282 columns, 91,073 removals) apart from 16
+  margin columns. Without the guarded columns: 99.9998 % / 99.992 %. NB2: 67 checks true, 41 tests pass; V3 rebuilt;
+  rebuild from the archive hash: 98 of 98 arrays identical.
+- **Stopped:** for the author's review of the guard vs the gate (F28 options). NB3 not started.

@@ -95,11 +95,11 @@ Source: `results/nb2_versions/` (NB2 part 1, 2026-12-05). All 3 checks in `summa
 
 ---
 
-## NB2 part 2 — flag C, data versions V0–V3 (D15, D17–D22)
+## NB2 part 2 — flag C, data versions V0–V3 (D15, D17–D24)
 
-Source: `results/nb2_versions/` (NB2 re-run after D19–D22, 2026-12-05). All checks in `summary.json` are true; 31 unit
-tests pass (`unit_tests.txt`). Rebuild from the archive: 98 of 98 arrays identical (`rebuild_check.json`). Numbers from the first NB2 run (before
-D19–D22) are in git history and F23.
+Source: `results/nb2_versions/` (NB2 re-run after D23–D24, 2026-12-05). All 67 checks in `summary.json` are true; 41
+unit tests pass (`unit_tests.txt`; 7 of them test the drafted NB3 modules). Rebuild from the archive: 98 of 98 arrays
+identical (`rebuild_check.json`). Only V3 changed with D23–D24; numbers from earlier runs are in git history, F23 and F24.
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -107,31 +107,36 @@ D19–D22) are in git history and F23.
 | C hours: share of active buildings dipping > 50 % vs a week earlier | 39.7–95.8 % (median 90.6 %) | `c_hours.csv` |
 | Truth cells at G hours (removed by D19) | E 77; PV 26; C 44; H 11 (all in the 6 G hours that were C hours before D19) | `versions_counts_buildings.csv` (`truth_removed_by_G`) |
 | Truth cells M = 1 (same in V0, V1, V2; unchanged by D19) | E 10,793,710; PV 3,489,761; C 6,817,722; H 3,429,639 | `versions_counts_buildings.csv` |
-| Truth cells with a value in V3 (C-BDG2) | E 10,697,203; PV 3,411,390; C 6,041,181; H 2,438,176 | `versions_counts_buildings.csv` |
+| Truth cells with a value in V3 (C-BDG2, D23–D24) | E 10,755,130; PV 3,426,091; C 6,794,045; H 3,417,979 | `versions_counts_buildings.csv` |
 | Building cells flagged G / B / C (installed cells, V1–V3) | E 2,758 / 1,136 / 2,388; PV 874 / 368 / 782; C 1,924 / 788 / 1,655; H 1,326 / 552 / 1,173 | `versions_counts_buildings.csv` |
 | EX members (D20) | C 11; H 25; E 0; PV 0 (names in `ex_members.csv`) | `ex_members.csv` |
 | V1 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 | E 63,657 / 14,557 / 33,036 / 55,593 / 27,610; PV 59,582 / 464 / 7,747 / 41,487 / 27,898; C 31,077 / 177 / 14,188 / 23,262 / 1,936; H 2,294 / 43 / 45 / 2,294 / 0 (H CN04 not installed in every hour) | `versions_counts_aggregates.csv` |
 | V2 aggregate hours missing | 39 or 40 for every variable and aggregate (H CN04 not installed in every hour) | `versions_counts_aggregates.csv` |
 | V2 aggregate hours with completeness < 1 (Total) | E 23,088; PV 66; C 31,038; H 2,260 | `versions_counts_aggregates.csv` |
-| V3 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 | E 74,593 / 15,189 / 39,418 / 71,695 / 32,307; PV 64,785 / 2,009 / 8,687 / 46,639 / 36,887; C 78,888 / 11,676 / 65,192 / 78,888 / 29,098; H 78,888 / 5,342 / 15,644 / 78,888 / 0 | `versions_counts_aggregates.csv` |
+| V3 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 (D23–D24) | E 68,036 / 15,150 / 38,456 / 59,992 / 31,686; PV 62,243 / 2,009 / 8,687 / 46,169 / 27,898; C 41,875 / 180 / 19,303 / 32,778 / 8,624; H 12,253 / 150 / 1,622 / 11,492 / 0 | `versions_counts_aggregates.csv` |
+| Same 50 % rule on V3, cells (variable × aggregate × fold) that differ from V1 | 8 of 120: E CN02 dev, E CN03 2018, PV CN03 2022, C CN02 dev, C CN03 2018 and 2019, C Total 2021 and 2022 (all pass in V1, fail in V3) | `v3_aggregate_folds.csv`, `v1_aggregate_folds.csv` |
 | Aggregate truth hours (Magg), Total / CN01 / CN02 / CN03 / CN04 | E 12,856 / 64,329 / 45,437 / 19,855 / 47,856; PV 13,118 / 78,424 / 70,308 / 37,261 / 37,100; C 30,154 / 78,711 / 50,464 / 45,187 / 69,026; H 45,630 / 56,462 / 78,740 / 45,684 / 0 | `versions_counts_aggregates.csv` |
 | V1 fold rule (D20): aggregates that pass, dev / test 2018 / 2019 / 2020 / 2021 / 2022 | E: CN01, CN02, CN04 in every fold, plus CN03 in test 2018; PV: CN01–CN03 (dev, 2018), CN01–CN04 (2019–2022); C: CN01, CN02, CN04 (dev), CN01–CN04 (2018–2020), Total + CN01–CN04 (2021, 2022); H: Total, CN02, CN03 (dev–2019), plus CN01 (2020–2022) | `v1_aggregate_folds.csv` |
 | V1 present share, Electricity Total / PV Total, over the folds | 20.6–29.7 % / 26.7–33.2 % (never pass) | `v1_aggregate_folds.csv` |
 | V2 cells filled by us (R6) | E 1,118; PV 206; C 4,838; H 212 | `versions_counts_buildings.csv` |
 | R5 cells removed (V2) | 7 (1 sentinel, 1 spike, 5 BN078 Heat cells; all 7 are code 3, none is truth) | `r5_outliers.csv` |
-| V3 (C-BDG2) cells removed: zero rule / S-H-ESD (buildings) / beyond V1 | E (every zero) 343,770 / 51,606 (93) / 102,281; PV (runs cnt > 24) 124,006 / 70,732 (45) / 80,189; C 1,479,442 / 60,617 (67) / 794,330; H 2,682,112 / 67,709 (58) / 1,008,887 | `v3_removals.csv` |
-| V3 truth cells removed: zero rule / S-H-ESD | E 58,845 / 38,580; PV 15,316 / 63,670; C 752,864 / 25,046; H 968,709 / 22,893 | `v3_removals.csv` |
+| V3 (C-BDG2, D23–D24) cells removed: S-H-ESD (buildings) / beyond V1 / truth cells | E 51,606 (93) / 44,034 / 38,580; PV 69,155 (44) / 63,936 / 63,670; C 39,240 (53) / 38,571 / 23,677; H 13,192 (21) / 13,192 / 11,660 | `v3_removals.csv` |
+| V3 columns where the D24 guard applies (of columns with raw values) | E 0 / 146; PV 1 / 46; C 14 / 102; H 42 / 70 | `v3_removals.csv` |
 | Weather missing hours per column: V1 / V2 | 187 / 106–114 (V2 fills 81–88) | `versions_counts_weather.csv` |
 
-## C-BDG2 vs BDG2's released cleaned meters (D22 gate; BDG2 Zenodo v1.0)
+## C-BDG2 vs BDG2's released cleaned meters (D22–D25; BDG2 Zenodo v1.0)
 
-Source: `results/cbdg2_check/` (`tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`, 2026-12-05). Zip MD5 checked.
+Source: `results/cbdg2_check/` (`tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`, rerun after D23–D25, 2026-12-05).
+Zip MD5 checked. Numbers before D23–D24 (with the documented zero rules as variants) are in F25 and git history.
 
 | Quantity | Value | Source |
 |---|---|---|
-| Released output | the outlier step (`_cleaned1`) for all 8 meters: zeros kept (electricity 1,115,924 zero cells), no value changed or added | `agreement.csv`, `removed_cells.csv` |
-| Cells with a raw value that agree (outlier step) | electricity 99.98 %; chilledwater 99.94 %; gas 99.96 %; hotwater 99.92 %; irrigation 99.76 %; solar 100 %; steam 99.98 %; water 99.89 % | `agreement.csv` |
-| Release removed / ours / in both | electricity 192,102 / 197,067 / 191,892; chilledwater 79,644 / 85,422 / 79,642; gas 44,494 / 45,417 / 44,411; hotwater 39,719 / 41,965 / 39,674; irrigation 7,755 / 8,731 / 7,543; solar 1,399 / 1,399 / 1,399; steam 59,909 / 61,149 / 59,872; water 29,591 / 32,287 / 29,580 | `agreement.csv` |
-| Columns identical | 2,876 of 3,053 (electricity 1,523 / 1,578) | `agreement.csv` |
-| Differing columns by cause: columns / extra cells (ours) / missed cells | release removed nothing 140 / 17,161 / 0; MAD at rounding level 20 / 2,218 / 563; edge of detection 17 / 45 / 37 | `mismatch_summary.json` |
-| Columns starting after 2016-01-01 00:00 with any release removal | 21 of 209 (vs 2,142 of 2,844 starting on it) | `mismatch_summary.json` |
+| Released output | the outlier step (`_cleaned1`) for all 8 meters: zeros kept (electricity 1,115,924 zero cells), no value changed or added | `removed_cells.csv`, F25 |
+| Columns excluded from the gate (left uncleaned by the release, D25) | 140 of 3,053 | `release_uncleaned_columns.csv` |
+| D25 gate, cleaned columns (2,913): cells with a raw value that agree / release's removals found | electricity 99.98 % / 97.37 %; chilledwater 99.75 / 73.58; gas 99.45 / 63.59; hotwater 99.38 / 54.23; irrigation 98.73 / 10.23; solar 99.50 / 75.05; steam 99.84 / 84.99; water 99.37 / 51.61; all 99.81 / 79.96 | `gate.csv` |
+| Gate result | fails (7 of 8 meter types; pooled fails on removals found) | `summary.json` |
+| Columns where the D24 guard applies | 337 of 3,053 (electricity 23, chilledwater 68, gas 54, hotwater 61, irrigation 33, solar 1, steam 34, water 63) | `summary.json` (`shesd_status`) |
+| Release's removals in guarded columns | 91,073 of 454,613 (20.0 %) | `summary.json` |
+| Differing cleaned columns by cause: columns / extra cells / missed cells | guard_D24 282 / 0 / 91,073; margin 16 / 38 / 30 | `mismatch_summary.json` |
+| Guarded differing columns: share of the most common value (median) / that value is 0 / release removed the 2 % cap | 72.9 % / 97.9 % of columns / 92.9 % of columns | `mismatch_causes.csv` |
+| Information only: cleaned columns without the guard (2,598): cells agree / removals found | 99.9998 % / 99.992 % (363,510 / 363,540); every meter type ≥ 99.97 % | `gate_unguarded.csv` |

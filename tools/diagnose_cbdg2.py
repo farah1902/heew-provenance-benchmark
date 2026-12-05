@@ -1,11 +1,11 @@
 """Causes of the differences between our C-BDG2 and BDG2's released cleaned meters (D22 gate; run after
 tools/check_cbdg2.py).
 
-Each column listed in results/cbdg2_check/column_mismatch.csv (outlier step) gets one cause:
-  release_no_removal : the release removed no cell in the column, our S-H-ESD finds outliers;
+Each column listed in results/cbdg2_check/column_mismatch.csv (C-BDG2 vs the release) gets one cause:
+  release_uncleaned  : one of the 140 columns the release left uncleaned (D25; excluded from the gate);
+  guard_D24          : the D24 guard gives the column no outliers; the release removed some;
   degenerate_mad     : the residual's MAD is at rounding level (< 1e-6 x the series' standard deviation; mostly
-                       series that are > 50 % exact zeros), so whether the ESD stops at once (MAD = 0) or runs to the
-                       2 % cap, and which cells it takes, depends on floating-point rounding in the STL;
+                       series that are > 50 % exact zeros) but not 0 at the reading precision;
   margin             : an ordinary series; the two sets differ by a few cells at the edge of the detection.
 Also, per site and meter: columns, columns with any release removal, columns of the first kind.
 
@@ -58,7 +58,8 @@ def main() -> int:
             mad = 1.4826 * np.median(np.abs(res - np.median(res)))
             vals, cnts = np.unique(xs, return_counts=True)
             mad_rel = mad / np.std(xs) if np.std(xs) > 0 else 0.0
-            cause = ("release_no_removal" if rel_removed[j] == 0 else
+            cause = ("release_uncleaned" if not g.loc[col, "release_cleaned"] else
+                     "guard_D24" if g.loc[col, "shesd_status"] == "guard" else
                      "degenerate_mad" if mad_rel < MAD_REL else "margin")
             cols.append(dict(row, n=int(keep.sum()), ours_removed=int(g.loc[col, "ours_removed"]),
                              only_release=int(g.loc[col, "only_release"]), only_ours=int(g.loc[col, "only_ours"]),
@@ -67,7 +68,7 @@ def main() -> int:
         print(meter, flush=True)
     D, S = pd.DataFrame(cols), pd.DataFrame(sites)
     D.to_csv(OUT / "mismatch_causes.csv", index=False)
-    none = set(zip(D.meter[D.cause == "release_no_removal"], D.column[D.cause == "release_no_removal"]))
+    none = set(zip(D.meter[D.cause == "release_uncleaned"], D.column[D.cause == "release_uncleaned"]))
     S["release_no_removal_ours_some"] = [(m, c) in none for m, c in zip(S.meter, S.column)]
     T = (S.groupby(["site", "meter"])
          .agg(columns=("column", "size"), columns_with_release_removals=("release_removed", lambda s: int((s > 0).sum())),

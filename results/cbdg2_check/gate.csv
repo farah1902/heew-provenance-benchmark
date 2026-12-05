@@ -1,0 +1,10 @@
+meter,columns,raw_values,agree_raw_value_cells_pct,release_removed,removed_in_both,release_removals_found_pct,ours_removed,agree_ok,found_ok,passes
+electricity,1534,25986446,99.9805,192102,187046,97.3681,187067,True,True,True
+chilledwater,511,8578411,99.7547,79644,58601,73.5787,58604,True,False,False
+gas,170,2954273,99.4516,44494,28293,63.5883,28293,False,False,False
+hotwater,169,2912952,99.3758,39719,21539,54.2285,21541,False,False,False
+irrigation,35,548152,98.7299,7755,793,10.2257,793,False,False,False
+solar,5,70064,99.5019,1399,1050,75.0536,1050,True,False,False
+steam,354,5651672,99.8407,59909,50916,84.9889,50927,True,False,False
+water,135,2270362,99.3693,29591,15272,51.6103,15273,False,False,False
+all,2913,48972332,99.8139,454613,363510,79.9603,363548,True,False,False

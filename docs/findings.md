@@ -435,3 +435,45 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Reading:** a region total with no curated member is the exception, not the rule. At region level the training
   comparison is V0 vs V2, scored on Magg hours (D26).
 - **Paper:** §3 Data; §4 Methods (region-level evaluation).
+
+### F28 — The D25 gate fails because of the D24 guard; outside the guarded columns C-BDG2 reproduces the release almost exactly — *solid*
+- **Evidence (`results/cbdg2_check/gate.csv`, `gate_unguarded.csv`, `summary.json`, `mismatch_causes.csv`;
+  C-BDG2 under D23–D24; 2,913 columns the release cleaned, 140 excluded by D25):**
+  - **D25 gate (stated before the rerun):**
+
+    | Meter | cells with a raw value that agree | release's removals found | passes |
+    |---|---|---|---|
+    | electricity | 99.98 % | 97.37 % (187,046 / 192,102) | yes |
+    | chilledwater | 99.75 % | 73.58 % | no |
+    | gas | 99.45 % | 63.59 % | no |
+    | hotwater | 99.38 % | 54.23 % | no |
+    | irrigation | 98.73 % | 10.23 % | no |
+    | solar | 99.50 % | 75.05 % | no |
+    | steam | 99.84 % | 84.99 % | no |
+    | water | 99.37 % | 51.61 % | no |
+    | all | 99.81 % | 79.96 % (363,510 / 454,613) | no |
+
+  - **The guard (D24)** gives no outliers in 337 of BDG2's 3,053 columns (electricity 23, chilledwater 68, gas 54,
+    hotwater 61, irrigation 33 of 37, solar 1, steam 34, water 63). These columns hold 91,073 of the release's
+    454,613 removals (20.0 %).
+  - **Remaining differences by cause, cleaned columns:** guard_D24 282 columns (91,073 release removals not found,
+    0 extra); margin 16 columns (38 extra cells, 30 missed). No other cause is left: the degenerate-MAD columns of
+    F25 are all guarded now. The 118 uncleaned columns that still differ (13,136 extra cells) are excluded (D25).
+  - **The guarded columns:** all 282 are more than 50 % one value (median 72.9 %; the value is 0 in 97.9 %); the
+    unrounded residual MAD is at rounding level (median 4.7 × 10⁻¹³ of the series' standard deviation); in 92.9 % of
+    them the release removed the 2 % cap (median 349 cells). R's ESD ran there on a MAD made of rounding noise.
+  - **Information only (not the gate), cleaned columns without the guard (2,598):** 99.9998 % of cells with a raw
+    value agree; 99.992 % of the release's removals are found (363,510 / 363,540); every meter type ≥ 99.97 %.
+  - **HEEW (V3):** the guard applies to Electricity 0 of 146 columns with raw values, PV 1 of 46, Cooling 14 of 102,
+    Heat 42 of 70 (`results/nb2_versions/v3_removals.csv`).
+- **Reading:**
+  - The port of S-H-ESD reproduces BDG2's released removals almost exactly wherever the guard does not apply.
+  - The guard and the release disagree by construction: in mostly-constant columns the release's removals come from
+    the ESD running on rounding noise up to the 2 % cap; the guard stops that. The D25 thresholds cannot be met with
+    the D24 guard as specified.
+  - Not near total as stated: **stopped for the author's review; NB3 not started** (D27 drafted only).
+- **Open for the author (options, no choice made):** (a) keep the guard and exclude the guarded columns from the
+  implementation check, as for the 140 uncleaned columns (the gate then passes, `gate_unguarded.csv`); (b) drop the
+  guard to match the release (rounding decides those columns, F25 cause 2); (c) keep the guard and the gate as
+  stated, and record the gate as failed by design.
+- **Paper:** §4 Methods (C-BDG2 validation); supplement table.

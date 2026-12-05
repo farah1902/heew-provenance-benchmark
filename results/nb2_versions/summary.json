@@ -4,7 +4,7 @@
  "numpy": "1.26.4",
  "pandas": "2.2.0",
  "archive_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
- "runtime_s": 357.2,
+ "runtime_s": 348.1,
  "checks": {
   "G_hours_equal_audit_phi_gt_50pct_hours": true,
   "K1_is_one_G_episode_of_15h": true,
@@ -26,6 +26,7 @@
   "E_V1_Total_present_only_when_non_EX_members_complete": true,
   "E_V2_completeness_in_0_1": true,
   "E_no_value_at_NI_cells": true,
+  "E_V3_equals_V1_minus_shesd": true,
   "PV_codes_equal_NB1": true,
   "PV_Z_equals_NB1": true,
   "PV_V0_equals_published": true,
@@ -39,6 +40,7 @@
   "PV_V1_Total_present_only_when_non_EX_members_complete": true,
   "PV_V2_completeness_in_0_1": true,
   "PV_no_value_at_NI_cells": true,
+  "PV_V3_equals_V1_minus_shesd": true,
   "C_codes_equal_NB1": true,
   "C_Z_equals_NB1": true,
   "C_V0_equals_published": true,
@@ -52,6 +54,7 @@
   "C_V1_Total_present_only_when_non_EX_members_complete": true,
   "C_V2_completeness_in_0_1": true,
   "C_no_value_at_NI_cells": true,
+  "C_V3_equals_V1_minus_shesd": true,
   "H_codes_equal_NB1": true,
   "H_Z_equals_NB1": true,
   "H_V0_equals_published": true,
@@ -65,6 +68,7 @@
   "H_V1_Total_present_only_when_non_EX_members_complete": true,
   "H_V2_completeness_in_0_1": true,
   "H_no_value_at_NI_cells": true,
+  "H_V3_equals_V1_minus_shesd": true,
   "hourly_G_B_equal_part1": true,
   "hourly_C_equals_section4": true,
   "unit_tests_pass": true,
@@ -358,11 +362,238 @@
    ]
   }
  ],
+ "v3_folds_passing": [
+  {
+   "variable": "C",
+   "fold": "dev",
+   "aggregate": [
+    "CN01",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "C",
+   "fold": "test2018",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "C",
+   "fold": "test2019",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "C",
+   "fold": "test2020",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "C",
+   "fold": "test2021",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "C",
+   "fold": "test2022",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "dev",
+   "aggregate": [
+    "CN01",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "test2018",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "test2019",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "test2020",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "test2021",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "E",
+   "fold": "test2022",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "dev",
+   "aggregate": [
+    "Total",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "test2018",
+   "aggregate": [
+    "Total",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "test2019",
+   "aggregate": [
+    "Total",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "test2020",
+   "aggregate": [
+    "Total",
+    "CN01",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "test2021",
+   "aggregate": [
+    "Total",
+    "CN01",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "H",
+   "fold": "test2022",
+   "aggregate": [
+    "Total",
+    "CN01",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "dev",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "test2018",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "test2019",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "test2020",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "test2021",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN03",
+    "CN04"
+   ]
+  },
+  {
+   "variable": "PV",
+   "fold": "test2022",
+   "aggregate": [
+    "CN01",
+    "CN02",
+    "CN04"
+   ]
+  }
+ ],
  "cbdg2": {
   "max_anoms": 0.02,
   "direction": "both",
   "alpha": 0.05,
   "detected_on": "valid raw values",
+  "zero_rules": "none (D23)",
+  "guard": "MAD of the residual rounded to the reading precision = 0 -> no outliers (D24)",
   "bdg2_release": "Zenodo v1.0 (D12), commit 3d0cbaf, notebooks 05 and 10",
   "r_package": "AnomalyDetection (hrbrmstr fork), commit 27bd9d0"
  },
@@ -370,43 +601,39 @@
  "v3_removals": [
   {
    "variable": "E",
-   "zero_rule": "every zero",
-   "removed_zero_cells": 343770,
+   "columns_with_raw_values": 146,
+   "guard_columns_D24": 0,
    "removed_shesd_cells": 51606,
-   "removed_beyond_V1_cells": 102281,
-   "removed_truth_cells_zero": 58845,
+   "removed_beyond_V1_cells": 44034,
    "removed_truth_cells_shesd": 38580,
    "buildings_with_shesd": 93
   },
   {
    "variable": "PV",
-   "zero_rule": "zero runs cnt > 24",
-   "removed_zero_cells": 124006,
-   "removed_shesd_cells": 70732,
-   "removed_beyond_V1_cells": 80189,
-   "removed_truth_cells_zero": 15316,
+   "columns_with_raw_values": 46,
+   "guard_columns_D24": 1,
+   "removed_shesd_cells": 69155,
+   "removed_beyond_V1_cells": 63936,
    "removed_truth_cells_shesd": 63670,
-   "buildings_with_shesd": 45
+   "buildings_with_shesd": 44
   },
   {
    "variable": "C",
-   "zero_rule": "zero runs cnt > 24",
-   "removed_zero_cells": 1479442,
-   "removed_shesd_cells": 60617,
-   "removed_beyond_V1_cells": 794330,
-   "removed_truth_cells_zero": 752864,
-   "removed_truth_cells_shesd": 25046,
-   "buildings_with_shesd": 67
+   "columns_with_raw_values": 102,
+   "guard_columns_D24": 14,
+   "removed_shesd_cells": 39240,
+   "removed_beyond_V1_cells": 38571,
+   "removed_truth_cells_shesd": 23677,
+   "buildings_with_shesd": 53
   },
   {
    "variable": "H",
-   "zero_rule": "zero runs cnt > 24",
-   "removed_zero_cells": 2682112,
-   "removed_shesd_cells": 67709,
-   "removed_beyond_V1_cells": 1008887,
-   "removed_truth_cells_zero": 968709,
-   "removed_truth_cells_shesd": 22893,
-   "buildings_with_shesd": 58
+   "columns_with_raw_values": 70,
+   "guard_columns_D24": 42,
+   "removed_shesd_cells": 13192,
+   "removed_beyond_V1_cells": 13192,
+   "removed_truth_cells_shesd": 11660,
+   "buildings_with_shesd": 21
   }
  ],
  "counts_buildings": [
@@ -458,9 +685,9 @@
   {
    "version": "V3",
    "variable": "E",
-   "truth_M1": 10697203,
-   "present": 10709989,
-   "missing": 422469,
+   "truth_M1": 10755130,
+   "present": 10768236,
+   "missing": 364222,
    "filled_by_us_S": 0,
    "not_installed": 464078,
    "flag_Z": 284760,
@@ -518,9 +745,9 @@
   {
    "version": "V3",
    "variable": "PV",
-   "truth_M1": 3411390,
-   "present": 3425613,
-   "missing": 191793,
+   "truth_M1": 3426091,
+   "present": 3441866,
+   "missing": 175540,
    "filled_by_us_S": 0,
    "not_installed": 7979130,
    "flag_Z": 110535,
@@ -578,9 +805,9 @@
   {
    "version": "V3",
    "variable": "C",
-   "truth_M1": 6041181,
-   "present": 6069667,
-   "missing": 1704953,
+   "truth_M1": 6794045,
+   "present": 6825426,
+   "missing": 949194,
    "filled_by_us_S": 0,
    "not_installed": 3821916,
    "flag_Z": 521602,
@@ -638,9 +865,9 @@
   {
    "version": "V3",
    "variable": "H",
-   "truth_M1": 2438176,
-   "present": 2476546,
-   "missing": 2984294,
+   "truth_M1": 3417979,
+   "present": 3472241,
+   "missing": 1988599,
    "filled_by_us_S": 0,
    "not_installed": 6135696,
    "flag_Z": 885616,
@@ -763,38 +990,38 @@
   {
    "version": "V3",
    "variable": "C",
-   "CN01": 11676.0,
-   "CN02": 65192.0,
-   "CN03": 78888.0,
-   "CN04": 29098.0,
-   "Total": 78888.0
+   "CN01": 180.0,
+   "CN02": 19303.0,
+   "CN03": 32778.0,
+   "CN04": 8624.0,
+   "Total": 41875.0
   },
   {
    "version": "V3",
    "variable": "E",
-   "CN01": 15189.0,
-   "CN02": 39418.0,
-   "CN03": 71695.0,
-   "CN04": 32307.0,
-   "Total": 74593.0
+   "CN01": 15150.0,
+   "CN02": 38456.0,
+   "CN03": 59992.0,
+   "CN04": 31686.0,
+   "Total": 68036.0
   },
   {
    "version": "V3",
    "variable": "H",
-   "CN01": 5342.0,
-   "CN02": 15644.0,
-   "CN03": 78888.0,
+   "CN01": 150.0,
+   "CN02": 1622.0,
+   "CN03": 11492.0,
    "CN04": 0.0,
-   "Total": 78888.0
+   "Total": 12253.0
   },
   {
    "version": "V3",
    "variable": "PV",
    "CN01": 2009.0,
    "CN02": 8687.0,
-   "CN03": 46639.0,
-   "CN04": 36887.0,
-   "Total": 64785.0
+   "CN03": 46169.0,
+   "CN04": 27898.0,
+   "Total": 62243.0
   }
  ],
  "aggregates_truth_hours_Magg": [

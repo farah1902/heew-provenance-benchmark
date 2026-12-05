@@ -135,27 +135,29 @@ filled by us (S). NI = the leading run before a building's first valid raw readi
 | V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7 over the non-EX members: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
 | V3 | V1 plus the C-BDG2 removals (below) → NaN | as V1 |
 
-**C-BDG2 (V3, D22; `src/cbdg2.py`).** BDG2's cleaning as coded in its notebooks 05 and 10 (Zenodo v1.0), run on
-the valid raw values of each building column (Eq. 1; other cells NaN):
-1. Electricity: every exact 0 → removed.
-2. PV, Cooling, Heat (BDG2's other meters): runs of exact 0 ended by the next non-zero row (a NaN ends a run too);
-   cnt = run length − 1; runs with cnt > 24 are removed whole; a run that reaches the last row keeps its last zero.
-3. S-H-ESD as R `AnomalyDetection::ad_ts(max_anoms = 0.02, direction = 'both')` on the non-NaN values in time order,
-   detected on the raw values: period from the gap between the last two timestamps (≥ 1 day → 7, ≥ 1 h → 24);
-   max_anoms raised to 1/n if smaller; R's errors (n ≤ 2 periods; trunc(n · max_anoms) = 0) give no anomaly; STL
-   with a periodic seasonal, robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual =
-   x − seasonal − median(x); generalized ESD with median and MAD (× 1.4826; stop when MAD = 0), two-sided,
-   alpha = 0.05, at most trunc(n · max_anoms) anomalies; among equal largest deviations the earliest time is taken.
-   One pass over the whole series (longterm = FALSE). Every raw value equal to 9999 is also removed (BDG2's
-   `removeAnoms` marks outliers with 9999 and then removes every 9999 in the file).
-The periodic STL seasonal is computed in closed form (the robustness-weighted mean of each phase minus the mean over
-the period; equal to statsmodels' STL to about 1e-5). Removed values become NaN; nothing is filled.
+**C-BDG2 (V3, NB3, NB6; D22–D24; `src/cbdg2.py`).** BDG2's released cleaning (the released files match the
+outlier-only output, F25; D23), run on the valid raw values of each building column (Eq. 1; other cells NaN):
+S-H-ESD as R `AnomalyDetection::ad_ts(max_anoms = 0.02, direction = 'both')` on the non-NaN values in time order,
+detected on the raw values: period from the gap between the last two timestamps (≥ 1 day → 7, ≥ 1 h → 24);
+max_anoms raised to 1/n if smaller; R's errors (n ≤ 2 periods; trunc(n · max_anoms) = 0) give no anomaly; STL with a
+periodic seasonal, robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual = x − seasonal −
+median(x); **guard (D24):** if the residual rounded to the column's reading precision q (smallest non-zero difference
+between distinct values; r_q = round(r / q) · q) has MAD 0, or the column has one distinct value, no outliers;
+otherwise generalized ESD with median and MAD (× 1.4826; stop when MAD = 0), two-sided, alpha = 0.05, at most
+trunc(n · max_anoms) anomalies; among equal largest deviations the earliest time is taken. One pass over the whole
+series (longterm = FALSE). Every raw value equal to 9999 is also removed (`removeAnoms`). Removed values become NaN;
+nothing is filled. No zero rules (D23): BDG2's documented zero rules (every Electricity zero; zero runs with
+cnt > 24, cnt = run length − 1) are kept in the module only to document the difference (`documented_zero_rules`).
+The periodic STL seasonal is computed in closed form (equal to statsmodels' STL to about 1e-5).
 
-**C-BDG2 check against BDG2's release (D22 gate; `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`).** For each of
-BDG2's 8 meters, the raw file is cleaned three ways (zero rules only, outlier step only, both) and compared cell by
-cell with the released `<meter>_cleaned.csv`. A cell agrees when both are NaN or both hold the same value
-(|diff| ≤ 1e-9 · max(1, |value|)). Differing columns get one cause: the release removed nothing; MAD at rounding
-level (< 1e-6 × the series' standard deviation); or edge of the detection (other).
+**C-BDG2 check against BDG2's release (D25; `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`).** For each of BDG2's
+8 meters, the raw file is cleaned with C-BDG2, with the documented zero rules alone, and with both, and compared cell
+by cell with the released `<meter>_cleaned.csv` (agree: both NaN, or |diff| ≤ 1e-9 · max(1, |value|)). The gate
+uses the C-BDG2 variant on the columns the release cleaned (all but the 140 listed in
+`release_uncleaned_columns.csv`): ≥ 99.5 % of cells with a raw value agree and ≥ 97 % of the release's removals
+found, per meter type (all must pass) and pooled. Differing columns get one cause: release_uncleaned (excluded),
+guard_D24, degenerate_mad (MAD < 1e-6 × std), margin. For information only, the same table is given for the cleaned
+columns where the guard does not apply (`gate_unguarded.csv`).
 
 **V1 fold rule (D20; `src/versions.py::v1_aggregate_folds`).** For each aggregate and fold (dev: 2014–2016; test
 year Y: 2014 to Y − 1), present share = hours with V1 status *present* / all hours of the training years; the

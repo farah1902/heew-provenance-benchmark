@@ -2,21 +2,21 @@
  "mad_rel_threshold": 1e-06,
  "by_cause": [
   {
-   "cause": "degenerate_mad",
-   "columns": 20,
-   "only_ours_cells": 2218,
-   "only_release_cells": 563
+   "cause": "guard_D24",
+   "columns": 282,
+   "only_ours_cells": 0,
+   "only_release_cells": 91073
   },
   {
    "cause": "margin",
-   "columns": 17,
-   "only_ours_cells": 45,
-   "only_release_cells": 37
+   "columns": 16,
+   "only_ours_cells": 38,
+   "only_release_cells": 30
   },
   {
-   "cause": "release_no_removal",
-   "columns": 140,
-   "only_ours_cells": 17161,
+   "cause": "release_uncleaned",
+   "columns": 118,
+   "only_ours_cells": 13136,
    "only_release_cells": 0
   }
  ],
@@ -61,7 +61,7 @@
    "starts_after_2016_01_01": true,
    "columns": 209,
    "with_release_removals": 21,
-   "release_none_ours_some": 140
+   "release_none_ours_some": 118
   }
  ]
 }

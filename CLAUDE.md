@@ -100,11 +100,13 @@ src/audit/               the P0 audit scripts, ported (a00 … a11)
 src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
 src/provenance.py        provenance codes 0–6, flags Z/A/W/G/B/C
 src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, EX members, V1 fold rule, content hashes
-src/cbdg2.py             C-BDG2: BDG2's cleaning as coded (V3 and the NB6 cleaner; D22)
+src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only + MAD guard (V3, NB3, NB6; D22–D24)
+src/injection.py         NB3 gap generator and source stretches (drafted, D27; not run)
+src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (drafted, D27; not run)
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
-tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2
+tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3

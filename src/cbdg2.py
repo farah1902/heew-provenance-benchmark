@@ -1,22 +1,28 @@
-"""C-BDG2: the BDG2 cleaning as coded in its notebooks (D22, F22). One code path for HEEW V3 and the NB6 cleaner.
+"""C-BDG2: BDG2's released cleaning (D22, D23, D24). One code path for HEEW V3, NB3 and the NB6 cleaner.
 
-Source: BDG2 Zenodo v1.0 release (D12), commit 3d0cbaf, `notebooks/10_Cleaned-dataset.ipynb` (zero rules, outlier
-removal) and `notebooks/05_Anomaly-detection.ipynb` (S-H-ESD in R: `ad_ts(df, max_anoms=0.02, direction='both')` on
-each meter column after `na.omit`); R package AnomalyDetection (hrbrmstr fork, commit 27bd9d0: `ad_ts` =
-`AnomalyDetectionTs`, `detect_anoms`, `get_gran`). Three steps, each returned as its own mask:
+Source: BDG2 Zenodo v1.0 release (D12), commit 3d0cbaf, `notebooks/05_Anomaly-detection.ipynb` (S-H-ESD in R:
+`ad_ts(df, max_anoms=0.02, direction='both')` on each meter column after `na.omit`) and
+`notebooks/10_Cleaned-dataset.ipynb` (`removeAnoms`); R package AnomalyDetection (hrbrmstr fork, commit 27bd9d0:
+`ad_ts` = `AnomalyDetectionTs`, `detect_anoms`, `get_gran`). The released cleaned files match the outlier-only output
+(`_cleaned1`; F25), so C-BDG2 is (D23):
 
-1. Electricity: every reading equal to 0 becomes NaN (`meter.replace(0, np.nan)`).
-2. Other meters: `find_zero_gaps` + `removeZeroGaps(df, df_gaps, 24)`. A run of exact zeros is ended by the next row
-   that is not 0 (a NaN ends it too); `cnt` = run length - 1; runs with cnt > 24 are set to NaN on
-   ts_from <= t < ts_to, where ts_to is the row that ended the run, so the whole run goes. A run that reaches the last
-   row has ts_to = that last row, so its last zero stays.
-3. Outliers: S-H-ESD on the raw values of each column (na.omit), as `ad_ts`: period from the gap between the last two
-   timestamps (>= 1 day -> 7, >= 1 h -> 24), max_anoms raised to 1/n if smaller, STL (periodic, robust), residual =
-   x - seasonal - median(x), generalized ESD with median/MAD, two-sided, alpha = 0.05, at most trunc(n * max_anoms)
-   anomalies, ties to the earliest timestamp. Then `removeAnoms` sets the outlier cells to 9999 and replaces every
-   9999 in the meter file with NaN (so a genuine 9999 reading is removed too, in any column).
+  Outliers: S-H-ESD on the raw values of each column (na.omit), as `ad_ts`: period from the gap between the last two
+  timestamps (>= 1 day -> 7, >= 1 h -> 24), max_anoms raised to 1/n if smaller, STL (periodic, robust), residual =
+  x - seasonal - median(x), generalized ESD with median/MAD, two-sided, alpha = 0.05, at most trunc(n * max_anoms)
+  anomalies, ties to the earliest timestamp. Then `removeAnoms` sets the outlier cells to 9999 and replaces every
+  9999 in the meter file with NaN (so a genuine 9999 reading is removed too). Removed values become NaN; no fill.
+  Guard (D24): if the residual, rounded to the column's reading precision (smallest non-zero difference between
+  distinct values), has MAD 0, the column gets no outliers.
+
 Where R would stop with an error (n < 2 periods, n <= 2 periods for stl, or trunc(n * max_anoms) = 0) no anomaly is
-returned and the column is counted in `errors`.
+returned and the status says which error.
+
+BDG2's documented zero rules (notebook 10; not in the release, not applied by C-BDG2; used only by
+tools/check_cbdg2.py to document the difference, F26):
+  Electricity: every reading equal to 0 becomes NaN (`electricity_zeros`).
+  Other meters: `find_zero_gaps` + `removeZeroGaps(df, df_gaps, 24)` (`zero_gaps`): a run of exact zeros is ended by
+  the next row that is not 0 (a NaN ends it too); cnt = run length - 1; runs with cnt > 24 are removed whole; a run
+  that reaches the last row keeps its last zero.
 """
 from __future__ import annotations
 
@@ -100,10 +106,21 @@ def esd_ties_first(r: np.ndarray, max_outliers: int, alpha: float = ALPHA) -> np
     return np.array(removed[:n_anoms], dtype=int)
 
 
-def ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, alpha: float = ALPHA
-          ) -> tuple[np.ndarray, str]:
+def mad_guard(x: np.ndarray, residual: np.ndarray) -> bool:
+    """D24: True when the residual, rounded to the reading precision of x (smallest non-zero difference between
+    distinct values), has MAD 0 (or x has a single distinct value). Such a column gets no outliers."""
+    u = np.unique(x)
+    if len(u) < 2:
+        return True
+    q = np.diff(u).min()
+    rq = np.round(residual / q) * q
+    return bool(np.median(np.abs(rq - np.median(rq))) == 0)
+
+
+def ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, alpha: float = ALPHA,
+          guard: bool = True) -> tuple[np.ndarray, str]:
     """S-H-ESD as AnomalyDetection::ad_ts(direction = 'both') on a column without NaN (time order).
-    Returns (indices of anomalies, status) with status 'ok', 'none' or the R error it stands in for."""
+    Returns (indices of anomalies, status): 'ok', 'none', 'guard' (D24), 'empty' or the R error it stands in for."""
     from versions import stl_periodic
     x = np.asarray(values, float)
     n = len(x)
@@ -118,7 +135,10 @@ def ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, al
     if k == 0:
         return np.array([], int), "error: max_outliers 0"
     seasonal, _ = stl_periodic(x, period)
-    idx = esd_ties_first(x - seasonal - np.median(x), k, alpha)
+    res = x - seasonal - np.median(x)
+    if guard and mad_guard(x, res):
+        return np.array([], int), "guard"
+    idx = esd_ties_first(res, k, alpha)
     return idx, ("ok" if len(idx) else "none")
 
 
@@ -146,20 +166,24 @@ def outliers(X: np.ndarray, t_ns: np.ndarray, workers: int | None = None) -> tup
     return mask, [r[1] for r in res]
 
 
-def clean_matrix(raw: np.ndarray, var: str, t_ns: np.ndarray | None = None, workers: int | None = None) -> dict:
-    """C-BDG2 on raw series (n_series, n_hours; NaN = no reading). var: 'E' / 'electricity' or another meter.
+def clean_matrix(raw: np.ndarray, var: str = "", t_ns: np.ndarray | None = None, workers: int | None = None) -> dict:
+    """C-BDG2 (D23, D24) on raw series (n_series, n_hours; NaN = no reading): S-H-ESD outliers only, removed to NaN.
 
-    Returns removed_zero (step 1 or 2), removed_shesd (step 3, detected on the raw values), the cleaned values
-    (both steps applied: the procedure as written) and the S-H-ESD status per series."""
+    Returns value (cleaned), removed (bool, same shape), status per series ('ok', 'none', 'guard', ...) and guard
+    (bool per series, D24). `var` is kept for the call signature; the rule is the same for every meter (D23)."""
     from heew_io import GRID
     raw = np.atleast_2d(np.asarray(raw, float))
     t_ns = GRID.values.astype("datetime64[ns]").astype(np.int64) if t_ns is None else np.asarray(t_ns, np.int64)
-    meter = METER_OF.get(var, var)
-    if meter == "electricity":
-        rz = electricity_zeros(raw)
-    else:
-        rz = np.vstack([zero_gaps(r) for r in raw])
     rs, status = outliers(raw, t_ns, workers)
     x = raw.copy()
-    x[rz | rs] = np.nan
-    return dict(value=x, removed_zero=rz, removed_shesd=rs, status=status)
+    x[rs] = np.nan
+    return dict(value=x, removed=rs, status=status, guard=np.array([st == "guard" for st in status]))
+
+
+def documented_zero_rules(raw: np.ndarray, var: str) -> np.ndarray:
+    """BDG2's documented zero rules (notebook 10), NOT part of C-BDG2 (D23): every Electricity zero, or zero runs with
+    cnt > 24 on the other meters. Used only to document the difference with the release (F26)."""
+    raw = np.atleast_2d(np.asarray(raw, float))
+    if METER_OF.get(var, var) == "electricity":
+        return electricity_zeros(raw)
+    return np.vstack([zero_gaps(r) for r in raw])

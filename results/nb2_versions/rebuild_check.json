@@ -6,6 +6,6 @@
  "manifest_archive_sha256_ok": true,
  "arrays_compared": 98,
  "arrays_differing": [],
- "runtime_s": 294.3,
+ "runtime_s": 288.6,
  "rebuild_identical": true
 }

@@ -241,6 +241,42 @@ class CBDG2(unittest.TestCase):
         self.assertEqual(len(cbdg2.ad_ts(np.ones(500), t_ns)[0]), 0)
         self.assertTrue(cbdg2.ad_ts(np.arange(48.0), t_ns[:48])[1].startswith("error"))
 
+    def test_guard_near_constant_column(self):
+        # D24: > 50 % exact zeros with readings at 0.01 precision: residual MAD is 0 at that precision -> no outliers
+        t = np.arange(24 * 60)
+        x = np.zeros(len(t))
+        x[::3] = 0.5 + 0.01 * (t[::3] % 7)
+        x[700] = 50.0
+        t_ns = t.astype(np.int64) * 3600 * 10**9
+        idx, status = cbdg2.ad_ts(x, t_ns)
+        self.assertEqual((len(idx), status), (0, "guard"))
+        idx2, status2 = cbdg2.ad_ts(x, t_ns, guard=False)
+        self.assertIn(700, idx2.tolist())
+        self.assertEqual(cbdg2.ad_ts(np.full(500, 3.0), t_ns[:500])[1], "guard")
+
+    def test_guard_leaves_ordinary_columns(self):
+        rng = np.random.default_rng(5)
+        t = np.arange(24 * 60)
+        x = np.round(100 + 20 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 1, len(t)), 2)
+        x[500] += 60
+        idx, status = cbdg2.ad_ts(x, t.astype(np.int64) * 3600 * 10**9)
+        self.assertEqual(status, "ok")
+        self.assertIn(500, idx.tolist())
+
+    def test_clean_matrix_removes_outliers_only(self):
+        # D23: no zero rule: zeros (Electricity) and zero runs stay
+        rng = np.random.default_rng(3)
+        t = np.arange(24 * 60)
+        x = np.round(100 + 20 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 1, len(t)), 2)
+        x[100:140] = 0.0
+        x[800] += 300                                   # larger than the zero block, so first under the 2 % cap
+        t_ns = t.astype(np.int64) * 3600 * 10**9
+        for var in ("E", "C"):
+            res = cbdg2.clean_matrix(x[None, :], var, t_ns, workers=1)
+            self.assertTrue(res["removed"][0, 800])
+            self.assertEqual(np.isnan(res["value"]).sum(), res["removed"].sum())
+        self.assertTrue(cbdg2.documented_zero_rules(x[None, :], "C")[0, 100:140].all())
+
     def test_9999_is_removed_everywhere(self):
         X = np.array([np.r_[np.ones(100), 9999.0], np.r_[np.ones(100), 5.0]])
         t_ns = np.arange(101, dtype=np.int64) * 3600 * 10**9

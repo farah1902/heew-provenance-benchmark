@@ -20,7 +20,8 @@ as they are in V0 (-1 counts as 0 there); their readings stay NaN at building le
   V2  HEEW-R: raw values with R1-R8. Code-4 cells NaN (as in V1); Z, B and C cells keep their value (flagged).
       Aggregates: R7 over the non-EX members (sum of the members with a value, completeness share); missing at B
       and C hours.
-  V3  C-BDG2 (D22, `src/cbdg2.py`): BDG2's cleaning as coded, on top of V1's masks. Aggregates as in V1.
+  V3  C-BDG2 (D22-D24, `src/cbdg2.py`): BDG2's released cleaning (S-H-ESD outliers only, MAD guard) on top of
+      V1's masks. Aggregates as in V1.
 """
 from __future__ import annotations
 
@@ -321,14 +322,15 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     out["V2"] = dict(value=np.vstack([a2, x2]), status=np.vstack([sa2, s2]), completeness=comp,
                      r5_outlier=r5, r5_threshold=thr, member_weight=w)
 
-    # V3: C-BDG2 (BDG2's cleaning as coded) on the raw values, on top of V1's masks
+    # V3: C-BDG2 (BDG2's released cleaning: S-H-ESD outliers only, D23; guard D24) on the valid raw values, on top
+    # of V1's masks
     cb = clean_matrix(np.where(v, rb, np.nan), k)
     x3 = x1.copy()
-    x3[cb["removed_zero"] | cb["removed_shesd"]] = np.nan
+    x3[cb["removed"]] = np.nan
     s3 = _status_from_nan(x3, ni)
     a3, sa3 = _aggregates_complete(x3, s3, BC, ex)
-    out["V3"] = dict(value=np.vstack([a3, x3]), status=np.vstack([sa3, s3]), removed_zero=cb["removed_zero"],
-                     removed_shesd=cb["removed_shesd"])
+    out["V3"] = dict(value=np.vstack([a3, x3]), status=np.vstack([sa3, s3]), removed_shesd=cb["removed"],
+                     shesd_guard=cb["guard"])
     log(f"{k}: built V0-V3")
     return out
 
@@ -413,7 +415,7 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
     """
     hourly = hourly_flags(raw["E"][N_AGG:])
     hashes = {}
-    rows_b, rows_a, rows_f, ex_rows = [], [], [], []
+    rows_b, rows_a, rows_f, rows_f3, ex_rows = [], [], [], [], []
 
     def save(rel, arrays):
         hashes[rel] = {key: array_sha256(val) for key, val in arrays.items()}
@@ -435,6 +437,7 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
         rows_b += rb
         rows_a += ra
         rows_f += v1_aggregate_folds(k, b["V1"]["status"][:N_AGG])
+        rows_f3 += v1_aggregate_folds(k, b["V3"]["status"][:N_AGG])
         ex_rows += [dict(variable=k, building=BN[i]) for i in np.flatnonzero(b["flags"]["EX"])]
         if on_var is not None:
             on_var(k, b)
@@ -444,7 +447,7 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
         save(f"{V}/weather.npz", w[V])
     return {"hourly": hourly, "hashes": hashes, "weather": w,
             "counts_buildings": pd.DataFrame(rows_b), "counts_aggregates": pd.DataFrame(rows_a),
-            "v1_folds": pd.DataFrame(rows_f), "ex_members": pd.DataFrame(ex_rows, columns=["variable", "building"])}
+            "v1_folds": pd.DataFrame(rows_f), "v3_folds": pd.DataFrame(rows_f3), "ex_members": pd.DataFrame(ex_rows, columns=["variable", "building"])}
 
 
 def load_version(V: str, k: str, root: Path = VERSIONS_DIR) -> dict:

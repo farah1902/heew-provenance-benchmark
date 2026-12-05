@@ -1,8 +1,8 @@
 """Generate notebooks/NB2_versions.ipynb (NB2: data versions V0-V3 and HEEW-R). Edit this file, never the notebook.
 
 Part 1: campus-wide gap and boundary-hour flags (D15) and the drop check (reviewed by the author 2026-12-05).
-Part 2: campus-dip flag C (D17, D19), data versions V0-V3 and HEEW-R (guide §7, R1-R8; D18-D22), unit tests,
-count tables, the V1 aggregate fold rule (D20).
+Part 2: campus-dip flag C (D17, D19), data versions V0-V3 and HEEW-R (guide §7, R1-R8; D18-D24), unit tests,
+count tables, the V1 aggregate fold rule (D20); V3 = C-BDG2 outliers only (D23, D24).
 
 Run (from the repository root; part 2 takes about 6 min, mostly the C-BDG2 S-H-ESD for V3):
   python -E -P -X utf8 tools/make_nb2_versions.py
@@ -28,7 +28,7 @@ def code(s):
 md(r"""
 # NB2 — Data versions V0–V3 and HEEW-R
 
-Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D22.
+Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D24.
 
 **Part 1:** campus-wide gap hours G and boundary hours B (D15), and a drop check that adds no rule.
 **Part 2:** campus-dip hours C (D17, D19), the data versions V0–V3 with HEEW-R (V2) and C-BDG2 (V3, D22), excluded
@@ -39,7 +39,7 @@ used only as checks, every flag is rebuilt from the archive).
 **Outputs:** `results/nb2_versions/` — part 1: `campus_gap_flags.npz`, `gap_episodes.csv`, `gap_boundary_hours.csv`,
 `drop_check.csv`, `summary_part1.json`; part 2: `c_hours.csv`, `versions_counts_buildings.csv`,
 `versions_counts_aggregates.csv`, `versions_counts_weather.csv`, `r5_outliers.csv`, `v3_removals.csv`,
-`ex_members.csv`, `v1_aggregate_folds.csv`, `unit_tests.txt`, `versions_manifest.json`, `summary.json`. Version files: `data/versions/` (git-ignored, rebuilt
+`ex_members.csv`, `v1_aggregate_folds.csv`, `v3_aggregate_folds.csv`, `unit_tests.txt`, `versions_manifest.json`, `summary.json`. Version files: `data/versions/` (git-ignored, rebuilt
 from the archive; content hashes in the manifest).
 """)
 
@@ -182,7 +182,7 @@ CH.round(1)
 """)
 
 md(r"""
-## 5. Data versions V0–V3 and HEEW-R (guide §7; D15, D17–D22)
+## 5. Data versions V0–V3 and HEEW-R (guide §7; D15, D17–D24)
 Built by `src/versions.py::build_all` from the archive files only (every flag is recomputed). Per cell and version:
 status *present*, *missing*, *not installed* (NI, R2) or *filled by us* (S, V2 only). Version-independent flags:
 code m, Z (Eq. 3, published values), NI, G, B, C, EX and the truth indicator
@@ -197,7 +197,7 @@ M = 1 or NI, not all non-EX members NI, and not a G, B or C hour.
 | V0 | published, exactly | published, exactly |
 | V1 | raw; NaN where v = 0, m = 4, or Z (E, PV); G, B and C cells keep their value | sum of the non-EX members when every non-EX member is present or NI; missing otherwise and at B and C hours |
 | V2 | raw with R1–R6 (code 4 NaN; Z, B, C cells kept and flagged; R6 fills gaps ≤ 3 h) | R7 over the non-EX members: sum of members with a value + completeness; missing at B and C hours |
-| V3 | C-BDG2 (D22, `src/cbdg2.py`) on V1: Electricity zeros, zero runs with cnt > 24 (other meters), S-H-ESD outliers (max_anoms 0.02, both, detected on the raw values) → NaN | as V1 |
+| V3 | C-BDG2 (D22–D24, `src/cbdg2.py`) on V1: S-H-ESD outliers (max_anoms 0.02, both, detected on the raw values) → NaN; no zero rules (D23); no outliers in a column whose residual MAD is 0 at its reading precision (D24) | as V1 |
 
 V1 aggregate fold rule (D20): an aggregate enters the V1 training arm of a fold only if ≥ 50 % of its training-period
 hours are present (dev: 2014–2016; test year Y: 2014 to Y − 1); otherwise V1 is used at building level only.
@@ -242,13 +242,14 @@ def on_var(k, b):
     for i, t in zip(*np.nonzero(r5)):
         R5_ROWS.append(dict(file=BN[i], variable=k, time=f"{GRID[t]:%Y-%m-%d %H:00}", raw=RAW[k][vs.N_AGG + i, t],
                             threshold=thr[i], code_m=int(f["m"][i, t]), published=PUB[k][vs.N_AGG + i, t]))
-    rz, rs, M_ = b["V3"]["removed_zero"], b["V3"]["removed_shesd"], f["M"]
+    rs, gd, M_ = b["V3"]["removed_shesd"], b["V3"]["shesd_guard"], f["M"]
     x1b = ~np.isnan(b["V1"]["value"][vs.N_AGG:])
-    V3_ROWS.append(dict(variable=k, zero_rule="every zero" if k == "E" else "zero runs cnt > 24",
-                        removed_zero_cells=int(rz.sum()), removed_shesd_cells=int(rs.sum()),
-                        removed_beyond_V1_cells=int((x1b & (rz | rs)).sum()),
-                        removed_truth_cells_zero=int((rz & M_).sum()), removed_truth_cells_shesd=int((rs & M_).sum()),
-                        buildings_with_shesd=int(rs.any(1).sum())))
+    x3b = ~np.isnan(b["V3"]["value"][vs.N_AGG:])
+    CHECKS[f"{k}_V3_equals_V1_minus_shesd"] = bool(np.array_equal(x3b, x1b & ~rs))
+    vcols = valid_raw(RAW[k][vs.N_AGG:]).any(1)
+    V3_ROWS.append(dict(variable=k, columns_with_raw_values=int(vcols.sum()), guard_columns_D24=int(gd.sum()),
+                        removed_shesd_cells=int(rs.sum()), removed_beyond_V1_cells=int((x1b & rs).sum()),
+                        removed_truth_cells_shesd=int((rs & M_).sum()), buildings_with_shesd=int(rs.any(1).sum())))
     print(k, "checks done", round(time.time() - T1), "s", flush=True)
 
 RW, PW = load_weather("raw"), load_weather("published")
@@ -257,6 +258,7 @@ CHECKS["hourly_G_B_equal_part1"] = bool(np.array_equal(OUTV["hourly"].G.values, 
 CHECKS["hourly_C_equals_section4"] = bool(np.array_equal(OUTV["hourly"].C.values, Cf))
 import cbdg2
 CBDG2 = dict(max_anoms=cbdg2.MAX_ANOMS, direction="both", alpha=cbdg2.ALPHA, detected_on="valid raw values",
+             zero_rules="none (D23)", guard="MAD of the residual rounded to the reading precision = 0 -> no outliers (D24)",
              bdg2_release="Zenodo v1.0 (D12), commit 3d0cbaf, notebooks 05 and 10",
              r_package="AnomalyDetection (hrbrmstr fork), commit 27bd9d0")
 vs.write_manifest(OUT / "versions_manifest.json", OUTV["hashes"], ARCHIVE_SHA256,
@@ -269,7 +271,7 @@ print(R5.groupby("variable").size() if len(R5) else "R5: no cells"); V3R
 """)
 
 md(r"""
-## 6. Unit tests of R1–R8, flags B and C, EX, the fold rule and C-BDG2 (gate)
+## 6. Unit tests of R1–R8, flags B and C, EX, the fold rule and C-BDG2 with its guard (gate)
 """)
 
 code(r"""
@@ -287,7 +289,8 @@ md(r"""
 **Buildings** (147 × 78,888 cells per variable): truth cells (M = 1 with a value in the version), missing, filled by
 us (S), not installed (NI; in V0 the −1 cells), and cells flagged Z, B and C among the installed cells.
 **Aggregates** (Total, CN01–CN04; 78,888 hours each): hours missing and aggregate truth hours (Magg); V2 also hours
-with completeness < 1. **EX members** per variable (D20) and the **V1 fold rule** (D20) per aggregate and fold.
+with completeness < 1. **EX members** per variable (D20) and the **V1 fold rule** (D20) per aggregate and fold; the
+same 50 % rule computed on V3, for comparison.
 """)
 
 code(r"""
@@ -301,11 +304,13 @@ CW.to_csv(OUT / "versions_counts_weather.csv", index=False)
 CHECKS["truth_cells_same_in_V0_V1_V2"] = bool(CB.pivot(index="variable", columns="version", values="truth_M1")[["V0", "V1", "V2"]].nunique(axis=1).max() == 1)
 EXM = OUTV["ex_members"]; EXM.to_csv(OUT / "ex_members.csv", index=False)
 VF = OUTV["v1_folds"]; VF.round(4).to_csv(OUT / "v1_aggregate_folds.csv", index=False)
+VF3 = OUTV["v3_folds"]; VF3.round(4).to_csv(OUT / "v3_aggregate_folds.csv", index=False)
 print(CB.to_string(index=False)); print()
 print(CA.pivot_table(index=["version", "variable"], columns="aggregate", values="hours_missing", sort=False)[vs.AGGS].to_string())
 print(); print("Magg hours:"); print(CA[CA.version == "V0"].pivot(index="variable", columns="aggregate", values="truth_hours_Magg")[vs.AGGS].to_string())
 print(); print("EX members:", EXM.groupby("variable").building.apply(list).to_dict())
 print(); print("V1 fold rule (passes):"); print(VF.pivot_table(index=["variable", "aggregate"], columns="fold", values="passes", sort=False).to_string())
+print(); print("Same 50 % rule on V3 (passes):"); print(VF3.pivot_table(index=["variable", "aggregate"], columns="fold", values="passes", sort=False).to_string())
 """)
 
 md(r"""
@@ -323,6 +328,7 @@ S2 = dict(notebook="NB2_versions", python=platform.python_version(), numpy=np.__
           truth_removed_by_G=CB[CB.version == "V0"].set_index("variable").truth_removed_by_G.to_dict(),
           ex_members=EXM.groupby("variable").building.apply(list).to_dict(),
           v1_folds_passing=VF[VF.passes].groupby(["variable", "fold"])["aggregate"].apply(list).reset_index().to_dict("records"),
+          v3_folds_passing=VF3[VF3.passes].groupby(["variable", "fold"])["aggregate"].apply(list).reset_index().to_dict("records"),
           cbdg2=CBDG2, r5_cells=int(len(R5)), v3_removals=V3R.to_dict("records"),
           counts_buildings=CB.to_dict("records"),
           aggregates_hours_missing=CA.pivot_table(index=["version", "variable"], columns="aggregate", values="hours_missing")
