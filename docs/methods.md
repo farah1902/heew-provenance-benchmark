@@ -181,3 +181,37 @@ removed cells split into zeros and cells among the column's highest values (≥ 
 every raw column more than 50 % one value gets the S-H-ESD residual (STL only, no ESD) to find the rounding-level
 columns, and the release's removals there are split the same way. The 50 % filter loses no column: it finds the same
 337 rounding-level columns as `tools/check_cbdg2.py`.
+
+## NB3 — injection benchmark (guide §11; D27 accepted with D29; `src/injection.py`, `src/cleaners.py`)
+
+**Gap model (D27).** Per variable, from HEEW's raw data (all years): building gaps = interior runs of raw-missing cells
+(empty or ≤ −0.01) between a building's first and last valid reading; campus-wide episodes = runs of hours where ≥ 50 %
+of the active buildings are raw-missing (the G rule of D15 applied to the variable); p_sim = episodes / (episodes +
+building gaps that touch no episode hour). A building event draws its length from the solo building-gap lengths, a
+simultaneous event from the episode lengths, each with its empirical frequency.
+
+**Source stretches and eligible cells.** Groups = CN01–CN04. Eligible cells = non-EX members with M = 1 at the
+group's Magg hours. Development seeds use 2014–2017 only (D29b); test seeds 0–9 will use 2014–2022.
+
+**Injection (D29a).** Per (seed, variable, community), a NumPy generator seeded with SeedSequence([seed, variable
+index, community index]) draws events until 8 % of the eligible cells are injected: with probability p_sim a
+simultaneous event (uniform start where no member is injected over the length; every eligible member is hit), else a
+uniformly drawn member, a length and a uniform start where the member is eligible and not yet injected for the whole
+length. A length that fits nowhere is redrawn (counted). The 0.5 % and 2 % masks are the shortest prefixes of the
+sequence that reach their targets, so 0.5 % ⊂ 2 % ⊂ 8 %.
+
+**Gaps and tags (D29c).** A gap is a contiguous injected run in one building column. Tags: peak (covers an hour that
+holds the building's highest M = 1 value of its calendar day; ties count), holiday (an hour on a US federal holiday,
+pandas `USFederalHolidayCalendar`), season edge (an hour in March, April, October or November). Length bins: 1, 2–3,
+4–24, > 24 h.
+
+**Cleaners.** Each runs on the variable's whole raw building matrix (2014–2022) with the injected cells emptied: C0
+(none); C-lin (linear fill of NaN runs ≤ 3 h with values on both sides, as R6); C-snaive (t − 168 k for the smallest
+k with a value, else t + 168 k); C-HEEW (`tcca_column` per column on the raw values with codes; its −1 output is read
+as deleted); C-BDG2 (`cbdg2.clean_matrix`, D23, D28).
+
+**Measures (Eq. 13; D29d).** Per injected cell, |filled − true| / scale, scale = mean |r_t − r_{t−168}| over the
+building's M = 1 pairs in 2014–2016 (all years if none). FE mean and median on the common cells (filled by C-lin,
+C-snaive and C-HEEW, in buildings with a scale), by length bin and by tag; coverage per cleaner. For information, FE
+on the cells filled by both C-snaive and C-HEEW. False-outlier rate = changed cells / M = 1 cells that are not
+injected (all years, and 2014–2017), with deleted and replaced cells counted apart.
