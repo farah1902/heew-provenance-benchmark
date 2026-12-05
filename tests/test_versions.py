@@ -1,4 +1,4 @@
-"""Unit tests for the HEEW-R rules R1-R8, the V1/V3 aggregate rule, flags B and C, and the V3 cleaning (NB2 gate).
+"""Unit tests for the HEEW-R rules R1-R8, the V1/V3 aggregate rule, EX members, flags B and C, and C-BDG2 (NB2 gate).
 
 Run from the repository root:  python -E -P -X utf8 -m unittest discover -s tests -v
 """
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import cbdg2  # noqa: E402
 import versions as vs  # noqa: E402
 from provenance import campus_dip_flags, campus_gap_flags  # noqa: E402
 from versions import MISSING, NI, PRESENT, SYNTH  # noqa: E402
@@ -159,37 +160,95 @@ class FlagsBC(unittest.TestCase):
         self.assertEqual(f.G.tolist(), [False, False, False, True, True, False, False, False])
         self.assertEqual(f.B.tolist(), [False, False, True, False, False, True, False, False])
 
-    def test_dip_needs_both_conditions_and_not_B(self):
+    def test_dip_needs_both_conditions_and_not_B_or_G(self):
         n = 168 + 6
         raw = np.full((2, n), 10.0)
         raw[:, 168 + 2] = 2.0                # one-hour dip: below week-earlier and neighbours -> C
-        raw[:, 168 + 4:] = 3.0               # step down: below week-earlier only at its first hour? neighbours low too
+        raw[:, 168 + 4:] = 3.0               # step down: the next hour is as low, so (b) fails
         B = np.zeros(n, bool)
         f = campus_dip_flags(raw, B)
         self.assertTrue(f.C[168 + 2])
-        self.assertFalse(f.C[168 + 5])       # (b) fails: the next hour is as low
+        self.assertFalse(f.C[168 + 5])
         self.assertFalse(f.C[:168].any())    # no week-earlier value
         B[168 + 2] = True
         self.assertFalse(campus_dip_flags(raw, B).C[168 + 2])
+        G = np.zeros(n, bool)
+        G[168 + 2] = True
+        self.assertFalse(campus_dip_flags(raw, np.zeros(n, bool), G).C[168 + 2])
 
 
-class V3Cleaning(unittest.TestCase):
-    def test_zero_runs_anywhere(self):
-        x = np.r_[np.zeros(24), 1.0, np.zeros(23), nan, np.zeros(30)]
-        z = vs.zero_runs_any(x)[0]
-        self.assertTrue(z[:24].all() and z[-30:].all())
-        self.assertFalse(z[25:48].any())
+class ExcludedMembers(unittest.TestCase):
+    def test_whole_column_deletions_only(self):
+        raw = np.array([[1.0, 2.0, 0.0], [nan, nan, nan], [1.0, 2.0, 3.0], [-0.01, nan, nan]])
+        pub = np.array([[-1.0, -1.0, -1.0], [-1.0, -1.0, -1.0], [-1.0, 2.0, 3.0], [-1.0, -1.0, -1.0]])
+        self.assertEqual(vs.excluded_members(raw, pub).tolist(), [True, False, False, False])
 
-    def test_shesd_finds_a_spike(self):
+    def test_aggregate_rows_drop_ex(self):
+        ex = np.zeros(147, bool)
+        ex[[0, 5]] = True                    # BN001, BN006 are CN01 members
+        rows = vs.aggregate_rows("CN01", ex)
+        self.assertEqual(rows.tolist(), [1, 2, 3, 4, 6, 7, 8, 9, 10])
+        self.assertEqual(len(vs.aggregate_rows("Total", ex)), 145)
+
+
+class V1Folds(unittest.TestCase):
+    def test_fifty_percent_rule_per_fold(self):
+        st = np.full((vs.N_AGG, vs.NT), vs.MISSING, np.int8)
+        st[0, vs.YEAR <= 2015] = vs.PRESENT  # Total: 2014-2015 present
+        st[1, vs.YEAR <= 2016] = vs.PRESENT  # CN01: 2014-2016 present
+        rows = {(r["aggregate"], r["fold"]): r for r in vs.v1_aggregate_folds("E", st)}
+        self.assertTrue(rows["Total", "dev"]["passes"])        # 17,520 of 26,304 h
+        self.assertFalse(rows["Total", "test2018"]["passes"])  # 17,520 of 35,064 h (2016 is a leap year): 49.97 %
+        self.assertTrue(rows["CN01", "test2020"]["passes"])    # 26,304 of 52,608 h: exactly 50 %
+        self.assertFalse(rows["CN01", "test2021"]["passes"])
+        self.assertEqual(rows["Total", "test2022"]["train_end"], 2021)
+
+
+class CBDG2(unittest.TestCase):
+    def test_electricity_zeros(self):
+        self.assertEqual(cbdg2.electricity_zeros(np.array([0.0, 1.0, nan, 0.0])).tolist(), [True, False, False, True])
+
+    def test_zero_gaps_as_coded(self):
+        x = np.r_[1.0, np.zeros(26), 1.0, np.zeros(25), 1.0, np.zeros(30)]
+        z = cbdg2.zero_gaps(x)
+        self.assertTrue(z[1:27].all())                  # 26 zeros: cnt = 25 > 24, whole run
+        self.assertFalse(z[28:53].any())                # 25 zeros: cnt = 24, kept
+        self.assertTrue(z[54:83].all() and not z[83])   # trailing run keeps its last zero
+        y = np.r_[np.zeros(20), nan, np.zeros(20)]      # a NaN ends a run
+        self.assertFalse(cbdg2.zero_gaps(y).any())
+
+    def test_esd_ties_go_to_the_earliest_timestamp(self):
+        rng = np.random.default_rng(2)
+        r = np.r_[rng.normal(0, 1, 300), 8.0, 8.0, rng.normal(0, 1, 300), -8.0]
+        idx = cbdg2.esd_ties_first(r, 5)
+        self.assertEqual(idx[:3].tolist(), [300, 301, 602])
+
+    def test_ad_ts_finds_spikes_and_reads_the_period(self):
         rng = np.random.default_rng(0)
         t = np.arange(24 * 60)
         x = 100 + 20 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 1, len(t))
         x[500] += 60
         x[900] -= 60
-        a = set(vs.shesd(x).tolist())
-        self.assertTrue({500, 900} <= a)
-        self.assertLessEqual(len(a), int(0.02 * len(x)))
+        t_ns = t.astype(np.int64) * 3600 * 10**9
+        idx, status = cbdg2.ad_ts(x, t_ns)
+        self.assertTrue({500, 900} <= set(idx.tolist()))
+        self.assertLessEqual(len(idx), int(0.02 * len(x)))
+        self.assertEqual(cbdg2._period(t_ns), 24)
+        self.assertEqual(cbdg2._period(np.r_[t_ns, t_ns[-1] + 2 * 86400 * 10**9]), 7)
 
+    def test_short_or_constant_series(self):
+        t_ns = np.arange(500, dtype=np.int64) * 3600 * 10**9
+        self.assertEqual(len(cbdg2.ad_ts(np.ones(500), t_ns)[0]), 0)
+        self.assertTrue(cbdg2.ad_ts(np.arange(48.0), t_ns[:48])[1].startswith("error"))
+
+    def test_9999_is_removed_everywhere(self):
+        X = np.array([np.r_[np.ones(100), 9999.0], np.r_[np.ones(100), 5.0]])
+        t_ns = np.arange(101, dtype=np.int64) * 3600 * 10**9
+        mask, _ = cbdg2.outliers(X, t_ns, workers=1)
+        self.assertTrue(mask[0, 100])
+
+
+class STLPeriodic(unittest.TestCase):
     def test_stl_periodic_matches_statsmodels(self):
         from statsmodels.tsa.seasonal import STL
         rng = np.random.default_rng(1)
@@ -202,10 +261,6 @@ class V3Cleaning(unittest.TestCase):
                 robust=True).fit(inner_iter=1, outer_iter=15)
         self.assertLess(np.abs(s - f.seasonal).max(), 1e-4)
         self.assertLess(np.abs(tr - f.trend).max(), 1e-4)
-
-    def test_short_or_constant_series(self):
-        self.assertEqual(len(vs.shesd(np.ones(500))), 0)
-        self.assertEqual(len(vs.shesd(np.arange(30.0))), 0)
 
 
 class Hashing(unittest.TestCase):

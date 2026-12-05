@@ -1,4 +1,4 @@
-"""HEEW data versions V0-V3 and the HEEW-R rules R1-R8 (guide §7; D15, D17, D18).
+"""HEEW data versions V0-V3 and the HEEW-R rules R1-R8 (guide §7; D15, D17-D22).
 
 Every array has its rows in ENTITIES order (Total, CN01-CN04, BN001-BN147) and its columns on GRID (78,888 hours).
 Each cell of a version carries a status:
@@ -7,16 +7,20 @@ Each cell of a version carries a status:
   2 NI       not installed: leading run of raw-invalid cells, or a column with no valid raw reading (R2); in V0, −1
   3 SYNTH    filled by us (V2, rule R6 only)
 Version-independent flags (all from the archive): provenance code m (0-6), Z (Eq. 3, on published values), NI,
-G/B (Eq. 3b), C (Eq. 3c) and the truth indicator M (Eq. 2).
+G/B (Eq. 3b), C (Eq. 3c; never at G hours, D19), EX (D20) and the truth indicator
+M = 1[m = 0](1 - Z)(1 - G)(1 - B)(1 - C) (Eq. 2, D19).
+EX (excluded member, D20) = a building whose published column is entirely -1 although its raw column has valid
+readings (whole-column deletions, F14). EX members are left out of every aggregate sum and membership check in V1-V3,
+as they are in V0 (-1 counts as 0 there); their readings stay NaN at building level and are scored as E^del.
 
   V0  published files, exactly as released (values −1 = NI).
-  V1  raw values; NaN where v = 0, where code m = 4, and where Z = 1 for Electricity and PV. Building cells at B and C
-      hours keep their value (flagged). Aggregates: the sum of the members when every member is PRESENT or NI;
-      missing otherwise and at B and C hours.
+  V1  raw values; NaN where v = 0, where code m = 4, and where Z = 1 for Electricity and PV. Building cells at G, B
+      and C hours keep their value (flagged). Aggregates: the sum of the non-EX members when every non-EX member is
+      PRESENT or NI; missing otherwise and at B and C hours.
   V2  HEEW-R: raw values with R1-R8. Code-4 cells NaN (as in V1); Z, B and C cells keep their value (flagged).
-      Aggregates: R7 (sum of the members with a value, with a completeness share); missing at B and C hours.
-  V3  V1 with BDG2-style removal: zero runs >= 24 h (all four variables) and S-H-ESD outliers become NaN.
-      Aggregates as in V1 (missing at B and C hours).
+      Aggregates: R7 over the non-EX members (sum of the members with a value, completeness share); missing at B
+      and C hours.
+  V3  C-BDG2 (D22, `src/cbdg2.py`): BDG2's cleaning as coded, on top of V1's masks. Aggregates as in V1.
 """
 from __future__ import annotations
 
@@ -41,11 +45,6 @@ _POS = {b: i for i, b in enumerate(BN)}
 MEMBER_ROWS = {a: np.array([_POS[b] for b in m]) for a, m in AGG_MEMBERS.items()}
 SENTINEL = 1e7
 VERSIONS_DIR = Path(__file__).resolve().parents[1] / "data" / "versions"
-
-# S-H-ESD settings (V3). max_anoms and direction: BDG2 notebook 05 (`ad_ts(df, max_anoms=0.02, direction='both')`);
-# alpha, period and the STL settings are package defaults as we understand them, not yet checked against the source.
-SHESD = dict(period=24, max_anoms=0.02, alpha=0.05)
-
 
 # ----------------------------------------------------------------------------------------------- HEEW-R rules R1-R8
 def r1_missing(raw: np.ndarray) -> np.ndarray:
@@ -168,48 +167,6 @@ def complete_aggregate(values: np.ndarray, status: np.ndarray) -> tuple[np.ndarr
     return val, st
 
 
-def zero_runs_any(x: np.ndarray, min_len: int = 24) -> np.ndarray:
-    """Runs of exact 0 of length >= min_len anywhere in each row (NaN breaks a run). BDG2-style (V3)."""
-    x = np.atleast_2d(np.asarray(x, float))
-    out = np.zeros(x.shape, bool)
-    for i in range(x.shape[0]):
-        st, ln = runs_of(x[i] == 0)
-        for s, L in zip(st[ln >= min_len], ln[ln >= min_len]):
-            out[i, s:s + L] = True
-    return out
-
-
-def generalized_esd(r: np.ndarray, max_outliers: int, alpha: float = 0.05) -> np.ndarray:
-    """Generalized ESD with median and MAD (two-sided), as in S-H-ESD. Returns indices of the anomalies in r.
-
-    The point farthest from the median is removed at each step, so the remaining points are always a contiguous slice
-    of the sorted values: the median is read off the slice, the MAD is recomputed on it.
-    """
-    from scipy.stats import t as student_t
-    n = len(r)
-    order = np.argsort(r, kind="stable")
-    a = r[order]
-    lo, hi = 0, n
-    removed, n_anoms = [], 0
-    for i in range(1, max_outliers + 1):
-        m = hi - lo
-        med = 0.5 * (a[lo + (m - 1) // 2] + a[lo + m // 2])
-        sigma = 1.4826 * np.median(np.abs(a[lo:hi] - med))
-        if sigma == 0:
-            break
-        d_lo, d_hi = med - a[lo], a[hi - 1] - med
-        if d_hi >= d_lo:
-            removed.append(order[hi - 1]); R = d_hi / sigma; hi -= 1
-        else:
-            removed.append(order[lo]); R = d_lo / sigma; lo += 1
-        p = 1 - alpha / (2 * (n - i + 1))
-        tq = student_t.ppf(p, n - i - 1)
-        lam = tq * (n - i) / np.sqrt((n - i - 1 + tq ** 2) * (n - i + 1))
-        if R > lam:
-            n_anoms = i
-    return np.array(removed[:n_anoms], dtype=int)
-
-
 def _loess_design(n: int, q: int, jump: int):
     """Window indices and tricube weights of the degree-1 loess of STL (Cleveland et al. 1990; R stl's stless),
     evaluated every `jump` points and at the last point. Requires q <= n."""
@@ -275,32 +232,6 @@ def stl_periodic(x: np.ndarray, period: int = 24, robust: bool = True, outer: in
     return seasonal, trend
 
 
-def shesd(x: np.ndarray, period: int = 24, max_anoms: float = 0.02, alpha: float = 0.05) -> np.ndarray:
-    """S-H-ESD (Hochenbaum et al. 2017) on a 1-D array without NaN: periodic robust STL, residual =
-    x - seasonal - median(x), then generalized ESD on the residual with at most floor(max_anoms * n) anomalies.
-    Returns the indices of the anomalies (none when n < 2 periods or the series is constant)."""
-    x = np.asarray(x, float)
-    n = len(x)
-    k = int(np.floor(n * max_anoms))
-    if n < 2 * period or k == 0 or np.ptp(x) == 0:
-        return np.array([], dtype=int)
-    seasonal, _ = stl_periodic(x, period)
-    return generalized_esd(x - seasonal - np.median(x), k, alpha)
-
-
-def shesd_mask(x: np.ndarray, year: np.ndarray = YEAR, **kw) -> np.ndarray:
-    """S-H-ESD per row and per calendar year on the non-NaN values (NaN rows dropped first, as BDG2's na.omit)."""
-    kw = {**SHESD, **kw}
-    x = np.atleast_2d(np.asarray(x, float))
-    out = np.zeros(x.shape, bool)
-    for i in range(x.shape[0]):
-        for y in np.unique(year):
-            idx = np.flatnonzero((year == y) & ~np.isnan(x[i]))
-            if len(idx):
-                out[i, idx[shesd(x[i, idx], **kw)]] = True
-    return out
-
-
 def array_sha256(a: np.ndarray) -> str:
     """Content hash of an array: dtype, shape and bytes (C order). Object arrays are refused (their bytes are
     pointers, so the hash would change from run to run)."""
@@ -314,9 +245,9 @@ def array_sha256(a: np.ndarray) -> str:
 
 # ------------------------------------------------------------------------------------------------------------ build
 def hourly_flags(raw_e: np.ndarray) -> pd.DataFrame:
-    """G, B (Eq. 3b) and C (Eq. 3c) per hour from the raw building Electricity (147, NT)."""
+    """G, B (Eq. 3b) and C (Eq. 3c; not at G or B hours, D19) per hour from the raw building Electricity (147, NT)."""
     gb = campus_gap_flags(raw_e)
-    dc = campus_dip_flags(raw_e, gb.B.values)
+    dc = campus_dip_flags(raw_e, gb.B.values, gb.G.values)          # D19: C never at G hours
     return pd.concat([gb, dc], axis=1)
 
 
@@ -324,24 +255,38 @@ def _status_from_nan(x: np.ndarray, ni: np.ndarray) -> np.ndarray:
     return np.where(ni, NI, np.where(np.isnan(x), MISSING, PRESENT)).astype(np.int8)
 
 
+def excluded_members(raw_b: np.ndarray, pub_b: np.ndarray) -> np.ndarray:
+    """EX (D20): building columns entirely -1 in the published file although the raw column has valid readings."""
+    return (np.asarray(pub_b) == -1).all(1) & valid_raw(raw_b).any(1)
+
+
+def aggregate_rows(a: str, ex: np.ndarray) -> np.ndarray:
+    """Building rows (0-146) of aggregate a without its EX members."""
+    rows = MEMBER_ROWS[a]
+    return rows[~np.asarray(ex, bool)[rows]]
+
+
 def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFrame, log=print) -> dict:
     """Flags and V0-V3 for one metered variable. raw, pub: (152, NT) in ENTITIES order."""
+    from cbdg2 import clean_matrix
     rb, pb = raw[N_AGG:], pub[N_AGG:]
-    B = hourly.B.values
-    C = hourly.C.values
+    G, B, C = hourly.G.values, hourly.B.values, hourly.C.values
     BC = B | C
+    GBC = G | BC
     m = mask_codes(rb, pb)
     Zall, _ = zero_run_flags(pub)
     Z = Zall[N_AGG:]
     v = valid_raw(rb)
     ni = r2_not_installed(~v)
+    ex = excluded_members(rb, pb)
     zx = Z if k in Z_EXCLUDES else np.zeros_like(Z)
-    M = (m == 0) & ~zx & ~BC[None, :]
+    M = (m == 0) & ~zx & ~GBC[None, :]
     Magg = np.zeros((N_AGG, NT), bool)
     for j, a in enumerate(AGGS):
-        rows = MEMBER_ROWS[a]
-        Magg[j] = (M[rows] | ni[rows]).all(0) & ~ni[rows].all(0) & ~BC
-    flags = dict(m=m, Z=Zall, NI=ni, M=M, Magg=Magg)
+        rows = aggregate_rows(a, ex)
+        if len(rows):
+            Magg[j] = (M[rows] | ni[rows]).all(0) & ~ni[rows].all(0) & ~GBC
+    flags = dict(m=m, Z=Zall, NI=ni, M=M, Magg=Magg, EX=ex)
 
     out = {"flags": flags}
     # V0: published, exactly
@@ -352,7 +297,7 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     x1 = rb.copy()
     x1[~v | (m == 4) | zx] = np.nan
     s1 = _status_from_nan(x1, ni)
-    a1, sa1 = _aggregates_complete(x1, s1, BC)
+    a1, sa1 = _aggregates_complete(x1, s1, BC, ex)
     out["V1"] = dict(value=np.vstack([a1, x1]), status=np.vstack([sa1, s1]))
 
     # V2: HEEW-R (R1-R7; R8 is the weather)
@@ -365,35 +310,37 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     with np.errstate(invalid="ignore"):
         w = np.array([rb[i, v[i]].mean() if v[i].any() else 0.0 for i in range(len(rb))])
     a2 = np.full((N_AGG, NT), np.nan)
-    sa2 = np.zeros((N_AGG, NT), np.int8)
+    sa2 = np.full((N_AGG, NT), NI, np.int8)
     comp = np.full((N_AGG, NT), np.nan, np.float32)
     for j, a in enumerate(AGGS):
-        rows = MEMBER_ROWS[a]
-        a2[j], comp[j], sa2[j] = r7_aggregate(x2[rows], s2[rows], w[rows])
+        rows = aggregate_rows(a, ex)
+        if len(rows):
+            a2[j], comp[j], sa2[j] = r7_aggregate(x2[rows], s2[rows], w[rows])
     sa2[:, BC] = np.where(sa2[:, BC] == NI, NI, MISSING)
     a2[sa2 != PRESENT] = np.nan
     out["V2"] = dict(value=np.vstack([a2, x2]), status=np.vstack([sa2, s2]), completeness=comp,
                      r5_outlier=r5, r5_threshold=thr, member_weight=w)
 
-    # V3: V1 + BDG2-style removal
+    # V3: C-BDG2 (BDG2's cleaning as coded) on the raw values, on top of V1's masks
+    cb = clean_matrix(np.where(v, rb, np.nan), k)
     x3 = x1.copy()
-    rz = zero_runs_any(x3, 24)
-    x3[rz] = np.nan
-    rs = shesd_mask(x3)
-    x3[rs] = np.nan
+    x3[cb["removed_zero"] | cb["removed_shesd"]] = np.nan
     s3 = _status_from_nan(x3, ni)
-    a3, sa3 = _aggregates_complete(x3, s3, BC)
-    out["V3"] = dict(value=np.vstack([a3, x3]), status=np.vstack([sa3, s3]), removed_zero=rz, removed_shesd=rs)
+    a3, sa3 = _aggregates_complete(x3, s3, BC, ex)
+    out["V3"] = dict(value=np.vstack([a3, x3]), status=np.vstack([sa3, s3]), removed_zero=cb["removed_zero"],
+                     removed_shesd=cb["removed_shesd"])
     log(f"{k}: built V0-V3")
     return out
 
 
-def _aggregates_complete(x: np.ndarray, s: np.ndarray, BC: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _aggregates_complete(x: np.ndarray, s: np.ndarray, BC: np.ndarray, ex: np.ndarray
+                         ) -> tuple[np.ndarray, np.ndarray]:
     val = np.full((N_AGG, NT), np.nan)
-    st = np.zeros((N_AGG, NT), np.int8)
+    st = np.full((N_AGG, NT), NI, np.int8)
     for j, a in enumerate(AGGS):
-        rows = MEMBER_ROWS[a]
-        val[j], st[j] = complete_aggregate(x[rows], s[rows])
+        rows = aggregate_rows(a, ex)
+        if len(rows):
+            val[j], st[j] = complete_aggregate(x[rows], s[rows])
     st[:, BC] = np.where(st[:, BC] == NI, NI, MISSING)
     val[st != PRESENT] = np.nan
     return val, st
@@ -415,7 +362,9 @@ def count_variable(k: str, b: dict, hourly: pd.DataFrame) -> tuple[list[dict], l
     """Counts per version for one variable: building cells and aggregate hours (the NB2 report tables)."""
     f = b["flags"]
     Zb = f["Z"][N_AGG:]
-    B, C = hourly.B.values[None, :], hourly.C.values[None, :]
+    G, B, C = hourly.G.values[None, :], hourly.B.values[None, :], hourly.C.values[None, :]
+    zx = Zb if k in Z_EXCLUDES else np.zeros_like(Zb)
+    removed_by_G = int(((f["m"] == 0) & ~zx & G).sum())          # G, B and C hours are disjoint
     rows_b, rows_a = [], []
     for V in VERSIONS:
         st = b[V]["status"]
@@ -424,7 +373,9 @@ def count_variable(k: str, b: dict, hourly: pd.DataFrame) -> tuple[list[dict], l
         rows_b.append(dict(version=V, variable=k, truth_M1=int((f["M"] & (sb == PRESENT)).sum()),
                            present=int((sb == PRESENT).sum()), missing=int((sb == MISSING).sum()),
                            filled_by_us_S=int((sb == SYNTH).sum()), not_installed=int((sb == NI).sum()),
-                           flag_Z=int((Zb & ex).sum()), flag_B=int((B & ex).sum()), flag_C=int((C & ex).sum())))
+                           flag_Z=int((Zb & ex).sum()), flag_G=int((G & ex).sum()), flag_B=int((B & ex).sum()),
+                           flag_C=int((C & ex).sum()), truth_removed_by_G=removed_by_G,
+                           EX_buildings=int(f["EX"].sum())))
         for j, a in enumerate(AGGS):
             row = dict(version=V, variable=k, aggregate=a, hours_present=int((sa[j] == PRESENT).sum()),
                        hours_missing=int((sa[j] == MISSING).sum()), hours_not_installed=int((sa[j] == NI).sum()),
@@ -436,6 +387,23 @@ def count_variable(k: str, b: dict, hourly: pd.DataFrame) -> tuple[list[dict], l
     return rows_b, rows_a
 
 
+# D20: training periods of the folds (guide §8, D07)
+FOLDS = {"dev": (2014, 2016), **{f"test{y}": (2014, y - 1) for y in range(2018, 2023)}}
+
+
+def v1_aggregate_folds(k: str, status_v1_agg: np.ndarray, share: float = 0.5) -> list[dict]:
+    """D20: an aggregate enters the V1 training arm of a fold only if >= share of its training-period hours are
+    present in V1."""
+    rows = []
+    for j, a in enumerate(AGGS):
+        for fold, (y0, y1) in FOLDS.items():
+            sel = (YEAR >= y0) & (YEAR <= y1)
+            pres = int((status_v1_agg[j, sel] == PRESENT).sum())
+            rows.append(dict(variable=k, aggregate=a, fold=fold, train_start=y0, train_end=y1, hours=int(sel.sum()),
+                             present_hours=pres, present_share=pres / sel.sum(), passes=pres >= share * sel.sum()))
+    return rows
+
+
 def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, out_dir: Path | None = VERSIONS_DIR,
               on_var=None, log=print) -> dict:
     """Build every version; write data/versions/{flags,V0..V3}/<var>.npz when out_dir is given.
@@ -445,7 +413,7 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
     """
     hourly = hourly_flags(raw["E"][N_AGG:])
     hashes = {}
-    rows_b, rows_a = [], []
+    rows_b, rows_a, rows_f, ex_rows = [], [], [], []
 
     def save(rel, arrays):
         hashes[rel] = {key: array_sha256(val) for key, val in arrays.items()}
@@ -466,6 +434,8 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
         rb, ra = count_variable(k, b, hourly)
         rows_b += rb
         rows_a += ra
+        rows_f += v1_aggregate_folds(k, b["V1"]["status"][:N_AGG])
+        ex_rows += [dict(variable=k, building=BN[i]) for i in np.flatnonzero(b["flags"]["EX"])]
         if on_var is not None:
             on_var(k, b)
         del b
@@ -473,7 +443,8 @@ def build_all(raw: dict, pub: dict, raw_w: pd.DataFrame, pub_w: pd.DataFrame, ou
     for V in VERSIONS:
         save(f"{V}/weather.npz", w[V])
     return {"hourly": hourly, "hashes": hashes, "weather": w,
-            "counts_buildings": pd.DataFrame(rows_b), "counts_aggregates": pd.DataFrame(rows_a)}
+            "counts_buildings": pd.DataFrame(rows_b), "counts_aggregates": pd.DataFrame(rows_a),
+            "v1_folds": pd.DataFrame(rows_f), "ex_members": pd.DataFrame(ex_rows, columns=["variable", "building"])}
 
 
 def load_version(V: str, k: str, root: Path = VERSIONS_DIR) -> dict:

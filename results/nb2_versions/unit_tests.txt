@@ -1,4 +1,12 @@
-test_dip_needs_both_conditions_and_not_B (test_versions.FlagsBC.test_dip_needs_both_conditions_and_not_B) ... ok
+test_9999_is_removed_everywhere (test_versions.CBDG2.test_9999_is_removed_everywhere) ... ok
+test_ad_ts_finds_spikes_and_reads_the_period (test_versions.CBDG2.test_ad_ts_finds_spikes_and_reads_the_period) ... ok
+test_electricity_zeros (test_versions.CBDG2.test_electricity_zeros) ... ok
+test_esd_ties_go_to_the_earliest_timestamp (test_versions.CBDG2.test_esd_ties_go_to_the_earliest_timestamp) ... ok
+test_short_or_constant_series (test_versions.CBDG2.test_short_or_constant_series) ... ok
+test_zero_gaps_as_coded (test_versions.CBDG2.test_zero_gaps_as_coded) ... ok
+test_aggregate_rows_drop_ex (test_versions.ExcludedMembers.test_aggregate_rows_drop_ex) ... ok
+test_whole_column_deletions_only (test_versions.ExcludedMembers.test_whole_column_deletions_only) ... ok
+test_dip_needs_both_conditions_and_not_B_or_G (test_versions.FlagsBC.test_dip_needs_both_conditions_and_not_B_or_G) ... ok
 test_gap_and_boundary_hours (test_versions.FlagsBC.test_gap_and_boundary_hours) ... ok
 test_content_hash_depends_on_dtype_shape_values (test_versions.Hashing.test_content_hash_depends_on_dtype_shape_values) ... ok
 test_object_arrays_are_refused (test_versions.Hashing.test_object_arrays_are_refused) ... ok
@@ -18,13 +26,11 @@ test_missing_when_no_member_has_a_value (test_versions.R7Aggregate.test_missing_
 test_sum_completeness_and_status (test_versions.R7Aggregate.test_sum_completeness_and_status) ... ok
 test_impossible_values_fill_and_rename (test_versions.R8Weather.test_impossible_values_fill_and_rename) ... ok
 test_zero_temperature_alone_is_kept (test_versions.R8Weather.test_zero_temperature_alone_is_kept) ... ok
+test_stl_periodic_matches_statsmodels (test_versions.STLPeriodic.test_stl_periodic_matches_statsmodels) ... ok
 test_complete_members_only (test_versions.V1Aggregate.test_complete_members_only) ... ok
-test_shesd_finds_a_spike (test_versions.V3Cleaning.test_shesd_finds_a_spike) ... ok
-test_short_or_constant_series (test_versions.V3Cleaning.test_short_or_constant_series) ... ok
-test_stl_periodic_matches_statsmodels (test_versions.V3Cleaning.test_stl_periodic_matches_statsmodels) ... ok
-test_zero_runs_anywhere (test_versions.V3Cleaning.test_zero_runs_anywhere) ... ok
+test_fifty_percent_rule_per_fold (test_versions.V1Folds.test_fifty_percent_rule_per_fold) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests in 0.713s
+Ran 31 tests in 0.840s
 
 OK

@@ -4,10 +4,13 @@
   data/raw/HEEW-20250912/{cleaned data,raw data}/   extracted CSV files (153 per folder)
   data/external/HEEW-dataset-github/    the authors' code, git clone checked out at commit 3d8575f
   data/external/s41597-025-06010-8.pdf  the HEEW data paper (only for src/audit/a_paper_tables.py)
+  data/raw/bdg2/building-data-genome-project-2-v1.0.zip   BDG2 Zenodo v1.0 release (D12), checked against size and MD5
+  data/raw/bdg2/v1.0/                   its extracted files (only with --bdg2)
 
 Usage (from the repository root):
   python tools/get_data.py                      # download everything
   python tools/get_data.py --zip PATH --code PATH --paper PATH   # copy local copies instead (still hash-checked)
+  python tools/get_data.py --bdg2-only [--bdg2-zip PATH]          # only the BDG2 release (D12)
 
 Extraction is all-or-nothing: files go to a temporary folder that is renamed only after every check passes.
 """
@@ -36,6 +39,12 @@ CODE_COMMIT = "3d8575f"
 PAPER_NAME = "s41597-025-06010-8.pdf"
 PAPER_URL = "https://www.nature.com/articles/s41597-025-06010-8.pdf"
 N_CSV_PER_FOLDER = 153
+# BDG2, Zenodo v1.0 release (10.5281/zenodo.3887306; CC BY 4.0; D12). Size and MD5 from the Zenodo API, 2026-12-05.
+BDG2_NAME = "building-data-genome-project-2-v1.0.zip"
+BDG2_URL = ("https://zenodo.org/api/records/3887306/files/"
+            "buds-lab/building-data-genome-project-2-v1.0.zip/content")
+BDG2_SIZE = 595_266_464
+BDG2_MD5 = "44393dc4cf61e84dec105e955368c890"
 
 
 def digests(path: Path) -> tuple[str, str]:
@@ -109,12 +118,50 @@ def get_paper(src: str | None) -> None:
     print("paper:", dst.name, f"{dst.stat().st_size:,} bytes")
 
 
+def get_bdg2(src: str | None) -> Path:
+    """Download (or copy) the BDG2 v1.0 archive, check size and MD5, extract it to data/raw/bdg2/v1.0/."""
+    root = RAW / "bdg2"
+    dst = root / BDG2_NAME
+    if not dst.exists():
+        root.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix(".part")
+        if src:
+            shutil.copy2(src, tmp)
+        else:
+            print("downloading", BDG2_URL)
+            urllib.request.urlretrieve(BDG2_URL, tmp)
+        tmp.rename(dst)
+    size = dst.stat().st_size
+    md5 = digests(dst)[1]
+    ok = size == BDG2_SIZE and md5 == BDG2_MD5
+    print(f"{dst.name}: {size:,} bytes, md5 {md5} -> {'OK' if ok else 'MISMATCH'}")
+    if not ok:
+        sys.exit("BDG2 archive does not match the pinned Zenodo v1.0 release; nothing extracted")
+    out = root / "v1.0"
+    if not out.exists():
+        tmp = root / "v1.0.tmp"
+        shutil.rmtree(tmp, ignore_errors=True)
+        with zipfile.ZipFile(dst) as z:
+            z.extractall(tmp)
+        tmp.rename(out)
+    print("BDG2 extracted:", out.relative_to(REPO))
+    return out
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", help="local copy of HEEW-20250912.zip")
     ap.add_argument("--code", help="local clone of hanjiang98/HEEW-dataset (or a git URL)")
     ap.add_argument("--paper", help="local copy of the HEEW paper PDF")
+    ap.add_argument("--bdg2", action="store_true", help="also fetch the BDG2 Zenodo v1.0 release (D12)")
+    ap.add_argument("--bdg2-only", action="store_true", help="fetch only the BDG2 release")
+    ap.add_argument("--bdg2-zip", help="local copy of the BDG2 v1.0 zip")
     a = ap.parse_args()
+    if a.bdg2_only:
+        get_bdg2(a.bdg2_zip)
+        sys.exit(0)
     extract(get_zip(a.zip))
     get_code(a.code)
     get_paper(a.paper)
+    if a.bdg2:
+        get_bdg2(a.bdg2_zip)

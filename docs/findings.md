@@ -238,7 +238,7 @@ in `results/audit/` (see the research log, 2026-12-04).
   - Their size is small: 32 hours of the region series.
 - **Paper:** §3 Data (limitation of the truth set); not a rule.
 
-### F21 — 23 campus-dip hours C; in the 17 outside gap hours, most buildings dip together — *solid* (counts); *provisional* (reading)
+### F21 — 17 campus-dip hours C (23 before D19); in them, most buildings dip together — *solid* (counts); *provisional* (reading)
 - **Evidence (`results/nb2_versions/c_hours.csv`, Eq. 3c, D17):**
   - C = 23 h. 17 are outside campus-wide gap hours. 6 are G hours at the edges of gap episodes:
     2016-03-23 16:00 (G1), 2016-05-23 02:00 (G2), 2021-04-21 08:00 and 09:00 (G3), 2021-05-18 19:00 and
@@ -255,6 +255,10 @@ in `results/audit/` (see the research log, 2026-12-04).
     data. C hours are kept as *questionable*, never "wrong" (D17).
   - The 6 C hours inside gap episodes come from the literal rule (no condition on G). In them, the few buildings with
     a reading also leave the truth set, e.g. 59 comparable buildings at 2016-05-23 02:00.
+- **Update (D19, 2026-12-05):** C is no longer assigned to G hours. C = 17 h: the 17 hours above outside G
+  (`c_hours.csv`; NB2 check `C_equals_D17_rule_outside_G`). G hours now leave the truth set themselves. Truth cells at
+  G hours: Electricity 77, PV 26, Cooling 44, Heat 11 (`truth_removed_by_G`); all lie in the 6 G hours that were C
+  hours before, so the truth totals are unchanged (F24). The other 13 G hours (inside K1) hold no truth cell.
 - **Paper:** §3 Data (Q family, truth set); limitation.
 
 ### F22 — BDG2's own cleaning code differs from the guide's description of "BDG2-style" cleaning — *solid* (code text); *provisional* (which output was released)
@@ -275,6 +279,18 @@ in `results/audit/` (see the research log, 2026-12-04).
     BDG2's `max_anoms` and `direction`.
   - A V3 closer to BDG2's code would also remove every Electricity zero and use > 24 h runs. This is open for the
     author, and matters again for NB6 (C-BDG2 cleaner).
+- **Update (D22, 2026-12-05), read from the pinned release (Zenodo v1.0, D12; folder
+  `buds-lab-building-data-genome-project-2-3d0cbaf`), the same code as above:**
+  - `removeZeroGaps` removes ts_from ≤ t < ts_to, where ts_to is the row that ended the run, so the whole run goes; a
+    run that reaches the last row keeps its last zero. A NaN ends a run.
+  - The zero-gap loop over the non-Electricity meters runs on `files[0:1]` as saved (one file).
+  - `removeAnoms` re-reads the raw meter file, reads the anomalies from `data/meters/screening/anomalies/<meter>_anoms.csv`
+    (written by notebook 05), sets those cells to 9999, then replaces every 9999 in the file with NaN, and writes
+    `<meter>_cleaned1.csv`.
+  - Notebook 05 runs S-H-ESD on `data/meters/processed/*_units.csv`. These files are not in the release, and no
+    released notebook writes them.
+  - The released `_cleaned` files match the outlier output (`_cleaned1`), not the zero rules (F25).
+  - V3 now follows the code (D22); the R package source was read for `ad_ts` (`src/cbdg2.py` docstring).
 - **Paper:** §4 Methods (V3, C-BDG2); transfer protocol.
 
 ### F23 — The versions keep every truth cell, but the V1 aggregate rule leaves most aggregate hours missing — *solid*
@@ -305,5 +321,95 @@ in `results/audit/` (see the research log, 2026-12-04).
   - Taken literally, the §7 V1 rule makes aggregate-level work on V1 and V3 rest on few hours (Electricity) or none
     (Cooling, Heat Total). This is a consequence of the rule, not of the data alone; options are listed in D18 for
     the author.
+- **Update (2026-12-05):** the aggregate counts, Magg and the V3 numbers above are superseded by F24 (D19, D20, D22).
+  **D21:** the 5 BN078 Heat cells (2021-07-02 10:00–14:00) are HEEW code 3 cells (replaced values; `code_m` = 3 in
+  `r5_outliers.csv`), not truth cells. R5 removes them as written; the truth set does not change.
 - **Paper:** §4 Methods (versions); Tab 3.
 
+### F24 — After D19–D22: EX members bring Cooling and Heat aggregates back in V1; Electricity Total still fails the V1 fold rule — *solid* (counts)
+- **Evidence (`results/nb2_versions/`: `versions_counts_*.csv`, `ex_members.csv`, `v1_aggregate_folds.csv`,
+  `v3_removals.csv`; NB2 checks all true):**
+  - **Truth cells (M = 1)** are unchanged by D19 and the same in V0, V1 and V2: Electricity 10,793,710; PV 3,489,761;
+    Cooling 6,817,722; Heat 3,429,639 (F21 update). With a value in V3: 10,697,203; 3,411,390; 6,041,181; 2,438,176.
+  - **EX members** (D20): Cooling 11 (BN037, BN050, BN082, BN106, BN107, BN108, BN109, BN110, BN111, BN112, BN113);
+    Heat 25 (BN037, BN038, BN044, BN047, BN050, BN055, BN058, BN072, BN074, BN082, BN087, BN088, BN093, BN105,
+    BN106, BN107, BN108, BN110, BN111, BN112, BN113, BN120, BN133, BN136, BN147); Electricity and PV none.
+  - **Aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04** (of 78,888):
+    - V1: Electricity 63,657 / 14,557 / 33,036 / 55,593 / 27,610; PV 59,582 / 464 / 7,747 / 41,487 / 27,898;
+      Cooling 31,077 / 177 / 14,188 / 23,262 / 1,936; Heat 2,294 / 43 / 45 / 2,294 / 0.
+    - V2: 39 or 40 hours for every variable and aggregate (B and C hours, and K1 hours with no member value and a gap
+      > 3 h).
+    - V3: Electricity 74,593 / 15,189 / 39,418 / 71,695 / 32,307; PV 64,785 / 2,009 / 8,687 / 46,639 / 36,887;
+      Cooling 78,888 / 11,676 / 65,192 / 78,888 / 29,098; Heat 78,888 / 5,342 / 15,644 / 78,888 / 0.
+    - V0: 0. Heat CN04 is not installed in every hour in all versions (all its members are −1 in V0, or EX).
+  - **Aggregate truth hours Magg, Total / CN01 / CN02 / CN03 / CN04:** Electricity 12,856 / 64,329 / 45,437 /
+    19,855 / 47,856; PV 13,118 / 78,424 / 70,308 / 37,261 / 37,100; Cooling 30,154 / 78,711 / 50,464 / 45,187 /
+    69,026; Heat 45,630 / 56,462 / 78,740 / 45,684 / 0. Before D20: Cooling and Heat Total and CN03 had 0.
+  - **V2 hours with completeness < 1 (Total):** Electricity 23,088; PV 66; Cooling 31,038; Heat 2,260.
+  - **V1 fold rule (D20; ≥ 50 % of training-period hours present), aggregates that pass:**
+
+    | Variable | dev (2014–16) | test 2018 | test 2019 | test 2020 | test 2021 | test 2022 |
+    |---|---|---|---|---|---|---|
+    | Electricity | CN01, CN02, CN04 | CN01–CN04 | CN01, CN02, CN04 | CN01, CN02, CN04 | CN01, CN02, CN04 | CN01, CN02, CN04 |
+    | PV | CN01, CN02, CN03 | CN01, CN02, CN03 | CN01–CN04 | CN01–CN04 | CN01–CN04 | CN01–CN04 |
+    | Cooling | CN01, CN02, CN04 | CN01–CN04 | CN01–CN04 | CN01–CN04 | Total, CN01–CN04 | Total, CN01–CN04 |
+    | Heat | Total, CN02, CN03 | Total, CN02, CN03 | Total, CN02, CN03 | Total, CN01, CN02, CN03 | Total, CN01, CN02, CN03 | Total, CN01, CN02, CN03 |
+
+    Electricity Total never passes (present share 20.6–29.7 %); Electricity CN03 passes only in test 2018 (50.1 %);
+    PV Total never passes (26.7–33.2 %); Heat CN04 never (not installed).
+  - **V3 = C-BDG2 (D22), cells removed:**
+
+    | Variable | zero rule | zero rule cells | S-H-ESD cells (buildings) | removed beyond V1 | truth cells removed: zero / S-H-ESD |
+    |---|---|---|---|---|---|
+    | Electricity | every zero | 343,770 | 51,606 (93) | 102,281 | 58,845 / 38,580 |
+    | PV | zero runs cnt > 24 | 124,006 | 70,732 (45) | 80,189 | 15,316 / 63,670 |
+    | Cooling | zero runs cnt > 24 | 1,479,442 | 60,617 (67) | 794,330 | 752,864 / 25,046 |
+    | Heat | zero runs cnt > 24 | 2,682,112 | 67,709 (58) | 1,008,887 | 968,709 / 22,893 |
+- **Reading:**
+  - D19 changes no truth total: the G-hour truth cells were already removed as C hours.
+  - Leaving EX members out restores V1 aggregates for Cooling and Heat; Electricity and PV have no EX member, so
+    their V1 aggregates are unchanged.
+  - Under C-BDG2, the zero-run rule removes the seasonal zero runs of Cooling and Heat members, so V3 Cooling and Heat
+    Total and CN03 are missing in every hour. This follows from BDG2's rule applied to HEEW, not from the data alone.
+- **Paper:** §4 Methods (versions, V1 fold rule); Tab 3.
+
+### F25 — Our C-BDG2 reproduces the release's removals but removes more cells; the release did not clean most columns that start after 2016-01-01 — *solid* (counts); *provisional* (cause)
+- **Evidence (`results/cbdg2_check/`; `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`; BDG2 Zenodo v1.0, zip MD5
+  checked):**
+  - **Which output was released:** the released `<meter>_cleaned.csv` files keep every zero that S-H-ESD did not flag
+    (Electricity: 1,115,924 zero cells kept), change no value and add none. For all 8 meters the best match is the
+    outlier step alone (`_cleaned1`), not the zero rules (`_cleaned`) and not both (`agreement.csv`).
+  - **Agreement of the outlier step with the release:**
+
+    | Meter | cells with a raw value that agree | release removed | ours removed | in both | release's removals found | extra cells (ours) | columns identical |
+    |---|---|---|---|---|---|---|---|
+    | electricity | 99.98 % | 192,102 | 197,067 | 191,892 | 99.89 % | +2.58 % | 1,523 / 1,578 |
+    | chilledwater | 99.94 % | 79,644 | 85,422 | 79,642 | 100.00 % | +7.25 % | 507 / 555 |
+    | gas | 99.96 % | 44,494 | 45,417 | 44,411 | 99.81 % | +2.07 % | 167 / 177 |
+    | hotwater | 99.92 % | 39,719 | 41,965 | 39,674 | 99.89 % | +5.65 % | 164 / 185 |
+    | irrigation | 99.76 % | 7,755 | 8,731 | 7,543 | 97.27 % | +12.59 % | 31 / 37 |
+    | solar | 100.00 % | 1,399 | 1,399 | 1,399 | 100.00 % | 0.00 % | 5 / 5 |
+    | steam | 99.98 % | 59,909 | 61,149 | 59,872 | 99.94 % | +2.07 % | 349 / 370 |
+    | water | 99.89 % | 29,591 | 32,287 | 29,580 | 99.96 % | +9.11 % | 130 / 146 |
+  - **Causes, per differing column (177 of 3,053; `mismatch_causes.csv`, `mismatch_summary.json`):**
+    1. *The release removed no cell in the column* (140 columns; 17,161 of our 19,424 extra cells, 88 %). All 140
+       columns start after 2016-01-01 00:00. Of the 209 columns that start after that date, 21 have any removal in
+       the release; of the 2,844 that start on it, 2,142 do. Whole site–meters have no removal: Swan chilledwater (20
+       columns), electricity (19) and hotwater (16), Panther chilledwater (25), Shrew electricity (9).
+    2. *MAD at rounding level* (20 columns; 2,218 extra cells, 563 missed): the residual's MAD is < 10⁻⁶ × the
+       series' standard deviation (median share of the most common value 79.6 %, mostly zeros). Whether the ESD stops
+       at once (MAD = 0) or runs to the 2 % cap, and which cells it takes, depends on rounding in the STL. In 5 of
+       these columns the release removes 1–2 cells and we remove 291–350.
+    3. *Edge of the detection* (17 columns; 45 extra, 37 missed): ordinary series that differ by a few cells.
+- **Reading:**
+  - Cause 1 cannot be explained from the release: notebook 05's input (`processed/*_units.csv`) is not released.
+    The start-date pattern suggests that late-starting columns were not screened in the run that produced the
+    release, but this is not verified. Cause 2 is numerical (STL rounding in R vs ours). Cause 3 is consistent with
+    small STL differences.
+  - Guide §3 says BDG2's cleaned version removes zero runs and Electricity zeros. The released files do not (only
+    S-H-ESD removals). Not edited; for the author.
+  - Agreement is not near total in the removal sets: stopped for the author's review before NB4 (D22).
+- **Open for the author (options, no choice made):** keep C-BDG2 as coded (what BDG2's code does on its raw files);
+  treat a MAD below a rounding threshold as 0 (cause 2); or limit the comparison to the columns the release screened
+  (cause 1).
+- **Paper:** §4 Methods (V3, C-BDG2 validation); transfer protocol; limitation.

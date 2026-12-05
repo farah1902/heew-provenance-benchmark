@@ -80,6 +80,7 @@ data/raw/                HEEW archive + extracted folders (git-ignored; hash-che
 data/external/           authors' code clone, HEEW paper PDF (git-ignored)
 data/interim/            scratch copies, e.g. the re-run of the authors' code (git-ignored)
 data/versions/           data versions V0–V3 + flags, one .npz per version × variable (git-ignored; rebuilt by NB2)
+data/raw/bdg2/v1.0/      BDG2 Zenodo v1.0 zip + extracted release (git-ignored; tools/get_data.py --bdg2-only)
 docs/
   research_guide.md      P2 master spec
   decisions.md           D01, D02, …
@@ -98,14 +99,17 @@ docs/
 src/audit/               the P0 audit scripts, ported (a00 … a11)
 src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
 src/provenance.py        provenance codes 0–6, flags Z/A/W/G/B/C
-src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, S-H-ESD (V3), content hashes
+src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, EX members, V1 fold rule, content hashes
+src/cbdg2.py             C-BDG2: BDG2's cleaning as coded (V3 and the NB6 cleaner; D22)
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
-tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, notebook generators
-tests/                   unit tests (unittest): R1–R8, flags B/C, V3 cleaning
+tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
+                         notebook generators
+tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
-results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, manifest (hashes), rebuild check
+results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, EX, V1 folds, manifest, rebuild check
+results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D22 gate)
 paper/                   manuscript (P9)
 ```
 
@@ -121,12 +125,16 @@ python -E -P -X utf8 tools/check_audit_repro.py
 # 4. NB1 provenance (≈ 7 min; TCCA re-implementation ≈ 4.5 min of it)
 python -E -P -X utf8 tools/make_nb1_provenance.py
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB1_provenance.ipynb --ExecutePreprocessor.timeout=1800
-# 5. NB2 data versions V0–V3 (≈ 18 min, mostly S-H-ESD; writes data/versions/ and the hash manifest)
+# 5. NB2 data versions V0–V3 (≈ 6 min, mostly the C-BDG2 S-H-ESD; writes data/versions/ and the hash manifest)
 python -E -P -X utf8 tools/make_nb2_versions.py
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB2_versions.ipynb --ExecutePreprocessor.timeout=3600
-# 6. NB2 gate: unit tests, and rebuild every version from the archive and compare hashes (≈ 15 min)
+# 6. NB2 gate: unit tests, and rebuild every version from the archive and compare hashes (≈ 5 min)
 python -E -P -X utf8 -m unittest discover -s tests -v
 python -E -P -X utf8 tools/rebuild_versions.py
+# 7. BDG2 release (≈ 1 min download, MD5-checked) and the C-BDG2 gate before NB4 (≈ 6 min + 3 min)
+python -E -P -X utf8 tools/get_data.py --bdg2-only
+python -E -P -X utf8 tools/check_cbdg2.py
+python -E -P -X utf8 tools/diagnose_cbdg2.py
 ```
 
 ## Environment notes

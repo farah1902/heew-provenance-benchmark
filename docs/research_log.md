@@ -122,3 +122,27 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Open for the author:** the V1 aggregate rule (D18 item 5, F23); C at G hours (D17); V3 closer to BDG2's code
   (F22); the BN078 Heat R5 cells.
 - **Stopped:** after the NB2 gate, for review.
+
+## 2026-12-05 — D19–D22 after the NB2 review; guide v1.3; C-BDG2 and the BDG2 release check (stopped for review)
+- **Asked:** record D19 (G hours leave the truth set; C not at G), D20 (EX members; strict Magg; V1 fold rule ≥ 50 %),
+  D21 (R5 unchanged), D22 (V3 = C-BDG2, checked against BDG2's released files); update guide §5, §6 (Eq. 2), §7 and
+  bump to v1.3; rerun the NB2 gate; report C, truth cells removed by G, EX, aggregate missing and Magg hours, the
+  fold rule, and the C-BDG2 agreement; stop for review if the agreement is not near total.
+- **Done:**
+  - `docs/decisions.md` D19–D22 (D17 and D18 items marked superseded); `docs/research_guide.md` v1.3 (§5 rows G, C,
+    EX and text; §6 Eq. 2 and 3c; §7 V1/V2/V3 rows, R5, E^meas and E^del rows).
+  - `src/provenance.py::campus_dip_flags(G=…)`; `src/versions.py` (EX, `aggregate_rows`, Magg over non-EX members,
+    `v1_aggregate_folds`, V3 via `src/cbdg2.py`); `src/cbdg2.py` (C-BDG2, ported from BDG2's notebooks and the R
+    package source); `tests/test_versions.py` (31 tests); `tools/get_data.py --bdg2-only` (Zenodo v1.0, size and MD5
+    checked); `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`; NB2 generator (sections 4–8).
+  - BDG2 release downloaded to `data/raw/bdg2/v1.0/` (git-ignored); MD5 matches the Zenodo record.
+- **Problems:** the first NB2 rerun failed in its last cell (`groupby(...).aggregate` is a pandas method, not the
+  column named `aggregate`); fixed in the generator and NB2 rerun from the start.
+- **Gate:** NB2 all 63 checks true (6 min); 31 unit tests pass; rebuild from the archive hash: 306 CSV files match
+  the archive, 98 of 98 arrays identical (`rebuild_check.json`).
+- **Result:** C = 17 h; truth totals unchanged (F21, F24); EX: Cooling 11, Heat 25 (F24); V1 Cooling and Heat
+  aggregates come back; Electricity and PV Total fail the V1 fold rule in every fold (F24). C-BDG2 vs the release:
+  the release is the outlier-only output; 99.76–100 % of cells with a raw value agree, but we remove up to 12.6 %
+  more cells; 88 % of the extra cells are in 140 columns the release did not clean, all starting after 2016-01-01
+  (F25).
+- **Stopped:** before NB4, for the author's review of the C-BDG2 agreement (D22, F25).

@@ -109,18 +109,21 @@ The check made for each episode is listed in `results/nb1_provenance/episodes.cs
 - **Fig 3.** Raw vs published values for K1 (region sum), K3 (the week with the most replaced cells) and K4
   (daily mean from 2014 until six months after the last positive reading).
 
-## Flags G, B and C (NB2 §1 and §4; D15, D17)
+## Flags G, B, C and EX (NB2 §1, §4, §5; D15, D17, D19, D20)
 
 - **Valid raw sum.** S_t = sum over the 147 buildings of the raw Electricity readings with −0.01 < r < 10⁷ (Eq. 1).
 - **Active building** (D15): hour t lies between the building's first and last valid raw Electricity reading.
 - **G** (Eq. 3b): at least 50 % of the active buildings are raw-missing (empty or ≤ −0.01) in Electricity.
 - **B** (Eq. 3b): within ±1 h of a G hour and not itself G.
-- **C** (Eq. 3c): S_t < 0.5 · S_{t−168} and S_t < 0.5 · max(S_{t−1}, S_{t+1}), and not B. No condition on G.
-- B and C apply to every building cell (all four metered variables) and every aggregate at that hour.
-- **Truth** (Eq. 2): M = 1[m = 0] · (1 − Z) · (1 − B) · (1 − C). Z counts for Electricity and PV; for Cooling and Heat
-  it is a flag only (D18). Aggregate truth: every member M = 1 or not installed, not all not installed, not B or C.
+- **C** (Eq. 3c): S_t < 0.5 · S_{t−168} and S_t < 0.5 · max(S_{t−1}, S_{t+1}), and not B and not G (D19).
+- G, B and C apply to every building cell (all four metered variables) and every aggregate at that hour.
+- **EX** (D20): a building whose published column is entirely −1 although its raw column has valid readings. EX
+  members are left out of every aggregate sum and membership check in V1–V3; their cells keep their own status.
+- **Truth** (Eq. 2, D19): M = 1[m = 0] · (1 − Z) · (1 − G) · (1 − B) · (1 − C). Z counts for Electricity and PV; for
+  Cooling and Heat it is a flag only (D18). Aggregate truth Magg (D20): every non-EX member M = 1 or not installed,
+  not all non-EX members not installed, and not a G, B or C hour.
 
-## Data versions V0–V3 (NB2 §5; guide §7; D18)
+## Data versions V0–V3 (NB2 §5; guide §7; D18–D22)
 
 Built by `src/versions.py::build_all` from the archive files only. Cell status: present, missing, not installed (NI),
 filled by us (S). NI = the leading run before a building's first valid raw reading, or the whole column (R2).
@@ -128,16 +131,35 @@ filled by us (S). NI = the leading run before a building's first valid raw readi
 | Version | Buildings | Aggregates (Total, CN01–CN04) |
 |---|---|---|
 | V0 | published values, unchanged | published, unchanged |
-| V1 | raw; NaN where v = 0, code 4, or Z (Electricity, PV) | sum when every member is present or NI; else missing; missing at B and C hours |
-| V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
-| V3 | V1, then runs of exact 0 of ≥ 24 h anywhere (all variables) → NaN, then S-H-ESD outliers → NaN | as V1 |
+| V1 | raw; NaN where v = 0, code 4, or Z (Electricity, PV) | sum of the non-EX members when every non-EX member is present or NI; else missing; missing at B and C hours |
+| V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7 over the non-EX members: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
+| V3 | V1 plus the C-BDG2 removals (below) → NaN | as V1 |
 
-**S-H-ESD (V3).** Per series and calendar year, on the non-NaN values in time order: STL with a periodic seasonal
-(period 24 h), robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual = x − seasonal −
-median(x); generalized ESD with median and MAD (× 1.4826), two-sided, alpha = 0.05, at most floor(0.02 · n)
-anomalies. With a periodic seasonal the STL seasonal is the robustness-weighted mean of each hour of the day minus the
-mean over the 24 hours; it is computed in that form (equal to statsmodels' STL to about 1e-5). Series with fewer than
-48 values or a constant value are skipped.
+**C-BDG2 (V3, D22; `src/cbdg2.py`).** BDG2's cleaning as coded in its notebooks 05 and 10 (Zenodo v1.0), run on
+the valid raw values of each building column (Eq. 1; other cells NaN):
+1. Electricity: every exact 0 → removed.
+2. PV, Cooling, Heat (BDG2's other meters): runs of exact 0 ended by the next non-zero row (a NaN ends a run too);
+   cnt = run length − 1; runs with cnt > 24 are removed whole; a run that reaches the last row keeps its last zero.
+3. S-H-ESD as R `AnomalyDetection::ad_ts(max_anoms = 0.02, direction = 'both')` on the non-NaN values in time order,
+   detected on the raw values: period from the gap between the last two timestamps (≥ 1 day → 7, ≥ 1 h → 24);
+   max_anoms raised to 1/n if smaller; R's errors (n ≤ 2 periods; trunc(n · max_anoms) = 0) give no anomaly; STL
+   with a periodic seasonal, robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual =
+   x − seasonal − median(x); generalized ESD with median and MAD (× 1.4826; stop when MAD = 0), two-sided,
+   alpha = 0.05, at most trunc(n · max_anoms) anomalies; among equal largest deviations the earliest time is taken.
+   One pass over the whole series (longterm = FALSE). Every raw value equal to 9999 is also removed (BDG2's
+   `removeAnoms` marks outliers with 9999 and then removes every 9999 in the file).
+The periodic STL seasonal is computed in closed form (the robustness-weighted mean of each phase minus the mean over
+the period; equal to statsmodels' STL to about 1e-5). Removed values become NaN; nothing is filled.
+
+**C-BDG2 check against BDG2's release (D22 gate; `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`).** For each of
+BDG2's 8 meters, the raw file is cleaned three ways (zero rules only, outlier step only, both) and compared cell by
+cell with the released `<meter>_cleaned.csv`. A cell agrees when both are NaN or both hold the same value
+(|diff| ≤ 1e-9 · max(1, |value|)). Differing columns get one cause: the release removed nothing; MAD at rounding
+level (< 1e-6 × the series' standard deviation); or edge of the detection (other).
+
+**V1 fold rule (D20; `src/versions.py::v1_aggregate_folds`).** For each aggregate and fold (dev: 2014–2016; test
+year Y: 2014 to Y − 1), present share = hours with V1 status *present* / all hours of the training years; the
+aggregate enters the V1 training arm of that fold only if the share is ≥ 0.5.
 
 **Weather.** V0 published; V1 and V3 raw; V2 rule R8: T, Td and RH all 0 → those three missing; pressure 0 →
 missing; gaps ≤ 3 h interpolated (S); `Pressure` renamed `StationPressure`.

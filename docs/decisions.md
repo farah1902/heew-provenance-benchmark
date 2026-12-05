@@ -224,7 +224,7 @@ Template:
   5. **Sensitivity (NB5):** the main results are reported with and without the B and C exclusions.
 - **Guide changes (v1.2):** §5 (row C, truth rule), §6 (Eq. 2, new Eq. 3c), §7 (data-version and evaluation-set
   tables).
-- **Not specified, implemented literally:** the rule has no condition on campus-wide gap hours G. Six of the 23 C
+- **Superseded by D19 (2026-12-05): C is not assigned to G hours.** Original note: the rule has no condition on campus-wide gap hours G. Six of the 23 C
   hours are G hours at the edges of gap episodes (F21). Excluding G hours would be a one-line change.
 - **Alternatives considered:** a per-building drop rule. Not used: D15 rules out identifying individual partial
   readings; the per-building share is reported as evidence only.
@@ -248,7 +248,7 @@ Template:
      79 h). In V0, NI = the published −1 cells.
   4. **Code 4** cells (readings HEEW deleted) are NaN in V1, V2 and V3 ("code 4 history", §7). They are scored only
      as E^del, against the raw value.
-  5. **V1 aggregates:** "every member is measured" is read as "every member has a value in V1" (not NaN), or is NI.
+  5. **(Superseded in part by D20: EX members are left out; truth for aggregates also excludes G.)** **V1 aggregates:** "every member is measured" is read as "every member has a value in V1" (not NaN), or is NI.
      Missing otherwise and at B and C hours. This makes most V1 aggregate hours missing (F23). Truth for
      aggregates (`Magg`): every member M = 1 or NI, not all NI, and not a B or C hour.
   6. **R5** threshold: 10 × the p99.9 of the series' *positive valid raw* readings, not of its M = 1 cells. In columns
@@ -258,7 +258,7 @@ Template:
      Z cells can be the end points. **R7:** aggregate = sum of the members with a value (measured or filled by us);
      completeness = Σ w over measured members / Σ w over installed members, with w = the member's mean valid raw
      reading (a fixed weight, so a member with deleted readings still counts as incomplete).
-  8. **V3** starts from V1. Zero runs of ≥ 24 h anywhere (all four variables, as §7 says) become NaN; then S-H-ESD
+  8. **(Superseded by D22: V3 = C-BDG2.)** **V3** starts from V1. Zero runs of ≥ 24 h anywhere (all four variables, as §7 says) become NaN; then S-H-ESD
      per series and calendar year on the non-NaN values (NaN rows dropped first, as BDG2's `na.omit`), with
      `max_anoms = 0.02` and `direction = 'both'` from BDG2's notebook 05 (F22), alpha = 0.05, period = 24 h, STL
      with a periodic seasonal and robust fitting (the S-H-ESD package's call, as we understand it; not yet checked
@@ -274,3 +274,82 @@ Template:
     author (F22).
 - **Evidence:** NB2 §5–8 (`results/nb2_versions/summary.json`). **Code:** `src/versions.py`, `tests/test_versions.py`,
   `tools/rebuild_versions.py`.
+
+### D19 — Campus-wide gap hours G leave the truth set; flag C is not assigned to G hours [guide deviation] [method, NB2]
+- **Request or reason:** author's decision (2026-12-05), after the review of NB2 (F21: 6 of the 23 C hours were G
+  hours, where C only removed the few buildings that still had a reading).
+- **Change:**
+  1. A campus-wide gap hour G (D15 definition, Eq. 3b) is excluded from the truth set for every building cell:
+     M = 1[m = 0] · (1 − Z) · (1 − G) · (1 − B) · (1 − C) (Eq. 2).
+  2. Flag C is not assigned to G hours (Eq. 3c gains G_t = 0). C is recomputed: 17 hours (F21).
+  3. Aggregates: unchanged in V1–V3 (missing at B and C hours; at G hours they are already missing in V1 and V3,
+     because most members have no value). Aggregate truth Magg excludes G hours (D20).
+- **Count:** truth cells removed by G, per variable, in `results/nb2_versions/versions_counts_buildings.csv`
+  (`truth_removed_by_G`; F21).
+- **Guide changes (v1.3):** §5 (row G, truth rule, row C), §6 (Eq. 2, Eq. 3c), §7 (evaluation-set table).
+- **Evidence:** F21; `results/nb2_versions/c_hours.csv`, `summary.json`. **Code:** `src/provenance.py::campus_dip_flags`
+  (argument G), `src/versions.py::hourly_flags`, `build_variable`.
+
+### D20 — Excluded members (EX) in aggregates; the V1 aggregate fold rule [guide deviation] [method, NB2, NB4]
+- **Request or reason:** author's decision (2026-12-05), after F23 (V1 and V3 aggregates missing in most or all hours
+  because of columns whose readings HEEW deleted).
+- **Change:**
+  1. **EX** = a building whose column is entirely −1 in V0 although its raw data have valid readings (whole-column
+     code-4 deletions; F14). EX buildings are left out of the aggregate sum and of the membership check in V1, V2 and
+     V3, as they already are in V0. Code-4 cells inside a column that keeps other readings stay NaN and still make the
+     V1/V3 aggregate missing.
+  2. EX readings are still scored at building level (E^del).
+  3. **Aggregate truth Magg** stays strict: every non-EX member has M = 1 or is NI, not all members are NI, and the
+     hour is not G, B or C.
+  4. **V1 fold rule:** an aggregate enters the V1 training arm of a fold only if at least 50 % of its training-period
+     hours are present in V1 (dev fold: 2014–2016; test fold Y: 2014 to Y − 1). Otherwise V1 is used at building
+     level only for that aggregate in that fold. The aggregates that pass, per fold, are in
+     `results/nb2_versions/v1_aggregate_folds.csv` (F24).
+- **Readings (ours, reported for review):**
+  - "Not all members are NI" is read over the non-EX members (an aggregate whose only installed members are EX has
+    no truth hour).
+  - V2 (R7) also runs over the non-EX members: the sum and the completeness weights leave EX out.
+  - In the fold rule, "hours" are all hours of the training years (a leap year has 8,784); "present" is V1 status
+    *present* (B and C hours count as not present).
+- **Guide changes (v1.3):** §5 (row EX), §7 (V1, V2, V3 rows; evaluation sets: Magg, E^del).
+- **Evidence:** F24; `ex_members.csv`, `v1_aggregate_folds.csv`, `versions_counts_aggregates.csv`.
+  **Code:** `src/versions.py::excluded_members`, `aggregate_rows`, `v1_aggregate_folds`, `FOLDS`.
+
+### D21 — R5 keeps its rule; no exceptions after the eye check [method, NB2]
+- **Request or reason:** author's decision (2026-12-05) on the 5 BN078 Heat cells (2021-07-02 10:00–14:00) flagged
+  by R5 (F23).
+- **Change:** none to the rule. The 5 cells are removed in V2 as R5 says. No exceptions are made after the eye check.
+- **Note:** the 5 cells are HEEW code 3 cells (replaced values), not truth cells (F23). R5 therefore does not change
+  the truth set.
+- **Guide changes:** none.
+- **Evidence:** `results/nb2_versions/r5_outliers.csv` (column `code_m`).
+
+### D22 — V3 = BDG2's cleaning as coded (C-BDG2), checked against BDG2's released files [guide deviation] [method, NB2, NB6]
+- **Request or reason:** author's decision (2026-12-05), from F22 (BDG2's code differs from the guide's description).
+- **Change:**
+  1. V3 follows BDG2's notebooks (Zenodo v1.0, D12; notebooks 05 and 10) exactly:
+     - every Electricity zero → NaN;
+     - zero runs on the other meters as coded: `cnt > 24` with BDG2's counting (cnt = run length − 1; the whole run
+       is removed; a run that reaches the last row keeps its last zero);
+     - S-H-ESD as `ad_ts(df, max_anoms = 0.02, direction = 'both')`, detected on the raw data (`na.omit` first), as
+       in BDG2's code, ported from the R package source (AnomalyDetection, hrbrmstr fork, commit 27bd9d0): period
+       from the last two timestamps (24 for hourly data), one pass over the whole series (longterm = FALSE),
+       periodic robust STL, median/MAD, two-sided generalized ESD with alpha = 0.05, ties to the earliest time;
+       every raw 9999 in the meter file is also removed (`removeAnoms` marks outliers with 9999);
+     - values are removed, never filled.
+  2. One code path for V3 and the NB6 C-BDG2 cleaner: `src/cbdg2.py::clean_matrix`.
+  3. **New gate before NB4:** run our C-BDG2 on BDG2's raw meters and compare with BDG2's released cleaned meters
+     (`tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`; F25).
+- **Readings (ours, reported for review):**
+  - HEEW input: the valid raw values (Eq. 1; empty cells, −0.01 codes and sentinels > 10⁷ are NaN, as missing
+    readings are NaN in BDG2's raw files). PV, Cooling and Heat use the zero-run rule (BDG2's solar, chilledwater and
+    hotwater meters). S-H-ESD runs once per building column over 2014–2022 (replaces D18 item 8's per-year runs).
+  - V3 = V1 with the C-BDG2 removals added (V1's NaN cells stay NaN). Aggregates as in V1 (D20).
+- **Gate result (F25):** the release matches BDG2's outlier-only output (`_cleaned1`) for all 8 meters; our C-BDG2
+  agrees on 99.76–100 % of the cells with a raw value and finds 97.3–100 % of the release's removals, but removes
+  up to 12.6 % more cells than the release (Electricity 2.6 %, Cooling 7.3 %). The main cause is 140 columns the release did not clean at all, which cannot
+  be explained from the release. **Agreement is not near total in the removal sets: stopped for the author's review
+  before NB4.**
+- **Guide changes (v1.3):** §7 (V3 row).
+- **Evidence:** F22, F25; `results/cbdg2_check/`. **Code:** `src/cbdg2.py`, `tools/check_cbdg2.py`,
+  `tools/diagnose_cbdg2.py`, `tests/test_versions.py` (class CBDG2).
