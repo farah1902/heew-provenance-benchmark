@@ -325,6 +325,7 @@ Template:
 - **Evidence:** `results/nb2_versions/r5_outliers.csv` (column `code_m`).
 
 ### D22 — V3 = BDG2's cleaning as coded (C-BDG2), checked against BDG2's released files [guide deviation] [method, NB2, NB6]
+- **Superseded in part by D23 (no zero rules), D24 (MAD guard) and D25 (how the gate is checked).**
 - **Request or reason:** author's decision (2026-12-05), from F22 (BDG2's code differs from the guide's description).
 - **Change:**
   1. V3 follows BDG2's notebooks (Zenodo v1.0, D12; notebooks 05 and 10) exactly:
@@ -353,3 +354,58 @@ Template:
 - **Guide changes (v1.3):** §7 (V3 row).
 - **Evidence:** F22, F25; `results/cbdg2_check/`. **Code:** `src/cbdg2.py`, `tools/check_cbdg2.py`,
   `tools/diagnose_cbdg2.py`, `tests/test_versions.py` (class CBDG2).
+
+### D23 — C-BDG2 and V3 follow BDG2's released cleaning: S-H-ESD outliers only [guide deviation] [method, NB2, NB3, NB6]
+- **Request or reason:** author's decision (2026-12-05), after F25: the released cleaned files match BDG2's
+  outlier-only output (`_cleaned1`).
+- **Change:**
+  1. C-BDG2 = S-H-ESD outlier removal only: `ad_ts(max_anoms = 0.02, direction = 'both')` on the raw values, as
+     ported in D22; removed values become NaN; nothing is filled. No zero rules (no Electricity-zero rule, no
+     zero-run rule).
+  2. V3 is rebuilt with this cleaner (V1 plus the C-BDG2 removals). The same code is the NB3 and NB6 cleaner.
+  3. Guide §3 is corrected: BDG2's released cleaned files remove S-H-ESD outliers only and keep zeros; its cleaning
+     notebook (notebook 10) also removes zeros, which the release does not show (F26).
+- **Kept from D22:** every raw value equal to 9999 is also removed. This is part of the code that wrote the released
+  output (`removeAnoms`), not a zero rule. HEEW has no raw 9999 reading in the building files used (not checked
+  separately; any such cell is listed in `v3_removals.csv` as an S-H-ESD removal).
+- **Guide changes (v1.4):** §3 (BDG2 versions), §7 (V3 row), §11 (C-BDG2 row in the cleaner table; a consequence of
+  item 1).
+- **Evidence:** F25, F26. **Code:** `src/cbdg2.py::clean_matrix` (the documented zero rules stay in the module as
+  `electricity_zeros` and `zero_gaps`, used only by `tools/check_cbdg2.py` to document the difference).
+
+### D24 — Deterministic guard for near-constant columns in S-H-ESD [guide deviation] [method, NB2, NB3, NB6]
+- **Request or reason:** author's decision (2026-12-05), after F25 cause 2 (MAD at rounding level).
+- **Change:** before the ESD, the S-H-ESD residual (x − seasonal − median) is rounded to the column's reading
+  precision q (the smallest non-zero difference between distinct values of the column's non-NaN readings): r_q =
+  round(r / q) · q. If the MAD of r_q is 0, the column gets no outliers. A column with a single distinct value gets
+  none. Applied in C-BDG2 everywhere (BDG2 check, V3, NB3, NB6).
+- **Counts:** the number of HEEW and BDG2 columns the guard affects is reported in F25 (update) and
+  `results/nb2_versions/v3_removals.csv`.
+- **Guide changes (v1.4):** §7 (V3 row).
+- **Code:** `src/cbdg2.py::mad_guard`, `ad_ts`.
+
+### D25 — How the C-BDG2 gate is checked [guide deviation] [evaluation, NB2]
+- **Request or reason:** author's decision (2026-12-05), after F25.
+- **Change:**
+  1. The 140 columns that BDG2's release left uncleaned (F25 cause 1) are a feature of the release. They are listed
+     in `results/cbdg2_check/release_uncleaned_columns.csv` (frozen from F25 before the rerun) and excluded from the
+     implementation check. C-BDG2 as a treatment still runs on every column.
+  2. **Gate, stated before the rerun**, on the columns the release cleaned (all columns except those 140):
+     - at least 99.5 % of the cells with a raw value agree with the release;
+     - at least 97 % of the release's removals are found by us.
+  3. Remaining differences are listed by cause.
+- **Reading (ours):** the two thresholds are applied to each of BDG2's 8 meter types and to all meters pooled; the gate
+  passes when every meter type passes. Both are reported.
+- **Guide changes (v1.4):** §7 (V3 row).
+- **Code:** `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`.
+
+### D26 — Region totals in the V1 arm: the 50 % rule stays; at region level V0 vs V2 on Magg [guide deviation] [evaluation, NB4]
+- **Request or reason:** author's decision (2026-12-05), after F24: the Electricity and PV region totals fail the V1
+  50 % rule (D20) in every fold.
+- **Change:** the rule stays. At region level the training comparison is V0 vs V2, scored on the aggregate truth
+  hours (Magg = 1).
+- **Reading (ours):** where a region total passes the rule in a fold (Cooling in test 2021 and 2022; Heat in every
+  fold; F24), V1 is also trained there, as D20 allows; V0 vs V2 on Magg is the comparison reported for every region
+  total.
+- **Finding:** F27 (a fully measured Electricity region total exists in 12,856 of 78,888 h).
+- **Guide changes (v1.4):** §7 (V1 row).

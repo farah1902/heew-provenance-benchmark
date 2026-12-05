@@ -413,3 +413,25 @@ in `results/audit/` (see the research log, 2026-12-04).
   treat a MAD below a rounding threshold as 0 (cause 2); or limit the comparison to the columns the release screened
   (cause 1).
 - **Paper:** §4 Methods (V3, C-BDG2 validation); transfer protocol; limitation.
+
+### F26 — BDG2's documented and released cleaning differ, as HEEW's do — *solid*
+- **Evidence:** F25 (`results/cbdg2_check/agreement.csv`, `removed_cells.csv`): BDG2's released cleaned files (Zenodo
+  v1.0) remove S-H-ESD outliers only and keep every other zero (Electricity: 1,115,924 zero cells kept). BDG2's
+  cleaning notebook in the same release (notebook 10, code and comments) also removes every Electricity zero and
+  zero runs longer than 24 h on the other meters (F22). The release matches the notebook's outlier-only output
+  (`_cleaned1`). The release README says only “cleaned meter data based on several filtering steps”. The BDG2 paper's
+  description was not read in this session (its page redirected to a login page, F22); to check before the paper
+  cites it.
+- **Reading:** in both datasets the documented cleaning is not the cleaning in the files: HEEW's paper describes a
+  CRAC stage that is not applied (F02); BDG2's cleaning notebook removes zeros that the released files keep. A user
+  who describes either dataset from its documentation would misdescribe the data they trained on.
+- **Paper:** §3 Data (both datasets); Discussion.
+
+### F27 — A fully measured Electricity region total exists in 12,856 of 78,888 hours (16.3 %) — *solid*
+- **Evidence (`results/nb2_versions/versions_counts_aggregates.csv`, `truth_hours_Magg`; D20 definition):** hours
+  where every non-EX Electricity member has M = 1 or is not installed, not all are not installed, and the hour is not
+  G, B or C: 12,856 of 78,888 (16.3 %). PV: 13,118 (16.6 %). V1 present share of the Electricity Total over the
+  training periods: 20.6–29.7 %; it fails the 50 % rule in every fold (F24).
+- **Reading:** a region total with no curated member is the exception, not the rule. At region level the training
+  comparison is V0 vs V2, scored on Magg hours (D26).
+- **Paper:** §3 Data; §4 Methods (region-level evaluation).

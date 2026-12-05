@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -86,7 +86,7 @@ Alternative: *Hidden curation: quantifying the effect of dataset cleaning on ene
 
 **Second dataset: BDG2** (Miller et al., *Scientific Data* 7:368, 2020; doi:10.1038/s41597-020-00712-x).
 - **Size:** 3,053 meters in 1,636 non-residential buildings at 19 sites, hourly, 2016–2017.
-- **Versions:** raw and cleaned. The cleaned version **removes** values (sets them to NaN) rather than filling them in: S-H-ESD outliers, zero runs longer than 24 h, and zero readings on electricity meters.
+- **Versions:** raw and cleaned. The released cleaned files (Zenodo v1.0) **remove** S-H-ESD outliers only (set to NaN; nothing is filled); zeros are kept. BDG2's cleaning notebook in the release (notebook 10) also removes zero runs longer than 24 h and every zero reading on electricity meters; the released files do not show these steps (F25, F26, D23). The release README says only “cleaned meter data based on several filtering steps”; the BDG2 paper's description was not re-read for v1.4.
 - **To check in P3:** licence, exact repository version and hash, and which sites have electricity and chilled water.
 
 ---
@@ -208,9 +208,9 @@ This replaces the playbook's "labelling rules" section.
 | Version | Name | Construction |
 |---|---|---|
 | **V0** | Published | HEEW cleaned files as released, unchanged (no B or C rule) |
-| **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums of the non-EX members over hours where every non-EX member is measured or "not installed"; otherwise NaN. EX members (D20) are left out, as in V0; code-4 cells inside a column that keeps other readings stay NaN and make the aggregate missing. Aggregates are also NaN at B and C hours (D15, D17). **Fold rule (D20):** an aggregate enters the V1 training arm of a fold only if ≥ 50% of its training-period hours are present (dev: 2014–2016; test year Y: 2014 to Y−1); otherwise V1 is used at building level only for that aggregate. |
+| **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums of the non-EX members over hours where every non-EX member is measured or "not installed"; otherwise NaN. EX members (D20) are left out, as in V0; code-4 cells inside a column that keeps other readings stay NaN and make the aggregate missing. Aggregates are also NaN at B and C hours (D15, D17). **Fold rule (D20):** an aggregate enters the V1 training arm of a fold only if ≥ 50% of its training-period hours are present (dev: 2014–2016; test year Y: 2014 to Y−1); otherwise V1 is used at building level only for that aggregate. The Electricity and PV region totals fail it in every fold; at region level the training comparison is V0 vs V2, scored on Magg truth hours (D26). |
 | **V2** | HEEW-R (ours) | V1 plus the documented minimal cleaning rules R1–R8 below. Aggregates (R7) are built from the non-EX members (D20) and are missing at B and C hours (D15, D17). |
-| **V3** | Removal-style (C-BDG2) | V1 with BDG2's cleaning as coded in its notebooks (D22): every Electricity zero → NaN; zero runs on the other meters with cnt > 24 (BDG2's counting) → NaN; S-H-ESD outliers (`max_anoms` = 0.02, `direction` = both), detected on the raw values, → NaN. Values are removed, never filled. Same code as the NB6 C-BDG2 cleaner; checked against BDG2's released cleaned files before NB4. A sensitivity check and the bridge to the transfer study. Aggregates as in V1 (missing at B and C hours; EX left out). |
+| **V3** | Removal-style (C-BDG2) | V1 with BDG2's released cleaning (D22, D23): S-H-ESD outliers (`max_anoms` = 0.02, `direction` = both), detected on the raw values, → NaN; no zero rules. A column whose residual MAD is 0 after rounding to its reading precision gets no outliers (D24). Values are removed, never filled. Same code as the NB3 and NB6 C-BDG2 cleaner. Checked against BDG2's released cleaned files before NB4, on the columns the release cleaned: ≥ 99.5% of cells with a raw value agree and ≥ 97% of the release's removals found (D25). A sensitivity check and the bridge to the transfer study. Aggregates as in V1 (missing at B and C hours; EX left out). |
 
 **HEEW-R rules (V2).** Parameters are defaults; any change is recorded as a D-entry.
 - **R1.** Empty cells and raw values ≤ −0.01 become *missing* (M̄).
@@ -354,7 +354,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | C-lin | linear interpolation of gaps ≤ 3 h only |
 | C-snaive | weekly seasonal naive fill |
 | C-HEEW | authors' TCCA code, run unmodified on HEEW; I/O-only adaptation on BDG2 (every adaptation listed in `docs/transfer_protocol.md`) |
-| C-BDG2 | S-H-ESD + zero-run removal, no fill |
+| C-BDG2 | S-H-ESD outlier removal only (BDG2's released cleaning; D23), MAD guard (D24), no fill |
 
 - **Measurements:**
   - Fill error FE (Eq. 13), by gap length.
