@@ -68,6 +68,7 @@ You write code that runs, results that can be reproduced, and text a reviewer of
 - Keep replies short; put details in `docs/`.
 - Commit and push after each step (2026-12-04).
 - Go straight to code; no external validation detours (emails, press searches) unless asked.
+- BDG2 = Zenodo v1.0 release only (D12, 2026-12-05).
 
 ## Repository map
 ```

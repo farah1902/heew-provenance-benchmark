@@ -110,3 +110,11 @@ Template:
   of changes; raw HEEW files not redistributed. **Open for the author before NB6:** pin BDG2 to the Zenodo v1.0
   archive (CC BY 4.0) or to the GitHub copy (ShareAlike would apply to released derived BDG2 files).
 - **Evidence:** `docs/licences.md`.
+
+### D12 — BDG2 is pinned to the Zenodo v1.0 release (CC BY 4.0) [data, P4]
+- **Request or reason:** author's decision on the open point of D11 (2026-12-05): "use Zenodo v1.0 for BDG2".
+- **Change:** the transfer study (NB6) uses `buds-lab/building-data-genome-project-2-v1.0.zip` from
+  10.5281/zenodo.3887306 (595,266,464 bytes, MD5 `44393dc4cf61e84dec105e955368c890`, Zenodo API 2026-12-05). The
+  fetcher is added to `tools/get_data.py` in NB6 and checks size and MD5.
+- **Alternatives considered:** the GitHub copy (CC BY-SA LICENSE file); rejected by the author.
+- **Evidence:** `docs/licences.md`.

@@ -44,3 +44,7 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   8 changed lines in 1,822 after mapping the ported paths back (F11). `results/audit/repro_check.json`.
 - **Open:** BDG2 version choice (D11, author). Next phase: P4 / NB1 (provenance mask as a module, flags Z/A/W,
   episode catalogue and figures).
+
+## 2026-12-05 — BDG2 version pinned
+- **Asked:** use Zenodo v1.0 for BDG2, then start P4/NB1.
+- **Done:** D12; `docs/licences.md` updated with the Zenodo file name, size and MD5 (Zenodo API).
