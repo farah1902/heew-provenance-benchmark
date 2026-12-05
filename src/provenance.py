@@ -1,4 +1,4 @@
-"""Provenance of every HEEW cell: exact codes from the raw/published diff, and the flags Z, A, W.
+"""Provenance of every HEEW cell: exact codes from the raw/published diff, and the flags Z, A, W, G, B, C.
 
 Codes m (guide §5; identical to the P0 audit, `src/audit/a05_imputation.py`), metered building columns:
   0 unchanged          raw valid (> -0.01) and |published - raw| <= 1e-6
@@ -16,6 +16,9 @@ Flags:
      over members, placeholders counted as 0.
   W  weather: `filled` = raw empty and published present; `impossible` = Temperature, Dew Point and Humidity all
      exactly 0 in the same hour, or Pressure exactly 0 (guide R8).
+  G  campus-wide gap hour; B boundary hour next to one (guide Eq. 3b, D15).
+  C  campus-dip hour: the valid raw Electricity sum is > 50 % below both the same hour a week earlier and the larger
+     neighbouring hour, and the hour is not B (guide Eq. 3c, D17). Questionable, never "wrong".
 """
 from __future__ import annotations
 
@@ -123,6 +126,33 @@ def campus_gap_flags(raw_e: np.ndarray, share: float = 0.5, active: np.ndarray |
     return pd.DataFrame(dict(n_active=n_act, n_missing=n_miss,
                              missing_share=np.divide(n_miss, n_act, out=np.zeros(len(g)), where=n_act > 0),
                              G=g, B=nb & ~g))
+
+
+def region_valid_sum(raw_e: np.ndarray) -> np.ndarray:
+    """Sum over buildings of the valid raw Electricity readings per hour (Eq. 1; empty, codes and sentinels left out)."""
+    raw_e = np.asarray(raw_e, float)
+    return np.where(valid_raw(raw_e), raw_e, 0.0).sum(0)
+
+
+def campus_dip_flags(raw_e: np.ndarray, B: np.ndarray, share: float = 0.5, week: int = 168) -> pd.DataFrame:
+    """Campus-dip flag C (guide Eq. 3c, D17) from the raw Electricity of the buildings.
+
+    S_t = region_valid_sum. C_t = 1 when (a) S_t < share * S_{t-week} and (b) S_t < share * max(S_{t-1}, S_{t+1}),
+    and B_t = 0. Hours without a week-earlier value (t < week) or with a zero reference are never flagged.
+    Returns one row per hour: valid_sum, week_before, hour_before, hour_after, a, b, C.
+    """
+    s = region_valid_sum(raw_e)
+    n = len(s)
+    prev = np.full(n, np.nan)
+    prev[week:] = s[:-week]
+    before = np.r_[np.nan, s[:-1]]
+    after = np.r_[s[1:], np.nan]
+    nb = np.fmax(before, after)
+    with np.errstate(invalid="ignore"):
+        a = (prev > 0) & (s < share * prev)
+        b = (nb > 0) & (s < share * nb)
+    return pd.DataFrame(dict(valid_sum=s, week_before=prev, hour_before=before, hour_after=after, a=a, b=b,
+                             C=a & b & ~np.asarray(B, bool)))
 
 
 def weather_flags(raw: pd.DataFrame, pub: pd.DataFrame) -> pd.DataFrame:

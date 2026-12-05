@@ -108,3 +108,40 @@ The check made for each episode is listed in `results/nb1_provenance/episodes.cs
 - **Fig 2.** Yearly synthetic and deleted shares (above) on one log axis; years with a share of 0 are not drawn.
 - **Fig 3.** Raw vs published values for K1 (region sum), K3 (the week with the most replaced cells) and K4
   (daily mean from 2014 until six months after the last positive reading).
+
+## Flags G, B and C (NB2 §1 and §4; D15, D17)
+
+- **Valid raw sum.** S_t = sum over the 147 buildings of the raw Electricity readings with −0.01 < r < 10⁷ (Eq. 1).
+- **Active building** (D15): hour t lies between the building's first and last valid raw Electricity reading.
+- **G** (Eq. 3b): at least 50 % of the active buildings are raw-missing (empty or ≤ −0.01) in Electricity.
+- **B** (Eq. 3b): within ±1 h of a G hour and not itself G.
+- **C** (Eq. 3c): S_t < 0.5 · S_{t−168} and S_t < 0.5 · max(S_{t−1}, S_{t+1}), and not B. No condition on G.
+- B and C apply to every building cell (all four metered variables) and every aggregate at that hour.
+- **Truth** (Eq. 2): M = 1[m = 0] · (1 − Z) · (1 − B) · (1 − C). Z counts for Electricity and PV; for Cooling and Heat
+  it is a flag only (D18). Aggregate truth: every member M = 1 or not installed, not all not installed, not B or C.
+
+## Data versions V0–V3 (NB2 §5; guide §7; D18)
+
+Built by `src/versions.py::build_all` from the archive files only. Cell status: present, missing, not installed (NI),
+filled by us (S). NI = the leading run before a building's first valid raw reading, or the whole column (R2).
+
+| Version | Buildings | Aggregates (Total, CN01–CN04) |
+|---|---|---|
+| V0 | published values, unchanged | published, unchanged |
+| V1 | raw; NaN where v = 0, code 4, or Z (Electricity, PV) | sum when every member is present or NI; else missing; missing at B and C hours |
+| V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
+| V3 | V1, then runs of exact 0 of ≥ 24 h anywhere (all variables) → NaN, then S-H-ESD outliers → NaN | as V1 |
+
+**S-H-ESD (V3).** Per series and calendar year, on the non-NaN values in time order: STL with a periodic seasonal
+(period 24 h), robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual = x − seasonal −
+median(x); generalized ESD with median and MAD (× 1.4826), two-sided, alpha = 0.05, at most floor(0.02 · n)
+anomalies. With a periodic seasonal the STL seasonal is the robustness-weighted mean of each hour of the day minus the
+mean over the 24 hours; it is computed in that form (equal to statsmodels' STL to about 1e-5). Series with fewer than
+48 values or a constant value are skipped.
+
+**Weather.** V0 published; V1 and V3 raw; V2 rule R8: T, Td and RH all 0 → those three missing; pressure 0 →
+missing; gaps ≤ 3 h interpolated (S); `Pressure` renamed `StationPressure`.
+
+**Reproducibility.** Every array's SHA-256 (dtype, shape and bytes) is stored in
+`results/nb2_versions/versions_manifest.json`. `tools/rebuild_versions.py` checks the archive SHA-256 and the CRC-32 of
+each extracted CSV against the archive, parses the CSV files again, rebuilds and compares every hash.

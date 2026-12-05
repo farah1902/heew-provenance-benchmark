@@ -237,3 +237,73 @@ in `results/audit/` (see the research log, 2026-12-04).
   - Flag B does not cover them, and by D15 no rule is added.
   - Their size is small: 32 hours of the region series.
 - **Paper:** §3 Data (limitation of the truth set); not a rule.
+
+### F21 — 23 campus-dip hours C; in the 17 outside gap hours, most buildings dip together — *solid* (counts); *provisional* (reading)
+- **Evidence (`results/nb2_versions/c_hours.csv`, Eq. 3c, D17):**
+  - C = 23 h. 17 are outside campus-wide gap hours. 6 are G hours at the edges of gap episodes:
+    2016-03-23 16:00 (G1), 2016-05-23 02:00 (G2), 2021-04-21 08:00 and 09:00 (G3), 2021-05-18 19:00 and
+    2021-05-19 09:00 (G4 = K1).
+  - The 17 C hours outside G are all drop-check hours (F20). Of the other 15 drop-check hours, 2 are B hours and 13
+    fail condition (b): a neighbouring hour is also low.
+  - In the 17 C hours outside G, the share of active buildings whose own reading is more than 50 % below their
+    reading a week earlier is 39.7–95.8 % (median 90.6 %). Examples: 2017-12-22 20:00, 135 of 143 (94.4 %);
+    2022-02-09 06:00, 134 of 146 (91.8 %); 2020-09-29 10:00, 58 of 146 (39.7 %).
+  - At most 3 buildings are missing in any of these 17 hours.
+- **Reading:**
+  - A C hour is a campus-wide event: most meters drop at once for one hour. It is not the failure of one meter.
+  - Whether it is a recording artefact (e.g. a partial logger read) or a real short outage cannot be told from the
+    data. C hours are kept as *questionable*, never "wrong" (D17).
+  - The 6 C hours inside gap episodes come from the literal rule (no condition on G). In them, the few buildings with
+    a reading also leave the truth set, e.g. 59 comparable buildings at 2016-05-23 02:00.
+- **Paper:** §3 Data (Q family, truth set); limitation.
+
+### F22 — BDG2's own cleaning code differs from the guide's description of "BDG2-style" cleaning — *solid* (code text); *provisional* (which output was released)
+- **Evidence:** the BDG2 repository's notebooks, read on 2026-12-05 (master branch;
+  `notebooks/05_Anomaly-detection.ipynb`, `notebooks/10_Cleaned-dataset.ipynb`; the Nature paper page redirected to a
+  login page and was not read).
+  - **Outliers:** R package AnomalyDetection, `res = ad_ts(df, max_anoms=0.02, direction='both')`, after
+    `na.omit`; other parameters are the package defaults.
+  - **Electricity:** every zero reading becomes NaN (`meter.replace(0, np.nan)`).
+  - **Other meters:** zero runs "longer than 24 continuous hours" become NaN; as coded (`cnt > 24` with `cnt` = run
+    length − 1 and a half-open interval) a run needs at least 26 zeros.
+  - **Order:** zero rules first, then outliers; but the outlier step re-reads the raw file, so outliers are detected
+    on the raw data, not on the zero-cleaned data. Outliers are marked with the value 9999 and then set to NaN.
+  - Values are removed (NaN), never filled. The notebook does not say which of its two outputs (`_cleaned.csv`,
+    `_cleaned1.csv`) is the released file.
+- **Reading:**
+  - Guide §7 describes V3 as "S-H-ESD outliers and zero runs ≥ 24 h become NaN". V3 follows that text (D18), with
+    BDG2's `max_anoms` and `direction`.
+  - A V3 closer to BDG2's code would also remove every Electricity zero and use > 24 h runs. This is open for the
+    author, and matters again for NB6 (C-BDG2 cleaner).
+- **Paper:** §4 Methods (V3, C-BDG2); transfer protocol.
+
+### F23 — The versions keep every truth cell, but the V1 aggregate rule leaves most aggregate hours missing — *solid*
+- **Evidence (`results/nb2_versions/versions_counts_*.csv`, `summary.json`; all 45 NB2 checks true):**
+  - **Truth cells (M = 1)** are the same in V0, V1 and V2: Electricity 10,793,710; PV 3,489,761; Cooling 6,817,722;
+    Heat 3,429,639 (of 11,596,536 building cells each).
+  - **V1 aggregates** (sum only when every member is present or not installed; D18) are missing in most hours:
+    Electricity Total 63,657 of 78,888 h (80.7 %), CN03 55,593 h; Cooling Total and CN03, and Heat Total, CN03 and
+    CN04, in every hour. V3 is similar or larger (Electricity Total 70,193 h).
+  - Causes: for Electricity, interior raw gaps and Z cells of any one member (e.g. K5, 23,289 h in four CN03
+    buildings); for Cooling and Heat, the columns whose readings HEEW deleted (code 4, NaN in V1; F14).
+  - **Aggregate truth hours** (every member M = 1 or NI, not B or C): Electricity Total 12,856 h (16.3 %),
+    CN01 64,329, CN02 45,437, CN03 19,855, CN04 47,856; Cooling and Heat Total 0.
+  - **V2 aggregates** (R7) are missing in 44 h for every variable and aggregate: the 31 B and C hours and 13 hours
+    inside K1 where no member has a value and the gap is longer than 3 h. Heat CN04 is missing in every hour (no
+    member with a value). Hours with completeness < 1: Electricity Total 23,083; Cooling and Heat Total 78,844.
+  - **V2 fills (R6, S):** Electricity 1,118 cells; PV 206; Cooling 4,838; Heat 212. Weather (R8): 81–88 of the 187
+    missing hours per column are filled.
+  - **R5** removes 7 cells (`r5_outliers.csv`), checked by eye: a sentinel (BN147 Electricity, 1.29e36); a one-hour
+    spike of 7,498.9 kW between zeros (BN078 Electricity, 2022-12-06 14:00; the column's next largest reading is
+    117.7 kW); and a 5-hour block of 6.4–12.0 mmBTU in BN078 Heat (2021-07-02 10:00–14:00), a column whose positive
+    readings have p99.9 = 0.11. The block is smooth, so R5's "gross outlier" label is uncertain for those 5 cells.
+  - **V3** removes, beyond V1: zero runs ≥ 24 h — Electricity 636, PV 15,322, Cooling 755,994, Heat 973,856 cells;
+    S-H-ESD — Electricity 76,993 (142 buildings), PV 67,769, Cooling 30,168, Heat 21,413. Most of these are truth
+    cells (e.g. Electricity S-H-ESD 71,685).
+- **Reading:**
+  - The truth set does not depend on the version, as designed: E^meas is the same in every comparison.
+  - Taken literally, the §7 V1 rule makes aggregate-level work on V1 and V3 rest on few hours (Electricity) or none
+    (Cooling, Heat Total). This is a consequence of the rule, not of the data alone; options are listed in D18 for
+    the author.
+- **Paper:** §4 Methods (versions); Tab 3.
+

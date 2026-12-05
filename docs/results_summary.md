@@ -92,3 +92,28 @@ Source: `results/nb2_versions/` (NB2 part 1, 2026-12-05). All 3 checks in `summa
 | G hours = audit hours with region φ > 50 % | yes (19/19) | `summary_part1.json` |
 | Drop check: hours with > 50 % drop vs one week earlier, G = 0 | 32 h on 24 days; 2 are B | `drop_check.csv` |
 | Largest drops | 2017-04-09 12:00 −93.6 %; 2021-04-21 10:00 −91.4 % (B); 2022-02-09 06:00 −88.7 % | `drop_check.csv` |
+
+---
+
+## NB2 part 2 — flag C, data versions V0–V3 (D15, D17, D18)
+
+Source: `results/nb2_versions/` (NB2, 2026-12-05). All 45 checks in `summary.json` are true; 25 unit tests pass
+(`unit_tests.txt`). Rebuild from the archive: `rebuild_check.json`.
+
+| Quantity | Value | Source |
+|---|---|---|
+| Campus-dip hours C (Eq. 3c) | 23 h: 17 outside G, 6 G hours at episode edges | `c_hours.csv` |
+| C hours outside G: share of active buildings dipping > 50 % vs a week earlier | 39.7–95.8 % (median 90.6 %) | `c_hours.csv` |
+| Truth cells M = 1 (same in V0, V1, V2) | E 10,793,710; PV 3,489,761; C 6,817,722; H 3,429,639 | `versions_counts_buildings.csv` |
+| Truth cells with a value in V3 | E 10,721,389; PV 3,407,934; C 6,039,613; H 2,439,452 | `versions_counts_buildings.csv` |
+| Building cells flagged B / C (installed cells, V1–V3) | E 1,136 / 3,248; PV 368 / 1,058; C 788 / 2,253; H 552 / 1,589 | `versions_counts_buildings.csv` |
+| V1 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 | E 63,657 / 14,557 / 33,036 / 55,593 / 27,610; PV 59,582 / 464 / 7,748 / 41,487 / 27,898; C 78,888 / 177 / 14,188 / 78,888 / 1,936; H 78,888 / 43 / 45 / 78,888 / 78,888 | `versions_counts_aggregates.csv` |
+| V2 aggregate hours missing | 44 for every variable and aggregate, except H CN01 42 and H CN04 78,888 | `versions_counts_aggregates.csv` |
+| V2 aggregate hours with completeness < 1 (Total) | E 23,083; PV 61; C 78,844; H 78,844 | `versions_counts_aggregates.csv` |
+| V3 aggregate hours missing, Total | E 70,193; PV 65,758; C 78,888; H 78,888 | `versions_counts_aggregates.csv` |
+| Aggregate truth hours (Magg), Total / CN01 / CN02 / CN03 / CN04 | E 12,856 / 64,329 / 45,437 / 19,855 / 47,856; PV 13,118 / 78,424 / 70,308 / 37,261 / 37,100; C 0 / 78,711 / 50,464 / 0 / 69,026; H 0 / 56,462 / 78,740 / 0 / 0 | `versions_counts_aggregates.csv` |
+| V2 cells filled by us (R6) | E 1,118; PV 206; C 4,838; H 212 | `versions_counts_buildings.csv` |
+| R5 cells removed (V2) | 7 (1 sentinel, 1 spike, 5 BN078 Heat cells) | `r5_outliers.csv` |
+| V3 removals beyond V1: zero runs ≥ 24 h / S-H-ESD | E 636 / 76,993; PV 15,322 / 67,769; C 755,994 / 30,168; H 973,856 / 21,413 | `v3_removals.csv` |
+| Weather missing hours per column: V1 / V2 | 187 / 106–114 (V2 fills 81–88) | `versions_counts_weather.csv` |
+

@@ -175,11 +175,13 @@ Template:
   4. **In V1 and V2,** the aggregates (CN01–CN04, Total) are set to missing at B hours.
   5. No attempt is made to identify individual partial readings.
   6. Guide §5 and §10 are corrected on K1: all 147 buildings are empty in 14 of the 15 h, not in all 15 (F15).
-- **Implementation choice (not specified by the author; reported for review with the counts):** a building is
-  *active* at hour t when t lies between its first and last valid raw Electricity reading (−0.01 < r < 10⁷).
-  Missing cells inside that span count as missing. Buildings outside their span are not counted.
-- **Guide changes:** §5 (row B, K1 example, truth rule), §6 (Eq. 2, new Eq. 3b), §10 (K1 row). §7 (the V1/V2
-  aggregate rule) was not part of the request and is not yet edited; the aggregate rule is stated in §5 and here.
+- **Active building (author's decision, 2026-12-05, added after the review of NB2 part 1):** a building is
+  *active* at hour t when t falls between its first and last valid raw Electricity reading (−0.01 < r < 10⁷).
+  Missing cells inside that span count as missing. Buildings outside their span are not counted. (This was first
+  an implementation choice; the G and B counts are the same with two other definitions, F19.)
+- **Guide changes:** §5 (row B, K1 example, truth rule), §6 (Eq. 2, new Eq. 3b), §10 (K1 row) in v1.1; §7 (the
+  V1/V2 aggregate rule in the data-version table; B cells out of E^meas) in v1.2, at the author's request of
+  2026-12-05.
 - **Alternatives considered:**
   - Identifying partial readings one by one (e.g. a drop rule). Rejected by the author; a drop check is reported
     for information only (NB2 §2).
@@ -203,3 +205,72 @@ Template:
 - **Alternatives considered:** keeping one E^fill set. Rejected: it would average two cell types with opposite
   expected effects.
 - **Evidence:** F13 (`results/nb1_provenance/tcca_mechanisms.csv`). **Code:** to come in NB5.
+
+### D17 — Campus-dip flag C: one-hour dips of the campus electricity sum are kept but are not truth [guide deviation] [method, NB2]
+- **Request or reason:** author's decision (2026-12-05), from the drop check (F20). Several hours far from any gap
+  show the valid raw Electricity sum falling by more than half for one hour, with the hours before and after at
+  normal level and no building missing.
+- **Change:**
+  1. **Flag C.** Hour t gets C when both hold: (a) the region's valid raw Electricity sum S_t (Eq. 1; empty cells,
+     codes and −1 left out) is more than 50 % below the same hour one week earlier, S_t < 0.5 · S_{t−168}; (b) it is
+     more than 50 % below the larger of the valid sums at t−1 and t+1, S_t < 0.5 · max(S_{t−1}, S_{t+1}). Hours
+     already flagged B are not flagged C (guide Eq. 3c).
+  2. **Effect, as for B:** building cells at C hours (all metered variables) stay in the files with flag C and leave
+     the truth set; Eq. 2 becomes M = 1[m = 0] · (1 − Z) · (1 − B) · (1 − C). Aggregates are missing at C hours in
+     V1, V2 and V3. V0 stays exactly as published.
+  3. **Wording:** C hours are *questionable* (a recording artefact or a real outage), never "wrong".
+  4. **Evidence, not a gate:** `results/nb2_versions/c_hours.csv` gives, for each C hour, the share of active
+     buildings whose own value is more than 50 % below their same hour one week earlier.
+  5. **Sensitivity (NB5):** the main results are reported with and without the B and C exclusions.
+- **Guide changes (v1.2):** §5 (row C, truth rule), §6 (Eq. 2, new Eq. 3c), §7 (data-version and evaluation-set
+  tables).
+- **Not specified, implemented literally:** the rule has no condition on campus-wide gap hours G. Six of the 23 C
+  hours are G hours at the edges of gap episodes (F21). Excluding G hours would be a one-line change.
+- **Alternatives considered:** a per-building drop rule. Not used: D15 rules out identifying individual partial
+  readings; the per-building share is reported as evidence only.
+- **Evidence:** F20, F21; `results/nb2_versions/c_hours.csv`. **Code:** `src/provenance.py::campus_dip_flags`.
+
+### D18 — How V0–V3 and HEEW-R are built: definitions the guide leaves open [method, NB2]
+- **Request or reason:** author's request (2026-12-05): build V0–V3 and HEEW-R as in guide §7 (R1–R8, flags Z, B,
+  C). The points below are not fixed by §7; each is our reading, reported for review with the counts (F23).
+- **Change:**
+  1. **Files.** `src/versions.py::build_all` builds everything from the archive files alone (codes, Z, NI, G, B, C
+     and M are recomputed and checked against NB1). One file per version and variable in `data/versions/`
+     (git-ignored): `value` (float64, 152 × 78,888, ENTITIES order) and `status` per cell (0 present, 1 missing,
+     2 not installed, 3 filled by us). Flags in `data/versions/flags/`. The SHA-256 of every array is in
+     `results/nb2_versions/versions_manifest.json`; `tools/rebuild_versions.py` rebuilds and compares (gate).
+  2. **Z** is NB1's flag (Eq. 3, published values, L_Z = 24 h). It removes cells from the truth set and from V1 for
+     Electricity and PV. For Cooling and Heat it is a flag only (Eq. 3 defaults). PV is not named in Eq. 3 or R4; we
+     treat it like Electricity, because a PV zero run of ≥ 24 h covers daylight hours. In V2 the Z cells keep their
+     value with the flag (R4); in V1 they are NaN (§7).
+  3. **NI (R2)** is computed once from raw validity (Eq. 1) and used in V1–V3: the leading run before the first
+     valid raw reading, or the whole column. Trailing runs stay *missing* (Electricity only: BN037 443 h, BN053
+     79 h). In V0, NI = the published −1 cells.
+  4. **Code 4** cells (readings HEEW deleted) are NaN in V1, V2 and V3 ("code 4 history", §7). They are scored only
+     as E^del, against the raw value.
+  5. **V1 aggregates:** "every member is measured" is read as "every member has a value in V1" (not NaN), or is NI.
+     Missing otherwise and at B and C hours. This makes most V1 aggregate hours missing (F23). Truth for
+     aggregates (`Magg`): every member M = 1 or NI, not all NI, and not a B or C hour.
+  6. **R5** threshold: 10 × the p99.9 of the series' *positive valid raw* readings, not of its M = 1 cells. In columns
+     where HEEW's Q75 is 0, the M = 1 cells are only zeros, so an M = 1 basis would remove every positive reading.
+     Removed cells are listed in `r5_outliers.csv` for the eye check.
+  7. **R6** fills any missing (not NI) run of ≤ 3 h that has a value on both sides, code-4 cells included; B, C and
+     Z cells can be the end points. **R7:** aggregate = sum of the members with a value (measured or filled by us);
+     completeness = Σ w over measured members / Σ w over installed members, with w = the member's mean valid raw
+     reading (a fixed weight, so a member with deleted readings still counts as incomplete).
+  8. **V3** starts from V1. Zero runs of ≥ 24 h anywhere (all four variables, as §7 says) become NaN; then S-H-ESD
+     per series and calendar year on the non-NaN values (NaN rows dropped first, as BDG2's `na.omit`), with
+     `max_anoms = 0.02` and `direction = 'both'` from BDG2's notebook 05 (F22), alpha = 0.05, period = 24 h, STL
+     with a periodic seasonal and robust fitting (the S-H-ESD package's call, as we understand it; not yet checked
+     against its source, to do in NB6). The periodic STL is computed in closed form and matches statsmodels' STL to
+     about 1e-5 (unit test). V3 aggregates use the V1 rule, so they are missing at B hours as well as at C hours.
+  9. **Weather:** V0 published; V1 and V3 raw, no fill; V2 rule R8 on all seven columns (impossible values →
+     missing; gaps ≤ 3 h interpolated; `Pressure` → `StationPressure`).
+  10. **Not in the versions:** Total Energy and Emission (derived; D04).
+- **Alternatives considered:**
+  - Treating a column whose valid readings were all deleted (code 4) as NI in V1. Not used: those are real readings
+    (F14); calling them "not installed" would hide them. It would bring Cooling and Heat aggregates back (F23).
+  - Following BDG2's code instead of the §7 text for V3 (every Electricity zero → NaN; > 24 h runs). Left to the
+    author (F22).
+- **Evidence:** NB2 §5–8 (`results/nb2_versions/summary.json`). **Code:** `src/versions.py`, `tests/test_versions.py`,
+  `tools/rebuild_versions.py`.

@@ -2,6 +2,8 @@
 data/raw/
 data/external/
 data/interim/
+# data versions V0-V3 (NB2): rebuilt from the archive; content hashes in results/nb2_versions/versions_manifest.json
+data/versions/
 *.zip
 *.pdf
 

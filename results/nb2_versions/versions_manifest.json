@@ -1,0 +1,160 @@
+{
+ "archive_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
+ "entities": 152,
+ "hours": 78888,
+ "first_hour": "2014-01-01 00:00:00",
+ "last_hour": "2022-12-31 23:00:00",
+ "numpy": "1.26.4",
+ "pandas": "2.2.0",
+ "shesd": {
+  "period": 24,
+  "max_anoms": 0.02,
+  "alpha": 0.05
+ },
+ "files": {
+  "flags/hourly.npz": {
+   "G": "d4f2a4f15b735b9b7b4dd996252ada38eb4e1db178d193f1bf109f33563b1bef",
+   "B": "b897d34df17aa9b79f98a1e15b5d873f447848d6743d34ca480c4666d3a9173e",
+   "C": "f35225e6e0ba498d6b05624823f3df205b1aceeea6dba53ba1cc4ac3be48d1a1",
+   "n_active": "f91f619887498bbe3021672606757767e514c8f42718de258af709eab66be673",
+   "n_missing": "725a942a705d56db54d4e3bf49c93275355fb192d922e36fd899c47ba834ff05",
+   "valid_sum": "350f845b1ec3b4849f74a456af1efa546c64d24293a880f10f73bab1cd37962f"
+  },
+  "flags/E.npz": {
+   "m": "2503a68d9f6f36bdba095f1779cd6276963939b6e24c6e1940345156618af26c",
+   "Z": "cb0b2255b23d3f9b53b6fb7d0494bfff32430961fcceca4da88e78fd8c1daa5a",
+   "NI": "a1183bdb41a2123d85b98279e27a66e57d9f487b50ce2e730e60590e8fbfab1a",
+   "M": "be595ba1fbbfb5b6847ad48e3ae0019927446ca7b4de4e930d8956903e26578c",
+   "Magg": "94385baf1affb0fc79d9aefe1904c3b42e2d49d270ae6844ebb59165348f4c4d"
+  },
+  "V0/E.npz": {
+   "value": "428df6caa35a93470c285925614bbfe7cecee9ab75b8fc10252ae82e98256826",
+   "status": "6623bc5a7de64899d9a98f976267839a96032fb793e4597c65a063f0eb3c9bb0"
+  },
+  "V1/E.npz": {
+   "value": "75a8a0432d6636ca5025ab28915e11ba990e6355009ece9284daa32ccf86587e",
+   "status": "44bb9652a14ef6d57f3d02576fcfa0695e1d217feb09b85b29bdcbaf9d4655d4"
+  },
+  "V2/E.npz": {
+   "value": "f76823ef1eaf6561daafe39b82559573870969a4ca98dbb00a24cfc9c24d41ca",
+   "status": "3c7aedd09f17b21f69567544c421968cfad98e42adb9df92f010349ada3de31f",
+   "completeness": "f7c6bfaad90b57b9e0b4faf850527478ae8917ffc49ce3200bd85286388a220d",
+   "r5_outlier": "ffa1e36a0561f86274215179ddc704e327268f915d68f46a4260f8dd6a5bfb62",
+   "r5_threshold": "c69d5b87992e06f7b1e491b12224b4d9baaf5f7d6fd392f6c52a3718f858e4ad",
+   "member_weight": "691ab763c92dee3208136b3e416ec803a2ef0eecc331381bf3a11417bef37401"
+  },
+  "V3/E.npz": {
+   "value": "9fabfa3451ff7f34c646d8d74e2a9080d64e4335679be694836637ee81ace0dc",
+   "status": "9cf85d8e1a952344b0ef042d4343fa7ea88f1b05b855fe6a4460334288e3bd26",
+   "removed_zero": "56a3bfff023828ffeaffe997dbef9d8ec1fcbe1e875f1334ebb986a84a6d41e5",
+   "removed_shesd": "02fc46209839b4d6296099ec8161679228f98d9d1b4ca3408ef2474d88fa2450"
+  },
+  "flags/PV.npz": {
+   "m": "4143c405e2feba2029980d356800ca53d839d120797d267814950d27b249c90b",
+   "Z": "43ef67b8da45da3c1dbed25dfbd94d98f668d4a806ae97241ea907fb1f33f35a",
+   "NI": "121fa95a03d43ec820805917521cd64a95e39c0b1a99d2f45a25a2b92319c1e1",
+   "M": "2e42e49b8039911deb98b0c81d92c2773df347d96e07d45acaf304d84e9905ea",
+   "Magg": "339a8aada458c1b2902264196f01168a690bd25b665f3a0b01f1fe11db8e3b2f"
+  },
+  "V0/PV.npz": {
+   "value": "98c007214a6db045f8b7d27a3c4d1358b19f2dcdbe95ba22e5cc75b460de133f",
+   "status": "c8f5ab66acfa984a1c6a5980cf8623f76bf30faa7cdb1524672681225fecf707"
+  },
+  "V1/PV.npz": {
+   "value": "805c41dad63e052427c6b1ce663d97e119c27ce4b602b44088a17fc9f61cf7d2",
+   "status": "72c00807cd5195be98e72b4256189406f3589423fdb2b7347719ba141a8aff4a"
+  },
+  "V2/PV.npz": {
+   "value": "c6c716576836cf6c511755f1b177ebf9c491cc82adbfb30fba5aea471e75c2f7",
+   "status": "6e839c47dc75ce6cf38c9780eb3ae82f5ec3ef70e734fb241542efdff94bedb2",
+   "completeness": "b5a62699deb9cb156286b18814ea01d9203afc31da892c168a7a3322dec5004f",
+   "r5_outlier": "104996cd604c553679e30b1d26be3bf1296df558a6419cee6c9eec3ea53c5e97",
+   "r5_threshold": "124c537da9305e21a817d724d101164021bbd0b6ec1fd34f1c2f6153b3d91106",
+   "member_weight": "9bb4717c31b0607cda54905614ea724060f913ba8c24348be6db6d0aa4f7c0f6"
+  },
+  "V3/PV.npz": {
+   "value": "997a62bdbe0ea805dd081a20ed003c69c90b350030388397a662d3e33120c7f4",
+   "status": "7d00694a43a04f8e450936f4df77ad7f9422af01b9e19ae8882f7b8447c26d2a",
+   "removed_zero": "702d11786b70f753fedb4f32b16c93622b17e6bb52cc49fc28018d926def8db9",
+   "removed_shesd": "b2b1f6adec6020c622209d0fd0ee72e2765f58d63639cb19c9253c9c7d6b7a84"
+  },
+  "flags/C.npz": {
+   "m": "1ca11f5c872b6a3d5870ffc00a2da955e495c12efc088ad7b59fe7be3ffb95e6",
+   "Z": "2e8aa85604b22d56bb33504efe6d7ee42a61fb78cf5b05040a70ead0385205df",
+   "NI": "1f4d2ba401aa551c25e05ee472cf6062c6db965cef036502b16bae2ac3e752e3",
+   "M": "d214ab954e50665132867255f6eb4ab8ad4930d93c4062e59ae2eed121bcc8ae",
+   "Magg": "e4a5638afeeaae6e3164d189f798884c79d981d03197e59def1c5cd0f2756843"
+  },
+  "V0/C.npz": {
+   "value": "585ff97b0306b421f6159ed0dfca546052de02939399815954e8eef44618a4b6",
+   "status": "4990f3c5c578008a791f9c487007ccbe24ed2c99e825fe815abd714b7665dd1a"
+  },
+  "V1/C.npz": {
+   "value": "cb6a60604b0b747f4c64b12382d848edf8ff32ec58199d08d824ea0a73e38ebc",
+   "status": "4a9a3c2709b85490702ca6810ac8f595a3d86e76f2dfd243949bfeee4c050c70"
+  },
+  "V2/C.npz": {
+   "value": "7de91d49808c656bdf04c01df0947ab36d745afd95de3f80ffe72f55aca6eb4a",
+   "status": "4bf3f6ab3808a5b41249843384499b0c4ef60f4af9ca0e014f70e7b6bb252887",
+   "completeness": "a8c9cf48e251f9787312500d4498e0bc833e57c65d53f55af47c73fbaf64be07",
+   "r5_outlier": "104996cd604c553679e30b1d26be3bf1296df558a6419cee6c9eec3ea53c5e97",
+   "r5_threshold": "ddb58649e74787ae6a15f91d9c3e0d5647d6d22b7236917796343a6c4ca67a36",
+   "member_weight": "6a2cc8342d8a9fd0780bf95f1e6d516ed79f9e9824f25e9264c0f3cd3024acd9"
+  },
+  "V3/C.npz": {
+   "value": "c28e8a3edc216755d0eec20511858933e7f7d05bc6322808ff7936f28248fab2",
+   "status": "af8fa7d8571bb56fc02287a5f29e2b70f1375882a64bb9c1b7762c9b7f52264c",
+   "removed_zero": "b6c271a1990ff402ad71a2a3c0da0a669dae997d5fef4c7d984869e25c17dae8",
+   "removed_shesd": "03be1a628393f547b254e0678da0a2ed10a06ca8d3826b9634bcad0902e24497"
+  },
+  "flags/H.npz": {
+   "m": "74103130e8f6f52a860777713bb5e31a0c283095650512550fb8d0c4c30301dc",
+   "Z": "dc5308969f32127b654b6d4c9ecdfc8fbd55084c15c9683703dc268bef04cfab",
+   "NI": "fd2df4cce6fadab58c7ecc37ca9c89487f1879effb9fdb883d42f7eb71e3a4cf",
+   "M": "4a8ad7cbe01742ea6faca25832369bb6e21de8d8c872a1d4b4c145450cb18f9a",
+   "Magg": "fe8e852bad067c1e0d4b0a9b1362978ed146a83e07050bc5bd539533b17fbb58"
+  },
+  "V0/H.npz": {
+   "value": "799d010d8b35915050ac26df2deeb0ac354d159aeca41f8cefe49557da1d8949",
+   "status": "bb2fcff30bc89042f93e82880b8ec42dceca983163cc1a7a45b33059719dac5c"
+  },
+  "V1/H.npz": {
+   "value": "67def0f6ebe91dbe722e2c92935b6b1b1ce3b0d0992cbfb12f0fb82f58abc457",
+   "status": "496fa7f6642ef4d6bd7ce0aa85dcce53567c6256cf52ad985a041def60a47e5e"
+  },
+  "V2/H.npz": {
+   "value": "170d9fdb7ee422e4ee7bc6ea610d03feaeb41eeaa3e7b41670ad7f47673375d4",
+   "status": "88adc4f4aa13ac9a5cda04f0407ed579640b44dd28ff488fd8462a82971c3fa8",
+   "completeness": "5a7a19c8083eeb47609e954f01d88cd831c323198944702500a887af1699f06c",
+   "r5_outlier": "7ce1a7b280a7a4e2167714e317671d600f3be34fbedcb46e6a6cd332a3713e41",
+   "r5_threshold": "17a00f4ea58b4929cc03cb639a31a9546b48d7b4ce6ee65b0206388192b192a1",
+   "member_weight": "8bdb1129f615716336a29f8f636ae633c841098a0c7a2b71610992936fc0213e"
+  },
+  "V3/H.npz": {
+   "value": "b2f8e11ff0c8efa0ca4a76cc018eab594f6eaa3d94d6d27dc5fb2da891d69159",
+   "status": "b724e61359bcc01dfddbd1558315a18abc125ab62e3ccfb210f83600cf9fdee0",
+   "removed_zero": "399bcc48335208373ddade63454f30452fc4d9422f1e9aff239f97e2dfe4b132",
+   "removed_shesd": "fe740af026c4b3bfed366c36d1f89ab591abf33b95104f9c9610ae8e9450eb5b"
+  },
+  "V0/weather.npz": {
+   "value": "6fc2e4521f086fc07dccceac3c26dceba5878829653c22e027d5b7c3688d3a1a",
+   "status": "db807f29b8a8d78f6ca5a921688ec366e2f1a798e33279538517c1d33bae5e30",
+   "columns": "02be5ae0a00874591a1f24d373f1c9303a7f59b16c7ea7a419dbe83c163d78aa"
+  },
+  "V1/weather.npz": {
+   "value": "a61e4dc77298afd601dd7d74e718c01cea7529f82872141bb3c5a2902960a983",
+   "status": "140230584bb00e40586b3ecfebe0bbc9b0b9bbcf407d4b8eb4989457815394ce",
+   "columns": "02be5ae0a00874591a1f24d373f1c9303a7f59b16c7ea7a419dbe83c163d78aa"
+  },
+  "V2/weather.npz": {
+   "value": "f85e716e7122f201c6c2a0ebc9a992fa46f30fbcf7fc8ba95ce3f6ffbc764440",
+   "status": "b2fa9946ef354cadc825e66d4f4e9b9342e06f012241e3bc209dd71b7bb6abe1",
+   "columns": "9bb1d389a6a843b7ac6a9b7ae4e67a1077832cc437c4fb424a0368688a14e3c1"
+  },
+  "V3/weather.npz": {
+   "value": "a61e4dc77298afd601dd7d74e718c01cea7529f82872141bb3c5a2902960a983",
+   "status": "140230584bb00e40586b3ecfebe0bbc9b0b9bbcf407d4b8eb4989457815394ce",
+   "columns": "02be5ae0a00874591a1f24d373f1c9303a7f59b16c7ea7a419dbe83c163d78aa"
+  }
+ }
+}

@@ -1,0 +1,30 @@
+test_dip_needs_both_conditions_and_not_B (test_versions.FlagsBC.test_dip_needs_both_conditions_and_not_B) ... ok
+test_gap_and_boundary_hours (test_versions.FlagsBC.test_gap_and_boundary_hours) ... ok
+test_content_hash_depends_on_dtype_shape_values (test_versions.Hashing.test_content_hash_depends_on_dtype_shape_values) ... ok
+test_object_arrays_are_refused (test_versions.Hashing.test_object_arrays_are_refused) ... ok
+test_weather_column_names_are_strings (test_versions.Hashing.test_weather_column_names_are_strings) ... ok
+test_empty_and_codes_are_missing (test_versions.R1Missing.test_empty_and_codes_are_missing) ... ok
+test_leading_run_only (test_versions.R2NotInstalled.test_leading_run_only) ... ok
+test_trailing_and_interior_runs_stay_missing (test_versions.R2NotInstalled.test_trailing_and_interior_runs_stay_missing) ... ok
+test_whole_column_and_rows (test_versions.R2NotInstalled.test_whole_column_and_rows) ... ok
+test_small_negative_values_only (test_versions.R3Negative.test_small_negative_values_only) ... ok
+test_interior_runs_of_24h_or_more (test_versions.R4ZeroRuns.test_interior_runs_of_24h_or_more) ... ok
+test_leading_zeros_are_not_flagged (test_versions.R4ZeroRuns.test_leading_zeros_are_not_flagged) ... ok
+test_row_without_positive_values (test_versions.R5GrossOutliers.test_row_without_positive_values) ... ok
+test_sentinels_and_ten_times_p999 (test_versions.R5GrossOutliers.test_sentinels_and_ten_times_p999) ... ok
+test_leading_gap_and_unfillable_cells (test_versions.R6ShortGaps.test_leading_gap_and_unfillable_cells) ... ok
+test_linear_fill_of_gaps_up_to_3h (test_versions.R6ShortGaps.test_linear_fill_of_gaps_up_to_3h) ... ok
+test_missing_when_no_member_has_a_value (test_versions.R7Aggregate.test_missing_when_no_member_has_a_value) ... ok
+test_sum_completeness_and_status (test_versions.R7Aggregate.test_sum_completeness_and_status) ... ok
+test_impossible_values_fill_and_rename (test_versions.R8Weather.test_impossible_values_fill_and_rename) ... ok
+test_zero_temperature_alone_is_kept (test_versions.R8Weather.test_zero_temperature_alone_is_kept) ... ok
+test_complete_members_only (test_versions.V1Aggregate.test_complete_members_only) ... ok
+test_shesd_finds_a_spike (test_versions.V3Cleaning.test_shesd_finds_a_spike) ... ok
+test_short_or_constant_series (test_versions.V3Cleaning.test_short_or_constant_series) ... ok
+test_stl_periodic_matches_statsmodels (test_versions.V3Cleaning.test_stl_periodic_matches_statsmodels) ... ok
+test_zero_runs_anywhere (test_versions.V3Cleaning.test_zero_runs_anywhere) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.713s
+
+OK

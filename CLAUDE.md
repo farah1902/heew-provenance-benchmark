@@ -79,6 +79,7 @@ requirements.txt         Python packages
 data/raw/                HEEW archive + extracted folders (git-ignored; hash-checked by tools/get_data.py)
 data/external/           authors' code clone, HEEW paper PDF (git-ignored)
 data/interim/            scratch copies, e.g. the re-run of the authors' code (git-ignored)
+data/versions/           data versions V0–V3 + flags, one .npz per version × variable (git-ignored; rebuilt by NB2)
 docs/
   research_guide.md      P2 master spec
   decisions.md           D01, D02, …
@@ -96,13 +97,15 @@ docs/
   RESEARCH_AGENT_ROADMAP.md
 src/audit/               the P0 audit scripts, ported (a00 … a11)
 src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
-src/provenance.py        provenance codes 0–6, flags Z/A/W
+src/provenance.py        provenance codes 0–6, flags Z/A/W/G/B/C
+src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, S-H-ESD (V3), content hashes
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
-tools/                   get_data.py, check_audit_repro.py, notebook generators
+tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, notebook generators
+tests/                   unit tests (unittest): R1–R8, flags B/C, V3 cleaning
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
-results/nb2_versions/    NB2 outputs: flags G/B, drop check (V0–V3 to come)
+results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, manifest (hashes), rebuild check
 paper/                   manuscript (P9)
 ```
 
@@ -118,9 +121,12 @@ python -E -P -X utf8 tools/check_audit_repro.py
 # 4. NB1 provenance (≈ 7 min; TCCA re-implementation ≈ 4.5 min of it)
 python -E -P -X utf8 tools/make_nb1_provenance.py
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB1_provenance.ipynb --ExecutePreprocessor.timeout=1800
-# 5. NB2 data versions (part 1: flags G/B and drop check, ≈ 30 s)
+# 5. NB2 data versions V0–V3 (≈ 18 min, mostly S-H-ESD; writes data/versions/ and the hash manifest)
 python -E -P -X utf8 tools/make_nb2_versions.py
-python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB2_versions.ipynb
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB2_versions.ipynb --ExecutePreprocessor.timeout=3600
+# 6. NB2 gate: unit tests, and rebuild every version from the archive and compare hashes (≈ 15 min)
+python -E -P -X utf8 -m unittest discover -s tests -v
+python -E -P -X utf8 tools/rebuild_versions.py
 ```
 
 ## Environment notes

@@ -5,5 +5,7 @@ pandas==2.2.0        # CSV reading, tables
 matplotlib==3.8.3    # NB1 figures
 nbformat==5.10.4     # notebook generators (tools/make_nb*.py)
 nbconvert==7.16.4    # executing the notebooks
+scipy==1.12.0        # t quantiles of the generalized ESD (V3)
+statsmodels==0.15.0  # STL reference in the unit tests (V3)
 # later phases (pin when installed): scikit-learn, lightgbm==4.6.0 (4.7.0 crashed on Windows), statsforecast,
 # neuralforecast

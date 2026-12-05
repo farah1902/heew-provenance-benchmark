@@ -101,3 +101,24 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   - The G hours equal the audit's φ > 50 % hours.
   - Drop check: 32 h on 24 days, 2 of them B (F20). Information only, no rule.
 - **Stopped:** V0–V3 are not built, pending the author's review.
+
+## 2026-12-05 — NB2 part 2: flag C (D17), data versions V0–V3 and HEEW-R (D18)
+- **Asked:** add the author's definition of an active building to D15; update guide §7 (B and C) and bump it to v1.2;
+  record D17 (campus-dip flag C, with `c_hours.csv` as evidence); build V0–V3 and HEEW-R (R1–R8, flags Z, B, C);
+  gate: unit tests pass, every version rebuilt from the archive hash, data dictionary updated; then stop and report.
+- **Done:**
+  - `docs/decisions.md`: D15 (active building, author's decision), D17, D18 (the definitions §7 leaves open).
+  - `docs/research_guide.md` v1.2: §5 (row C, truth rule), §6 (Eq. 2 with (1 − C), new Eq. 3c), §7 (V0–V3 rows,
+    E^meas row).
+  - `src/provenance.py::campus_dip_flags`; `src/versions.py` (R1–R8, V1/V3 aggregate rule, S-H-ESD with a
+    closed-form periodic STL, build, content hashes); `tests/test_versions.py` (25 tests);
+    `tools/rebuild_versions.py`; NB2 §4–8.
+  - BDG2's cleaning notebooks were read for the V3 settings (F22).
+- **Gate, first try failed:** the first rebuild check matched 93 of 94 arrays. The V2 weather column names were
+  stored as an object array, whose bytes are pointers, so its hash changed between runs. Fixed (names stored as
+  strings; `array_sha256` now refuses object arrays; 2 tests added), then NB2 and the rebuild check were re-run.
+- **Result:** C = 23 h (F21). Truth cells are identical in V0–V2. V1 and V3 aggregates are missing in most hours
+  under the literal §7 rule (F23). R5 removes 7 cells; 5 of them (BN078 Heat) need the author's eye check.
+- **Open for the author:** the V1 aggregate rule (D18 item 5, F23); C at G hours (D17); V3 closer to BDG2's code
+  (F22); the BN078 Heat R5 cells.
+- **Stopped:** after the NB2 gate, for review.

@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -122,10 +122,11 @@ The provenance code is $m_{s,t}$ for series $s$ at hour $t$. Codes 0–6 are com
 | 6 | Placeholder over the −0.01 code | P | BN | raw −0.01 column → −1 | 7.6 M PV cells |
 | Z | Zero run of ≥ 24 h inside an active period | Q (questionable) | BN | exact 0 for ≥ 24 h between positive values | BN110–113, 23,289 h |
 | B | Boundary hour of a campus-wide gap | Q (questionable) | BN (all variables); CN, Total | hour within ±1 h of a campus-wide gap hour (≥ 50% of active BN raw-missing in Electricity; Eq. 3b) that is not itself a gap hour | 2021-05-18 18:00: valid raw sum 5,353 kW vs 22,178 kW an hour earlier (F15) |
+| C | Campus-dip hour | Q (questionable) | BN (all variables); CN, Total | valid raw Electricity sum > 50% below the same hour one week earlier and > 50% below the larger neighbouring hour; not B (Eq. 3c) | 2017-12-22 20:00: 22,079 → 5,426 → 21,360 kW, no building missing (F20) |
 | A | Aggregate built from members that include S or D cells | derived | CN, Total | share φ (Eq. 4) > 0 | CN04 PV: φ = 36.7% of energy |
 | W | Weather filled or impossible value | S/Q | region | raw empty → filled; T = RH = Td = 0 | 2015-08-31 22:00 onwards |
 
-The families are **M** measured, **S** synthetic, **D** deleted, **P** placeholder and **Q** questionable. Only M cells not flagged Z or B count as truth (Eq. 2). B cells stay in the files with their flag; individual partial readings are not identified. In V1 and V2 the aggregates (CN01–CN04, Total) are set to missing at B hours (D15).
+The families are **M** measured, **S** synthetic, **D** deleted, **P** placeholder and **Q** questionable. Only M cells not flagged Z, B or C count as truth (Eq. 2). B and C cells stay in the files with their flag; individual partial readings are not identified. The aggregates (CN01–CN04, Total) are missing at B and C hours in V1 and V2 and at C hours in V3; V0 stays exactly as published (D15, D17). C hours are *questionable* (a recording artefact or a real outage), never "wrong".
 
 ---
 
@@ -141,8 +142,8 @@ $$v_{s,t} = \mathbb{1}\left[r_{s,t}\ \text{is numeric} \wedge r_{s,t} > -0.01 \w
 The $10^{7}$ cap removes sentinel values such as 1.29e36 (audit §6.4).
 
 **(2) Measured truth indicator**
-$$M_{s,t} = \mathbb{1}\left[m_{s,t}=0\right]\cdot\left(1-Z_{s,t}\right)\cdot\left(1-B_{t}\right)$$
-$B_t$ is the boundary-hour flag (Eq. 3b, D15).
+$$M_{s,t} = \mathbb{1}\left[m_{s,t}=0\right]\cdot\left(1-Z_{s,t}\right)\cdot\left(1-B_{t}\right)\cdot\left(1-C_{t}\right)$$
+$B_t$ and $C_t$ are the boundary-hour and campus-dip flags (Eq. 3b, 3c; D15, D17).
 
 **(3) Zero-run flag**
 $Z_{s,t}=1$ if $t$ lies in a maximal run of $x=0$ with length $\ge L_Z$ that falls strictly between the series' first and last positive values. Defaults: $L_Z = 24$ h for Electricity; for Cooling and Heat, flag only (seasonal zeros are plausible).
@@ -150,6 +151,10 @@ $Z_{s,t}=1$ if $t$ lies in a maximal run of $x=0$ with length $\ge L_Z$ that fal
 **(3b) Campus-wide gap and boundary-hour flags** (D15)
 $$G_t=\mathbb{1}\left[\,\left|\{b\in\mathcal{A}_t: r^{E}_{b,t}\ \text{empty or}\le -0.01\}\right| \ge 0.5\,|\mathcal{A}_t|\,\right],\qquad B_t=\mathbb{1}\left[\,G_t=0\ \wedge\ \max(G_{t-1},G_{t+1})=1\,\right]$$
 $\mathcal{A}_t$ is the set of buildings active at hour $t$: $t$ lies between the building's first and last valid raw Electricity reading ($-0.01 < r < 10^{7}$). $B_t$ applies to every building cell (all variables) and every aggregate at hour $t$.
+
+**(3c) Campus-dip flag** (D17)
+$$S_t=\sum_{b} r^{E}_{b,t}\,v^{E}_{b,t},\qquad C_t=\mathbb{1}\left[\,S_t<0.5\,S_{t-168}\ \wedge\ S_t<0.5\max(S_{t-1},S_{t+1})\ \wedge\ B_t=0\,\right]$$
+$S_t$ is the region's valid raw Electricity sum (Eq. 1; empty cells, codes and −1 left out). Like $B_t$, $C_t$ applies to every building cell and every aggregate at hour $t$.
 
 **(4) Curated share of an aggregate**
 $$\varphi^{c}_t=\frac{\sum_{s\in\mathcal{C}_c}|p_{s,t}|\,\mathbb{1}[m_{s,t}\in\{1,2,3\}]}{\sum_{s\in\mathcal{C}_c}|p_{s,t}|}$$
@@ -200,10 +205,10 @@ This replaces the playbook's "labelling rules" section.
 
 | Version | Name | Construction |
 |---|---|---|
-| **V0** | Published | HEEW cleaned files as released |
-| **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums over hours where every member is measured or "not installed"; otherwise NaN. |
-| **V2** | HEEW-R (ours) | V1 plus the documented minimal cleaning rules R1–R8 below |
-| **V3** | Removal-style | V1 with BDG2-style cleaning (S-H-ESD outliers and zero runs ≥ 24 h become NaN). A sensitivity check and the bridge to the transfer study. |
+| **V0** | Published | HEEW cleaned files as released, unchanged (no B or C rule) |
+| **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums over hours where every member is measured or "not installed"; otherwise NaN. Aggregates are also NaN at B and C hours (D15, D17). |
+| **V2** | HEEW-R (ours) | V1 plus the documented minimal cleaning rules R1–R8 below. Aggregates are missing at B and C hours (D15, D17). |
+| **V3** | Removal-style | V1 with BDG2-style cleaning (S-H-ESD outliers and zero runs ≥ 24 h become NaN). A sensitivity check and the bridge to the transfer study. Aggregates are missing at C hours (D17) and, by the V1 rule it starts from, at B hours (D18). |
 
 **HEEW-R rules (V2).** Parameters are defaults; any change is recorded as a D-entry.
 - **R1.** Empty cells and raw values ≤ −0.01 become *missing* (M̄).
@@ -225,7 +230,7 @@ This replaces the playbook's "labelling rules" section.
 | Set | Cells | Truth |
 |---|---|---|
 | $\mathcal{E}^{\text{all}}$ | every cell with a published non-placeholder target | published value $p$ |
-| $\mathcal{E}^{\text{meas}}$ | $M=1$ | raw value $r$ (= $p$ on these cells) |
+| $\mathcal{E}^{\text{meas}}$ | $M=1$: cells flagged Z and building cells at B and C hours excluded (Eq. 2) | raw value $r$ (= $p$ on these cells) |
 | $\mathcal{E}^{\text{fill}}$ | $m\in\{1,2,3\}$ | published value $p$ (for Eq. 9) |
 | $\mathcal{P}_{0.99}$ | top 1% of measured cells per series | $r$ |
 | $\mathcal{E}^{\text{del}}$ | code 4 cells (real readings deleted in V0) | $r$, scored only for models trained on V1 or V2 |
