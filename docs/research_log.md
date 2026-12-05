@@ -209,4 +209,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   `tools/evaluation_sets.py` → `results/evaluation_sets/`. 129,011 building cells. Guide v1.6: §2, §7, §12. A shell
   heredoc first wrote two guide lines with a tab in place of `\t` of `\text`; repaired before the commit. Open point
   for the author: H2(b) scores V0-trained models on E^rep, but E^rep is "scored only for models trained on V1 or V2".
-
+- **Step 3 (D31, VRR):** guide §11, §12, §16, §17; reference cells counted by `tools/evaluation_sets.py`
+  (`vrr_reference_counts.csv`). D27, D29 and F30 keep their wording with a pointer to D31. Two speed-ups for the
+  development seeds, output unchanged: C-snaive vectorised (0.3 s instead of 47.5 s on the Electricity matrix;
+  identical output, and a unit test against the first loop implementation), and `injection._first_rate` takes the
+  mask sizes computed once instead of summing each mask for every event.

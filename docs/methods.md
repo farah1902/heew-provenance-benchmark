@@ -213,7 +213,7 @@ as deleted); C-BDG2 (`cbdg2.clean_matrix`, D23, D28).
 **Measures (Eq. 13; D29d).** Per injected cell, |filled − true| / scale, scale = mean |r_t − r_{t−168}| over the
 building's M = 1 pairs in 2014–2016 (all years if none). FE mean and median on the common cells (filled by C-lin,
 C-snaive and C-HEEW, in buildings with a scale), by length bin and by tag; coverage per cleaner. For information, FE
-on the cells filled by both C-snaive and C-HEEW. False-outlier rate = changed cells / M = 1 cells that are not
+on the cells filled by both C-snaive and C-HEEW. False-outlier rate (smoke run; replaced by the VRR, D31) = changed cells / M = 1 cells that are not
 injected (all years, and 2014–2017), with deleted and replaced cells counted apart.
 
 **Evaluation set E^rep (D30; `src/versions.py::rep_cells`, `rep_aggregate_hours`; `tools/evaluation_sets.py`).**
@@ -221,4 +221,8 @@ Building cells: provenance code m = 3 (raw valid and different from the publishe
 R5 (V2's `r5_outlier`). Truth is the raw value. Aggregate hours, through the members: every non-EX member is M = 1,
 E^rep or not installed, at least one member is E^rep, and the hour is not G, B or C; truth is the sum of the members'
 raw values. Scored apart from E^meas (never pooled). H2(a) uses the top 1 % of M = 1 cells, H2(b) E^rep.
-
+**Valid-reading removal rate (VRR; D31; `src/versions.py::reference_cells`).** Reference cells = M = 1 or code 3,
+minus R5 cells, minus G/B/C hours; in NB3 minus the injected cells. VRR = (reference cells the cleaner deletes or
+replaces) / (reference cells), per cleaner × variable × rate × seed, in total and split into the M = 1 and code-3
+parts; for all years and for 2014–2017. A cell is "changed" when it had a valid value in the cleaner's input and the
+output is NaN (deleted) or differs from it (replaced; C-HEEW: relative tolerance 1e-9).

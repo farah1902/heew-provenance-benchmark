@@ -512,6 +512,9 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Paper:** Discussion; NB3, the mechanism behind the valid-reading removal rate (VRR, D31).
 
 ### F30 — NB3 smoke test (development seed 100): two limits of the measures as specified, and C-BDG2's false-outlier rate — *solid* (limits, by construction); *provisional* (rates: one seed)
+- **Follow-up (2026-12-05):** the false-outlier rate is replaced by the valid-reading removal rate (VRR, D31), the
+  first limit is handled by main results A and B (D32), and the holiday rule by D33. The numbers below are the smoke
+  run's (files `smoke_*.csv` at commit 2add930).
 - **Evidence (`results/nb3_injection/`; seed 100; injection in 2014–2017; D29):**
   - **Common cells are only in gaps ≤ 3 h.** C-lin fills only gaps ≤ 3 h (coverage 2.4–33.1 % of injected cells),
     so the common cells of D29d lie in the 1 h and 2–3 h bins; the 4–24 h and > 24 h bins have **no common cells**

@@ -438,7 +438,7 @@ Template:
      k with a value, else t + 168 k); C-HEEW (`tcca_column`, D14, on the raw values with codes); C-BDG2
      (`cbdg2.clean_matrix`, D23–D24). Inputs: the valid raw values with the injected cells emptied.
   6. **Fill error:** Eq. 13 with the scale of Eq. 7 (mean |r_t − r_{t−168}| over the building's M = 1 pairs in
-     2014–2016; all years if none); coverage = share of injected cells filled. **False-outlier rate:** share of the
+     2014–2016; all years if none); coverage = share of injected cells filled. **False-outlier rate** (replaced by the VRR, [D31](#d31)): share of the
      M = 1 cells that are not injected and that the cleaner deletes or replaces.
 - **Open for the author:** whether injection may use test-year hours (2018–2022) with development seeds; nested or
   independent masks across rates; the hard cases of §11 (peaks, holidays, season edges) are not yet drafted.
@@ -497,7 +497,8 @@ Template:
   season edge have ≥ 266 everywhere (F30). Decision pending seeds 101–104.
 - **d. Fill error on common cells.** FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
   (C-lin, C-snaive, C-HEEW) whose building has a scale; coverage (share of injected cells filled) per cleaner
-  separately. C0 and C-BDG2 do not fill: only their false-outlier rate and removals are reported.
+  separately. C0 and C-BDG2 do not fill: only their false-outlier rate (now the VRR, [D31](#d31)) and removals are
+  reported.
 - **Smoke test scope (author):** one development seed (100); all four variables, the four communities, the three
   rates and the five cleaners. Seeds 101–104 and test seeds 0–9 are not run.
 - **Guide changes (v1.5):** §11 (nested masks, development years, hard cases as tags, common-cell FE).
@@ -530,3 +531,27 @@ Template:
 - **Guide changes (v1.6):** §2 (H2), §7 (evaluation-set table), §12 (effect of training on V0).
 - **Code:** `src/versions.py` (`rep_cells`, `rep_aggregate_hours`), `tools/evaluation_sets.py`,
   `tests/test_versions.py` (`EvaluationSets`).
+<a id="d31"></a>
+### D31 — The valid-reading removal rate (VRR) replaces the false-outlier rate [guide deviation] [evaluation, NB3, NB6]
+- **Request or reason:** author's decision (2026-12-05) on F30 (C-HEEW's false-outlier rate is near 0 by
+  construction on HEEW, because M = 1 cells are the cells HEEW's own cleaning left unchanged).
+- **Change:**
+  - **Name and definition:** valid-reading removal rate (VRR) = the share of reference cells that a cleaner deletes
+    or replaces.
+  - **Reference cells** = the valid raw readings: M = 1 ∪ code 3, minus the cells R5 removes, minus G, B and C hours
+    (`src/versions.py::reference_cells`). In NB3 the injected cells are also left out (they are empty in the
+    cleaner's input; our reading).
+  - Applied to every cleaner, on HEEW (NB3) and BDG2 (NB6). Reported in total and split into M = 1 and code-3 cells.
+    On HEEW the code-3 part is where C-HEEW's own replacements fall, so it can judge C-HEEW there.
+  - **Wording:** the removed readings are "valid raw readings removed", never "false" or "wrong".
+  - **BDG2 (NB6, not yet built):** BDG2 has no provenance codes. How its reference cells are defined (the M = 1 /
+    code-3 split has no direct analogue there) is set when NB6 is built.
+- **Reference cells on HEEW (`results/evaluation_sets/vrr_reference_counts.csv`; before injection), all years / of
+  them code 3:** E 10,808,805 / 15,095; PV 3,504,903 / 15,142; C 6,861,806 / 44,084; H 3,484,322 / 54,683. In
+  2014–2017: E 4,711,731 / 7,889; PV 1,570,743 / 5,970; C 2,895,340 / 19,176; H 1,517,306 / 17,070. (Code-3 part = E^rep
+  minus the E^rep cells at G/B/C hours.)
+- **Earlier documents:** D27 item 6, D29d and F30 used "false-outlier rate" (M = 1 cells only); kept as written, with
+  a pointer here.
+- **Guide changes (v1.6):** §11 (measurements), §12 (fill quality), §16 (Fig 7), §17 (NB3 gate).
+- **Code:** `src/versions.py::reference_cells` (unit test `test_reference_cells`), `tools/evaluation_sets.py`
+  (reference counts), `tools/make_nb3_injection.py` (VRR per cleaner, with the split).

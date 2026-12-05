@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.6 (2026-12-05): v1.5 with D30 (evaluation set $\mathcal{E}^{\text{rep}}$; H2 split into (a) top 1 % and (b) replaced readings) in §2, §7 and §12. v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.6 (2026-12-05): v1.5 with D30 (evaluation set $\mathcal{E}^{\text{rep}}$; H2 split into (a) top 1 % and (b) replaced readings) in §2, §7 and §12, and D31 (the valid-reading removal rate VRR replaces the false-outlier rate) in §11, §12, §16 and §17. v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -362,8 +362,8 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | C-BDG2 | S-H-ESD outlier removal only (BDG2's released cleaning; D23), no guard (D28), no fill |
 
 - **Measurements:**
-  - Fill error FE (Eq. 13), by gap length, on the cells filled by every filling cleaner (C-lin, C-snaive, C-HEEW), with coverage per cleaner (D29). C0 and C-BDG2 do not fill: false-outlier rate and removals only.
-  - **False-outlier rate:** the share of true measured values that each cleaner deletes or replaces. This tests the mechanism behind H2 on known-good data.
+  - Fill error FE (Eq. 13), by gap length, on the cells filled by every filling cleaner (C-lin, C-snaive, C-HEEW), with coverage per cleaner (D29). C0 and C-BDG2 do not fill: VRR and removals only.
+  - **Valid-reading removal rate (VRR; D31):** the share of reference cells that a cleaner deletes or replaces. Reference cells are the valid raw readings: $M=1$ or code 3, minus the cells R5 removes, minus G, B and C hours (in NB3 also minus the injected cells). Reported for every cleaner on HEEW (NB3) and BDG2 (NB6), in total and split into $M=1$ and code-3 cells. The removed cells are "valid raw readings removed", never "false" or "wrong". This tests the mechanism behind H2 on valid readings.
   - Then the forecasting evaluation on injected cells: I, R and τ, with LightGBM and N-HiTS (to save compute).
 - **Seeds:** development seeds 100–104 for any setting choices, injecting in 2014–2017 only (D29); test seeds 0–9 run once, on 2014–2022. The smallest attainable Wilcoxon p with 10 seeds is 0.002.
 - **Fairness statement (playbook rule 6):** injected gaps copy HEEW's gap statistics. That favours no particular cleaner, but it is HEEW-shaped. The BDG2 transfer is the check on that.
@@ -379,7 +379,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | Effect of training on V0 | ΔMASE on $\mathcal{E}^{\text{meas}}$ between V0- and V1/V2-trained models; PE and MAE on $\mathcal{P}_{0.99}$ (H2a) and on $\mathcal{E}^{\text{rep}}$ (H2b; D30); MAE on $\mathcal{E}^{\text{del}}$. $\mathcal{E}^{\text{rep}}$ and $\mathcal{E}^{\text{del}}$ are reported apart from $\mathcal{E}^{\text{meas}}$ | RQ3 / H2 |
 | Ranking stability | Kendall τ_b, top-1 agreement, number of significant reversals | RQ4 / H3 |
 | Point accuracy | MASE (headline), MAE, RMSE; PV: daytime nMAE | Never MAPE |
-| Fill quality | FE (Eq. 13); false-outlier rate | Injection only |
+| Fill quality | FE (Eq. 13); valid-reading removal rate VRR (D31) | Injection only |
 | Significance | DM-HLN with HAC per series (Holm across pairs); Wilcoxon signed-rank across series; moving-block bootstrap (weekly blocks) | Report effect sizes with CIs, not only p-values |
 | Dose-response | Spearman ρ between a series' curated share and its Δτ or I | Tests H3 directly |
 
@@ -429,7 +429,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | Fig 4 | Inflation I and ratio R by model × horizon × variable | NB5 |
 | Fig 5 | Ranking bump chart: V0 / $\mathcal{E}^{\text{all}}$ → V1 / $\mathcal{E}^{\text{meas}}$ | NB5 |
 | Fig 6 | Peak bias PE by training version | NB5 |
-| Fig 7 | Injection: FE vs gap length per cleaner; false-outlier rates | NB3 |
+| Fig 7 | Injection: FE vs gap length per cleaner; VRR per cleaner | NB3 |
 | Fig 8 | Transfer to BDG2: I, R, τ per cleaner | NB6 |
 | Fig 9 | Protocol diagram (the basis for the graphical abstract) | NB7 |
 | Tab 1 | Data inventory + hash | P0 |
@@ -450,7 +450,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | P3 | Repo setup, `CLAUDE.md`, logs seeded with D01–D08 and F01–F10 (below); port the audit scripts to `src/audit/` | Audit numbers reproduced from the code (hash match, §5.1 counts identical) |
 | P4 / NB1 | Provenance mask (exact), flags Z/A/W, episode catalogue and figures | Tab 2 + Fig 1–3; counts equal the audit |
 | NB2 | Build V0–V3 + HEEW-R; data dictionary | Each version rebuilt from the hash; unit tests on R1–R8 |
-| NB3 | Injection benchmark on HEEW (dev seeds → freeze → test seeds once) | FE, false-outlier, I/R with known truth; "test seeds spent" logged |
+| NB3 | Injection benchmark on HEEW (dev seeds → freeze → test seeds once) | FE, VRR, I/R with known truth; "test seeds spent" logged |
 | NB4 | Forecasting benchmark: dev fold tuning → freeze → test folds once | All Tier A/B runs complete; "test folds spent" logged |
 | NB5 | Analysis: I, R, PE, τ, DM, dose-response; downstream §13 | `results_summary.md` §RQ2–RQ4 filled |
 | NB6 | BDG2 transfer (same frozen design) | Tab 7; `transfer_protocol.md` complete |

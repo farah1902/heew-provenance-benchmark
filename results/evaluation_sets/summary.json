@@ -7,7 +7,8 @@
  "checks": {
   "erep_inside_code3": true,
   "erep_not_in_EX_buildings": true,
-  "by_year_sums_to_total": true
+  "by_year_sums_to_total": true,
+  "reference_is_M1_plus_code3": true
  },
  "erep_buildings": [
   {
@@ -175,6 +176,64 @@
    "level": "CN04",
    "Erep": 0,
    "Magg_hours": 0
+  }
+ ],
+ "vrr_reference": [
+  {
+   "variable": "Electricity",
+   "years": "2014-2022",
+   "reference_cells": 10808805,
+   "M1_cells": 10793710,
+   "code3_cells": 15095
+  },
+  {
+   "variable": "Electricity",
+   "years": "2014-2017",
+   "reference_cells": 4711731,
+   "M1_cells": 4703842,
+   "code3_cells": 7889
+  },
+  {
+   "variable": "PV",
+   "years": "2014-2022",
+   "reference_cells": 3504903,
+   "M1_cells": 3489761,
+   "code3_cells": 15142
+  },
+  {
+   "variable": "PV",
+   "years": "2014-2017",
+   "reference_cells": 1570743,
+   "M1_cells": 1564773,
+   "code3_cells": 5970
+  },
+  {
+   "variable": "Cooling",
+   "years": "2014-2022",
+   "reference_cells": 6861806,
+   "M1_cells": 6817722,
+   "code3_cells": 44084
+  },
+  {
+   "variable": "Cooling",
+   "years": "2014-2017",
+   "reference_cells": 2895340,
+   "M1_cells": 2876164,
+   "code3_cells": 19176
+  },
+  {
+   "variable": "Heat",
+   "years": "2014-2022",
+   "reference_cells": 3484322,
+   "M1_cells": 3429639,
+   "code3_cells": 54683
+  },
+  {
+   "variable": "Heat",
+   "years": "2014-2017",
+   "reference_cells": 1517306,
+   "M1_cells": 1500236,
+   "code3_cells": 17070
   }
  ]
 }

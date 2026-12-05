@@ -67,6 +67,26 @@ class Cleaners(unittest.TestCase):
         self.assertEqual(y[400], 400 - 168)
         self.assertEqual(y[50], 50 + 168)
 
+    def test_seasonal_naive_equals_the_reference_loop(self):
+        def loop(x, period):                       # the first implementation (D27), kept here as the reference
+            x = np.atleast_2d(np.array(x, float)); n = x.shape[1]; src = x.copy(); out = x.copy(); todo = np.isnan(out)
+            for direction in (-1, 1):
+                k = 1
+                while todo.any() and k * period < n:
+                    sh = direction * k * period; cand = np.full_like(src, np.nan)
+                    if sh < 0:
+                        cand[:, -sh:] = src[:, :n + sh]
+                    else:
+                        cand[:, :n - sh] = src[:, sh:]
+                    take = todo & ~np.isnan(cand); out[take] = cand[take]; todo &= ~take; k += 1
+            return out
+        rng = np.random.default_rng(5)
+        for period, n in ((7, 100), (24, 24 * 9 + 5), (168, 168 * 6 + 1)):
+            x = rng.random((6, n)); x[rng.random(x.shape) < 0.6] = np.nan
+            x[0] = np.nan; x[1, :] = np.nan; x[1, -1] = 3.0
+            np.testing.assert_array_equal(cleaners.seasonal_naive(x, period), loop(x, period))
+            np.testing.assert_array_equal(cleaners.seasonal_naive(x[2], period), loop(x[2], period)[0])
+
     def test_c_lin_fills_short_gaps_only(self):
         x = np.arange(20.0)[None, :]
         x[0, 3:5] = nan

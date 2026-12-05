@@ -150,16 +150,17 @@ def inject_nested(rng: np.random.Generator, elig: np.ndarray, rates, model: dict
     reached = {r: r in masks for r in rates}
     for r in pending:                                        # not reached (redraw limit): keep what was drawn
         masks[r] = mask.copy()
+    sizes = {r: int(masks[r].sum()) for r in rates}
     for e in events:
         e["redraws_total"] = redraws
-        e["first_rate"] = _first_rate(e, masks, rates)
+        e["first_rate"] = _first_rate(e, sizes, rates)
     return masks, events, dict(targets=targets, eligible=total, redraws=redraws, reached=reached)
 
 
-def _first_rate(e: dict, masks: dict, rates) -> float:
-    """Smallest rate whose mask contains this event (its order is within that rate's prefix)."""
+def _first_rate(e: dict, sizes: dict, rates) -> float:
+    """Smallest rate whose mask contains this event (its order is within that rate's prefix). sizes: cells per mask."""
     for r in rates:
-        if e["cum_cells"] <= int(masks[r].sum()):
+        if e["cum_cells"] <= sizes[r]:
             return r
     return rates[-1]
 

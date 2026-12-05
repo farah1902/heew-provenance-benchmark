@@ -198,3 +198,14 @@ Source: `results/nb3_injection/` (NB3 run 2026-12-05; 50 checks true; runtime 30
 | False-outlier rate 2014–2017, C-BDG2 / C-HEEW at 0.5 / 2 / 8 % (C0, C-lin, C-snaive: 0) | E 0.364 % / 0.0000 %, 0.395 % / 0.0000 %, 0.394 % / 0.0000 %; PV 2.457 % / 0.0021 %, 2.794 % / 0.0049 %, 3.024 % / 0.0144 %; C 0.411 % / 0.0007 %, 0.419 % / 0.0007 %, 0.430 % / 0.0079 %; H 0.825 % / 0.0000 %, 0.836 % / 0.0000 %, 0.855 % / 0.0000 % | `smoke_false_outliers.csv` |
 | C-BDG2 at 8 %, all years: truth cells deleted (buildings) / all cells with a value removed | E 34,610 (84) / 47,325; PV 59,325 (43) / 61,892; C 24,829 (45) / 60,328; H 21,546 (28) / 65,915 | `smoke_false_outliers.csv` |
 | C-HEEW at 8 %, all years: truth cells replaced / deleted; all cells with a value deleted (−1) | E 30 / 0; 37; PV 298 / 0; 0; C 561 / 7; 873,238; H 0 / 0; 1,971,691 | `smoke_false_outliers.csv` |
+## VRR reference cells on HEEW (D31)
+
+Source: `results/evaluation_sets/vrr_reference_counts.csv` (`tools/evaluation_sets.py`, 2026-12-05). Reference cells =
+M = 1 or code 3, minus R5 cells, minus G/B/C hours (before injection).
+
+| Variable | All years: reference cells (M = 1 / code 3) | 2014–2017: reference cells (M = 1 / code 3) |
+|---|---|---|
+| Electricity | 10,808,805 (10,793,710 / 15,095) | 4,711,731 (4,703,842 / 7,889) |
+| PV | 3,504,903 (3,489,761 / 15,142) | 1,570,743 (1,564,773 / 5,970) |
+| Cooling | 6,861,806 (6,817,722 / 44,084) | 2,895,340 (2,876,164 / 19,176) |
+| Heat | 3,484,322 (3,429,639 / 54,683) | 1,517,306 (1,500,236 / 17,070) |

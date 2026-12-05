@@ -28,27 +28,34 @@ WEEK = 168
 
 
 def seasonal_naive(x: np.ndarray, period: int = WEEK) -> np.ndarray:
-    """Fill NaN cells of each row from t - period * k (smallest k), else t + period * k."""
+    """Fill NaN cells of each row from t - period * k (smallest k >= 1 with a value), else t + period * k (smallest k).
+
+    Vectorised: each row is cut into weeks (period columns per week); within each hour-of-week the last earlier value
+    is carried forward, then the first later value backward. Only the input's own values are used as sources (fills
+    never chain). Same output as the loop over k (unit test against the reference loop).
+    """
     x = np.array(x, float, copy=True)
     one = x.ndim == 1
     x = np.atleast_2d(x)
-    n = x.shape[1]
-    src = x.copy()
-    out = x.copy()
-    todo = np.isnan(out)
-    for direction in (-1, 1):
-        k = 1
-        while todo.any() and k * period < n:
-            sh = direction * k * period
-            cand = np.full_like(src, np.nan)
-            if sh < 0:
-                cand[:, -sh:] = src[:, :n + sh]
-            else:
-                cand[:, :n - sh] = src[:, sh:]
-            take = todo & ~np.isnan(cand)
-            out[take] = cand[take]
-            todo &= ~take
-            k += 1
+    r, n = x.shape
+    w = -(-n // period)
+    pad = np.full((r, w * period), np.nan)
+    pad[:, :n] = x
+    cube = pad.reshape(r, w, period)
+    has = ~np.isnan(cube)
+    idx = np.where(has, np.arange(w)[None, :, None], -1)
+    prev = np.maximum.accumulate(idx, axis=1)                       # last week index with a value, up to this week
+    nxt = np.where(has, np.arange(w)[None, :, None], w)
+    nxt = np.minimum.accumulate(nxt[:, ::-1], axis=1)[:, ::-1]      # first week index with a value, from this week
+    out = cube.copy()
+    todo = ~has
+    use_prev = todo & (prev >= 0)
+    ii, ww, pp = np.nonzero(use_prev)
+    out[ii, ww, pp] = cube[ii, prev[ii, ww, pp], pp]
+    use_next = todo & ~use_prev & (nxt < w)
+    ii, ww, pp = np.nonzero(use_next)
+    out[ii, ww, pp] = cube[ii, nxt[ii, ww, pp], pp]
+    out = out.reshape(r, w * period)[:, :n]
     return out[0] if one else out
 
 

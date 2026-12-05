@@ -82,3 +82,4 @@ Every output file and column. Add a row whenever a file is created.
 | `results/evaluation_sets/erep_counts.csv` | variable, level (buildings; Total, CN01-CN04), code3_cells, removed_by_R5, Erep (cells for buildings, hours for aggregates), buildings_with_Erep, Erep_at_GBC_hours, Erep_in_Z, Erep_EX_buildings, Magg_hours (aggregates, for comparison) | E^rep counts (D30) | `tools/evaluation_sets.py` |
 | `results/evaluation_sets/erep_by_year.csv` | variable, year, buildings_cells, Total_hours, CN01_hours … CN04_hours | E^rep per year (D30) | `tools/evaluation_sets.py` |
 | `results/evaluation_sets/summary.json` | tool, versions, definition, checks, erep_buildings, erep_aggregates | E^rep summary | `tools/evaluation_sets.py` |
+| `results/evaluation_sets/vrr_reference_counts.csv` | variable, years (2014-2022, 2014-2017), reference_cells, M1_cells, code3_cells | VRR reference cells before injection (D31) | `tools/evaluation_sets.py` |
