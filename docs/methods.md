@@ -226,3 +226,10 @@ minus R5 cells, minus G/B/C hours; in NB3 minus the injected cells. VRR = (refer
 replaces) / (reference cells), per cleaner × variable × rate × seed, in total and split into the M = 1 and code-3
 parts; for all years and for 2014–2017. A cell is "changed" when it had a valid value in the cleaner's input and the
 output is NaN (deleted) or differs from it (replaced; C-HEEW: relative tolerance 1e-9).
+**NB3 on the development seeds (D31–D33; `tools/make_nb3_injection.py`).** Seeds 100–104, injection in 2014–2017.
+Per seed the masks are drawn as above (seed 100 reproduces the smoke run's masks; checked against their SHA-256).
+Each cleaner runs on each (variable, rate) matrix. FE per injected cell as above; **main result A** on the cells
+filled by C-lin, C-snaive and C-HEEW (bins 1, 2–3 h), **main result B** on the cells filled by C-snaive and C-HEEW
+(bins 1, 2–3, 4–24, > 24 h); each on all cells, truth > 0, and for PV daytime cells (the (month, hour) pairs where
+≥ 50 % of the M = 1 PV cells of 2014–2016 are > 0). Per seed: FE mean and median; pooled over the seeds: mean and
+sample s.d. of the per-seed values. VRR per cleaner (D31). Realised rate = injected / eligible cells.

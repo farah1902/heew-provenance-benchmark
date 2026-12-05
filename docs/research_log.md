@@ -214,3 +214,11 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   development seeds, output unchanged: C-snaive vectorised (0.3 s instead of 47.5 s on the Electricity matrix;
   identical output, and a unit test against the first loop implementation), and `injection._first_rate` takes the
   mask sizes computed once instead of summing each mask for every event.
+- **Step 4 (D32, fill-error reporting):** guide §11, §12. NB3 generator rewritten for the development seeds 100–104:
+  two passes (masks and tags for all seeds, then the holiday decision of D33, then cleaners and measures per seed),
+  main results A and B, truth > 0, PV daytime (measured-PV climatology), VRR with its split, realised rates, pooling
+  (mean ± s.d. over seeds), and a check that seed 100 reproduces the smoke run's mask hashes. The generator also holds
+  the D33 targeted placement (`src/injection.py::inject_targeted`, `mask_from_gaps`; 2 unit tests; 55 tests pass).
+  One new test failed at first (its fixture had room for only about 21 non-touching holiday gaps, it asked for 25);
+  the fixture was fixed, not the code. A dry run of the notebook code on seeds 100–101, PV only, output in the
+  scratch folder, ran before the commit.

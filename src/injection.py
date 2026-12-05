@@ -22,6 +22,13 @@ Definitions (D27, accepted with D29):
   it covers; adjacent events in a column form one gap). Tags, not exclusive: peak (the gap covers the building's
   highest M = 1 hour of a calendar day it touches), holiday (an hour on a US federal holiday, pandas
   USFederalHolidayCalendar; guide §8 fallback), season_edge (an hour in March, April, October or November).
+- Targeted placement for the holiday tag (D33): only for the (variable, rate) pairs whose holiday gaps, pooled over
+  the development seeds, are fewer than 200. For such a pair and seed, extra building gaps are added to a copy of the
+  main mask until the seed has HOLIDAY_GAPS_PER_SEED holiday gaps: community drawn in proportion to its eligible
+  cells, member uniform, length from the building gap lengths, start uniform among the positions where the member is
+  eligible for the whole length, the gap covers at least one holiday hour, and it neither overlaps nor touches an
+  injected cell (so each extra event is one gap). Used only for the holiday tag's fill error and gap count; the main
+  masks and every other result are unchanged.
 """
 from __future__ import annotations
 
@@ -39,6 +46,8 @@ DEV_YEARS = (2014, 2017)               # D29b: development seeds inject only her
 TEST_YEARS = (2014, 2022)              # D29b: test seeds (not run yet)
 SEASON_EDGE_MONTHS = (3, 4, 10, 11)    # D29c
 LENGTH_BINS = ("1", "2-3", "4-24", ">24")
+HOLIDAY_GAPS_POOLED_MIN = 200          # D33: pooled over the development seeds, per variable x rate
+HOLIDAY_GAPS_PER_SEED = -(-HOLIDAY_GAPS_POOLED_MIN // len(DEV_SEEDS))   # 40: target per seed when placement is targeted
 
 
 def raw_missing(raw: np.ndarray) -> np.ndarray:
@@ -170,6 +179,56 @@ def inject(rng: np.random.Generator, elig: np.ndarray, rate: float, model: dict,
     """Inject gaps into one group at one rate. elig: (n_members, NT) bool. Returns (mask, events)."""
     masks, events, _ = inject_nested(rng, elig, (rate,), model, max_redraw)
     return masks[rate], events
+
+
+def inject_targeted(rng: np.random.Generator, groups: list, mask: np.ndarray, model: dict, hours: np.ndarray,
+                    n_gaps: int, max_redraw: int = 1000) -> tuple[np.ndarray, list[dict], dict]:
+    """Targeted placement of n_gaps extra building gaps that each cover at least one hour of `hours` (D33).
+
+    groups: list of (rows, elig) with rows indexing the full matrix and elig (len(rows), NT) bool; mask: (n, NT) bool,
+    the injected cells already in place (left unchanged). Returns (extra mask, events, info)."""
+    extra = np.zeros_like(mask)
+    w = np.array([el.sum() for _, el in groups], float)
+    hours = np.asarray(hours, bool)
+    ch = np.r_[0, np.cumsum(hours)]
+    lengths = np.asarray(model["building_lengths"])
+    events, redraws = [], 0
+    if n_gaps <= 0 or w.sum() == 0 or len(lengths) == 0:
+        return extra, events, dict(n_gaps=max(n_gaps, 0), placed=0, redraws=0, reached=n_gaps <= 0)
+    while len(events) < n_gaps and redraws <= max_redraw * 10:
+        gi = int(rng.choice(len(groups), p=w / w.sum()))
+        rows, el = groups[gi]
+        i = int(rng.integers(0, len(rows)))
+        L = int(rng.choice(lengths))
+        row = int(rows[i])
+        taken = mask[row] | extra[row]
+        near = taken.copy()
+        near[1:] |= taken[:-1]
+        near[:-1] |= taken[1:]
+        free = el[i] & ~near
+        nt = len(free)
+        if L > nt:
+            redraws += 1
+            continue
+        cf = np.r_[0, np.cumsum(free)]
+        s = np.arange(nt - L + 1)
+        cand = np.flatnonzero((cf[s + L] - cf[s] == L) & (ch[s + L] - ch[s] > 0))
+        if not len(cand):
+            redraws += 1
+            continue
+        s0 = int(rng.choice(cand))
+        extra[row, s0:s0 + L] = True
+        events.append(dict(order=len(events), kind="building", group=gi, member=i, row=row, start=s0, length=L,
+                           cells=L, redraws_so_far=redraws))
+    return extra, events, dict(n_gaps=n_gaps, placed=len(events), redraws=redraws, reached=len(events) >= n_gaps)
+
+
+def mask_from_gaps(gaps: pd.DataFrame, shape: tuple) -> np.ndarray:
+    """Inverse of gap_runs: (n, NT) bool with the cells of every gap (row, start, length)."""
+    m = np.zeros(shape, bool)
+    for row, s, L in gaps[["row", "start", "length"]].itertuples(index=False):
+        m[row, s:s + L] = True
+    return m
 
 
 def gap_runs(mask: np.ndarray) -> pd.DataFrame:

@@ -162,3 +162,35 @@ class NestedAndTags(unittest.TestCase):
         self.assertTrue(np.isnan(y[0, :48]).all())                    # leading run: -1 in HEEW -> NaN here
         self.assertFalse(changed[0, :48].any())                       # those cells had no value
 
+
+class TargetedHoliday(unittest.TestCase):
+    """D33: targeted placement for the holiday tag."""
+
+    def test_extra_gaps_cover_a_holiday_and_never_touch_injected_cells(self):
+        n, nt = 8, 2000
+        hours = np.zeros(nt, bool); hours[[100, 101, 900, 1500]] = True; hours[::97] = True   # room for 25 gaps
+        mask = np.zeros((n, nt), bool); mask[0, 95:100] = True; mask[3, 890:905] = True
+        el = np.ones((4, nt), bool); el[1, :] = False
+        groups = [(np.arange(4), el), (np.arange(4, 8), np.ones((4, nt), bool))]
+        model = dict(building_lengths=np.array([1, 3, 12]))
+        extra, ev, info = inj.inject_targeted(np.random.default_rng(7), groups, mask, model, hours, 25)
+        self.assertTrue(info["reached"]); self.assertEqual(len(ev), 25)
+        self.assertFalse((extra & mask).any())
+        g = inj.gap_runs(mask | extra)
+        g_extra = inj.gap_runs(extra)
+        self.assertEqual(len(g), len(inj.gap_runs(mask)) + len(g_extra))       # each extra event is its own gap
+        self.assertEqual(len(g_extra), 25)
+        ch = np.r_[0, np.cumsum(hours)]
+        self.assertTrue(all(ch[s + L] - ch[s] > 0 for s, L in zip(g_extra.start, g_extra.length)))
+        self.assertFalse(extra[1].any())                                         # row 1 is never eligible
+        extra2, _, _ = inj.inject_targeted(np.random.default_rng(7), groups, mask, model, hours, 25)
+        self.assertTrue(np.array_equal(extra, extra2))
+        self.assertTrue(np.array_equal(inj.mask_from_gaps(g, mask.shape), mask | extra))
+
+    def test_nothing_needed(self):
+        mask = np.zeros((2, 50), bool)
+        extra, ev, info = inj.inject_targeted(np.random.default_rng(1), [(np.arange(2), np.ones((2, 50), bool))],
+                                              mask, dict(building_lengths=np.array([2])), np.ones(50, bool), 0)
+        self.assertFalse(extra.any()); self.assertEqual(ev, []); self.assertTrue(info["reached"])
+        self.assertEqual(inj.HOLIDAY_GAPS_PER_SEED, 40)
+

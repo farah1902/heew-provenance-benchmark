@@ -495,7 +495,7 @@ Template:
   per seed; that is decided on the development seeds and recorded then (not yet: only seed 100 is run).
   *Seed 100 (2026-12-05):* holiday has fewer than 200 gaps at 0.5 % and 2 % for every variable (7–147); peak and
   season edge have ≥ 266 everywhere (F30). Decision pending seeds 101–104.
-- **d. Fill error on common cells.** FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
+- **d. Fill error on common cells** (extended by [D32](#d32): this set is main result A). FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
   (C-lin, C-snaive, C-HEEW) whose building has a scale; coverage (share of injected cells filled) per cleaner
   separately. C0 and C-BDG2 do not fill: only their false-outlier rate (now the VRR, [D31](#d31)) and removals are
   reported.
@@ -555,3 +555,28 @@ Template:
 - **Guide changes (v1.6):** §11 (measurements), §12 (fill quality), §16 (Fig 7), §17 (NB3 gate).
 - **Code:** `src/versions.py::reference_cells` (unit test `test_reference_cells`), `tools/evaluation_sets.py`
   (reference counts), `tools/make_nb3_injection.py` (VRR per cleaner, with the split).
+<a id="d32"></a>
+### D32 — Fill error as main results A (short gaps) and B (all gaps), on all cells and truth > 0, PV daytime; realised rates [guide deviation] [evaluation, NB3]
+- **Request or reason:** author's decision (2026-12-05) on F30 (the common cells of D29d lie only in gaps ≤ 3 h).
+- **Change:**
+  - **Main result A (short gaps):** C-lin vs C-snaive vs C-HEEW on the cells all three filled (D29d's set), bins
+    1 h and 2–3 h.
+  - **Main result B (all gaps):** C-snaive vs C-HEEW on the cells both filled, bins 1, 2–3, 4–24 and > 24 h. (The
+    smoke run's information rows, `snaive_heew_info`, become this main result.)
+  - Each on **all cells** and on **cells with truth > 0** (needed for PV and Heat); **PV also on daytime cells**.
+  - Only buildings with an FE scale (Eq. 7), as before. Per seed: FE mean and median; pooled: mean and s.d. over the
+    seeds of the per-seed values. Coverage per cleaner.
+  - The **realised injected rate** (injected / eligible cells) is reported per rate level, next to the nominal rate
+    (per seed; mean, s.d., min, max over seeds).
+- **PV daytime: the measured-PV climatology** (one of the two options offered; our choice): daytime = the (month,
+  hour) pairs where ≥ 50 % of the M = 1 PV cells of 2014–2016 are > 0. Reasons (computed in this session from the NB2
+  flags and the raw PV data): about 18 % of the measured PV readings between 21:00 and 04:00 are > 0, so "truth > 0"
+  does not remove the night; and the hours with mostly positive readings shift with the season, from 07–17 in
+  November–December to 05–19 in May–July. A fixed 06–18 window would include 06:00 in November–February, when fewer
+  than half the readings are > 0, and leave out 19:00 in April–August, when more than half are. Only training years of
+  the development fold are used. Written to `results/nb3_injection/pv_daytime.csv`. The guide's PV daytime nMAE
+  (Eq. 7) does not define daytime either; using the same climatology there is proposed, not decided.
+- **Guide changes (v1.6):** §11 (measurements), §12 (fill quality).
+- **Code:** `tools/make_nb3_injection.py` (§3 PV daytime, §6 `score`, §7 pooling); outputs `dev_fill_error.csv`,
+  `dev_pooled_fill_error.csv`, `dev_fill_error_by_tag.csv`, `dev_pooled_fill_error_by_tag.csv`,
+  `dev_pooled_injection.csv`, `pv_daytime.csv`.
