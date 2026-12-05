@@ -21,7 +21,11 @@ REPO = Path(__file__).resolve().parents[1]
 REF = REPO / "docs" / "HEEW_audit.md"
 AUD = REPO / "results" / "audit"
 NEW = AUD / "HEEW_audit.md"
-EXPECTED_DIFF = {"(header)", "Scripts and outputs"}   # runtime/environment rows; script line counts after the port
+# rows allowed to differ: (heading, first cell). Runtimes change every run; script line counts changed with the port.
+EXPECTED_ROWS = {("HEEW dataset: data-quality audit", "Total runtime")}
+EXPECTED_TABLES = {"Scripts and outputs"}
+# columns allowed to differ (wall-clock seconds of the authors' scripts in the re-run)
+EXPECTED_COLS = {"5.8 Running the authors' code on the released raw data": {"seconds"}}
 
 
 def tables_by_heading(text: str) -> list[tuple[str, int, list[str]]]:
@@ -88,11 +92,33 @@ def main() -> int:
         same = sorted(k for k in A if k in B and A[k] == B[k])
         differ = sorted(k for k in A if k in B and A[k] != B[k])
         only = sorted(set(A) ^ set(B))
+        def drop_cols(t, head):
+            cells = [[c.strip() for c in r.strip("|").split("|")] for r in t]
+            keep = [i for i, c in enumerate(cells[0]) if c not in EXPECTED_COLS.get(head, set())]
+            return ["| " + " | ".join(r[i] for i in keep) + " |" for r in cells]
+
+        def row_diff(a, b, head):
+            a, b = drop_cols(a, head), drop_cols(b, head)
+            ka = {r.split("|")[1].strip(): r for r in a[2:]}
+            kb = {r.split("|")[1].strip(): r for r in b[2:]}
+            return sorted(k for k in set(ka) | set(kb) if ka.get(k) != kb.get(k)) + (["(header row)"] if a[:2] != b[:2] else [])
+        rows = {f"{h} #{k}": row_diff(A[(h, k)], B[(h, k)], h) for h, k in differ}
+        expected = {t: (r or [f"only columns {sorted(EXPECTED_COLS[t.rsplit(' #', 1)[0]])}"])
+                    for t, r in rows.items() if t.rsplit(" #", 1)[0] in EXPECTED_TABLES
+                    or all((t.rsplit(" #", 1)[0], x) in EXPECTED_ROWS for x in r)}
         res["report_tables"] = dict(
             reference_tables=len(A), regenerated_tables=len(B), identical=len(same),
-            differing_expected=[f"{h} #{k}" for h, k in differ if h in EXPECTED_DIFF],
-            differing_unexpected=[f"{h} #{k}" for h, k in differ if h not in EXPECTED_DIFF],
+            differing_expected=expected,
+            differing_unexpected={t: r for t, r in rows.items() if t not in expected},
             missing_or_extra=[f"{h} #{k}" for h, k in only])
+        # whole text, line endings ignored, after undoing the path rename of the port (D10)
+        import difflib
+        la = ref.splitlines()
+        lb = [re.sub(r"(results|src)/audit/", "audit/", l) for l in NEW.read_text(encoding="utf-8").splitlines()]
+        dl = [l for l in difflib.unified_diff(la, lb, lineterm="", n=0)
+              if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+        res["report_text"] = dict(reference_lines=len(la), regenerated_lines=len(lb),
+                                  changed_lines_after_path_rename=dl)
     else:
         res["report_tables"] = "results/audit/HEEW_audit.md not built yet"
 

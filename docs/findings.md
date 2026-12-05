@@ -92,6 +92,10 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Evidence:** `results/audit/repro_check.json`: archive SHA-256 and size equal the audit header
   (`6e206eec…2726`, 244,469,660 bytes); the §5.1 table is identical in all 36 cells and equal to `sec5.json`. In
   addition, `results/audit/imputation_mask.npz` equals the P0 mask in every cell (4 variables × 147 × 78,888;
-  0 differing) and `imputation_mask_summary.csv` is identical.
+  0 differing) and `imputation_mask_summary.csv` is identical. The full report rebuilt from the repository
+  (`results/audit/HEEW_audit.md`, including the 27-min re-run of the authors' code) has 82 of 82 tables; 79 are
+  identical and 3 differ only in run times (2 tables) and in the line counts of 4 ported scripts. Over the whole text
+  (1,822 lines each, ported paths mapped back), 8 lines differ, all of them run times, the run instruction or
+  script line counts. The re-run again gives 0 differing cells against the published files (§5.8).
 - **Reading:** the P3 gate (guide §17) is met; F01–F10 rest on code in this repository.
 - **Paper:** data availability; reproducibility statement.

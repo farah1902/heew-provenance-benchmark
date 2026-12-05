@@ -5,7 +5,7 @@ Usage: python -E -P a05b_run_authors_code.py <work_dir>
 
 The authors' scripts use relative paths ('raw data/*.csv', '处理后的文件', '最终文件',
 'kmeans和倍比法修正后的文件'), so each pipeline runs with cwd = a fresh copy in <work_dir>.
-Deviations needed to make the code run at all (recorded in out/sec5_repro.json):
+Deviations needed to make the code run at all (recorded in results/audit/out/sec5_repro.json):
   1. energy and weather raw files are put in separate 'raw data' folders: the energy
      script drops a 'Total Energy' column and the weather script drops 'Wind'/'Condition',
      so each crashes on the other's file.
@@ -25,7 +25,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from common import GH, REPO, SETS, ENERGY_FILES, WEATHER_FILE, save_json
+from common import GH, OUT, REPO, SETS, ENERGY_FILES, WEATHER_FILE, save_json
 
 work = os.path.abspath(sys.argv[1])
 CLEAN_DIR = "处理后的文件"
@@ -90,7 +90,7 @@ def compare(final_dir, files, kind):
             r[f"{c}|max_abs_diff"] = float(np.nanmax(d)) if len(d) else 0.0
         rows.append(r)
     df = pd.DataFrame(rows)
-    df.to_csv(os.path.join(os.path.dirname(__file__), "out", f"sec5_repro_{kind}.csv"), index=False)
+    df.to_csv(OUT / f"sec5_repro_{kind}.csv", index=False)
     return df
 
 

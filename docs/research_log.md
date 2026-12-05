@@ -35,3 +35,12 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   `gh api repos/buds-lab/building-data-genome-project-2/{license,contents/LICENSE,readme}`;
   `curl zenodo.org/api/records?q="building-data-genome-project-2"`.
 - **Open:** BDG2 version choice (author, before NB6); full-report comparison after a05b.
+
+## 2026-12-05 — P3 step 4: full audit rebuilt and compared
+- **Done:** first ported a05b run failed when writing its comparison CSV (script-relative `out/` path, missed by the
+  port); fixed to use `OUT` (D10 item 6) and re-run: authors' scripts 1,460 s + 119 s + 3 s + 2 s, exit code 0, then
+  a05c, a10, a11. `tools/check_audit_repro.py` now also compares every report table and the whole text.
+- **Result:** gate PASS; 79 of 82 tables identical, the 3 others differ only in run times and script line counts;
+  8 changed lines in 1,822 after mapping the ported paths back (F11). `results/audit/repro_check.json`.
+- **Open:** BDG2 version choice (D11, author). Next phase: P4 / NB1 (provenance mask as a module, flags Z/A/W,
+  episode catalogue and figures).

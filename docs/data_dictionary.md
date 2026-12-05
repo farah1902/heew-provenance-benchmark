@@ -12,3 +12,5 @@ Every output file and column. Add a row whenever a file is created.
 | `results/audit/paper/table1_transcribed.csv`, `table4_ranges.csv` | paper Table 1 (load codes, PV ticks) and Table 4 ranges | PV ticks transcribed by eye from the page image | `src/audit/a_paper_tables.py` |
 | `results/audit/repro_check.json` | hash, sec5_1, report_tables | P3 gate check against `docs/HEEW_audit.md` | `tools/check_audit_repro.py` |
 | `results/audit/cache/` (git-ignored) | `{cleaned,raw}_{E,PV,C,H,TE,GHG}.npy` (152, 78,888) float64; weather pickles; file/column/time tables; `zip_sha256.txt` | numeric cache of every CSV, ≈ 1.1 GB | `src/audit/a00_build_cache.py` |
+| `results/audit/HEEW_audit.md` | — | the audit report rebuilt from this repository (compare with `docs/HEEW_audit.md`) | `src/audit/a11_build_report.py` |
+| `results/audit/out/sec5_repro*.json/csv` | per file × column: n_diff, n_diff_gt_0.0015, max_abs_diff | re-run of the authors' code vs published files | `src/audit/a05b_run_authors_code.py` |
