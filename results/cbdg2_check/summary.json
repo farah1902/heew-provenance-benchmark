@@ -2,99 +2,134 @@
  "release": "buds-lab-building-data-genome-project-2-3d0cbaf",
  "zip_md5": "44393dc4cf61e84dec105e955368c890",
  "zip_md5_ok": true,
- "runtime_s": 320.9,
+ "runtime_s": 338.5,
  "gate": {
   "agree_min_pct": 99.5,
   "found_min_pct": 97.0,
   "excluded_columns": 140,
-  "passes": false,
-  "pooled_passes": false
+  "passes": true,
+  "pooled_passes": true
+ },
+ "numeric_path": {
+  "dtype": "float64",
+  "stl": "closed-form periodic robust STL (versions.stl_periodic)",
+  "esd": "numpy median/MAD, scipy.stats.t.ppf",
+  "numpy": "1.26.4",
+  "scipy": "1.12.0",
+  "pandas": "2.2.0"
  },
  "shesd_status": [
   {
    "meter": "electricity",
    "columns": 1578,
-   "guard_columns": 23,
-   "guard_columns_release_cleaned": 23,
-   "release_removals_in_guard_columns": 5042,
-   "shesd_ok": 1090,
-   "shesd_none": 463,
-   "shesd_guard": 23,
+   "rounding_level_columns": 23,
+   "rounding_level_columns_release_cleaned": 23,
+   "rounding_level_columns_ours_at_cap": 16,
+   "rounding_level_cleaned_columns_release_at_cap": 15,
+   "release_removals_in_rounding_level_cleaned_columns": 5042,
+   "shesd_ok": 1108,
+   "shesd_none": 468,
    "shesd_empty": 2
   },
   {
    "meter": "chilledwater",
    "columns": 555,
-   "guard_columns": 68,
-   "guard_columns_release_cleaned": 66,
-   "release_removals_in_guard_columns": 21041,
-   "shesd_ok": 362,
-   "shesd_none": 120,
-   "shesd_guard": 68,
+   "rounding_level_columns": 68,
+   "rounding_level_columns_release_cleaned": 66,
+   "rounding_level_columns_ours_at_cap": 64,
+   "rounding_level_cleaned_columns_release_at_cap": 61,
+   "release_removals_in_rounding_level_cleaned_columns": 21041,
+   "shesd_ok": 427,
+   "shesd_none": 123,
    "shesd_empty": 5
   },
   {
    "meter": "gas",
    "columns": 177,
-   "guard_columns": 54,
-   "guard_columns_release_cleaned": 50,
-   "release_removals_in_guard_columns": 16201,
-   "shesd_ok": 111,
-   "shesd_guard": 54,
-   "shesd_none": 12
+   "rounding_level_columns": 54,
+   "rounding_level_columns_release_cleaned": 50,
+   "rounding_level_columns_ours_at_cap": 49,
+   "rounding_level_cleaned_columns_release_at_cap": 45,
+   "release_removals_in_rounding_level_cleaned_columns": 16201,
+   "shesd_ok": 164,
+   "shesd_none": 13
   },
   {
    "meter": "hotwater",
    "columns": 185,
-   "guard_columns": 61,
-   "guard_columns_release_cleaned": 56,
-   "release_removals_in_guard_columns": 18178,
-   "shesd_ok": 105,
-   "shesd_guard": 61,
-   "shesd_none": 19
+   "rounding_level_columns": 61,
+   "rounding_level_columns_release_cleaned": 56,
+   "rounding_level_columns_ours_at_cap": 59,
+   "rounding_level_cleaned_columns_release_at_cap": 53,
+   "release_removals_in_rounding_level_cleaned_columns": 18178,
+   "shesd_ok": 165,
+   "shesd_none": 20
   },
   {
    "meter": "irrigation",
    "columns": 37,
-   "guard_columns": 33,
-   "guard_columns_release_cleaned": 32,
-   "release_removals_in_guard_columns": 6962,
-   "shesd_guard": 33,
-   "shesd_ok": 4
+   "rounding_level_columns": 33,
+   "rounding_level_columns_release_cleaned": 32,
+   "rounding_level_columns_ours_at_cap": 21,
+   "rounding_level_cleaned_columns_release_at_cap": 19,
+   "release_removals_in_rounding_level_cleaned_columns": 6962,
+   "shesd_ok": 32,
+   "shesd_none": 5
   },
   {
    "meter": "solar",
    "columns": 5,
-   "guard_columns": 1,
-   "guard_columns_release_cleaned": 1,
-   "release_removals_in_guard_columns": 349,
-   "shesd_ok": 3,
-   "shesd_guard": 1,
+   "rounding_level_columns": 1,
+   "rounding_level_columns_release_cleaned": 1,
+   "rounding_level_columns_ours_at_cap": 1,
+   "rounding_level_cleaned_columns_release_at_cap": 1,
+   "release_removals_in_rounding_level_cleaned_columns": 349,
+   "shesd_ok": 4,
    "shesd_empty": 1
   },
   {
    "meter": "steam",
    "columns": 370,
-   "guard_columns": 34,
-   "guard_columns_release_cleaned": 30,
-   "release_removals_in_guard_columns": 8982,
-   "shesd_ok": 246,
-   "shesd_none": 71,
-   "shesd_guard": 34,
+   "rounding_level_columns": 34,
+   "rounding_level_columns_release_cleaned": 30,
+   "rounding_level_columns_ours_at_cap": 29,
+   "rounding_level_cleaned_columns_release_at_cap": 26,
+   "release_removals_in_rounding_level_cleaned_columns": 8982,
+   "shesd_ok": 276,
+   "shesd_none": 75,
    "shesd_empty": 19
   },
   {
    "meter": "water",
    "columns": 146,
-   "guard_columns": 63,
-   "guard_columns_release_cleaned": 57,
-   "release_removals_in_guard_columns": 14318,
-   "shesd_ok": 78,
-   "shesd_guard": 63,
-   "shesd_none": 3,
+   "rounding_level_columns": 63,
+   "rounding_level_columns_release_cleaned": 57,
+   "rounding_level_columns_ours_at_cap": 49,
+   "rounding_level_cleaned_columns_release_at_cap": 42,
+   "release_removals_in_rounding_level_cleaned_columns": 14318,
+   "shesd_ok": 127,
+   "shesd_none": 17,
    "shesd_empty": 2
   }
  ],
+ "residual_D28_cleaned_columns": {
+  "rounding_level": {
+   "columns": 315,
+   "columns_differing": 21,
+   "release_removed": 91073,
+   "ours_removed": 92728,
+   "extra_cells": 2225,
+   "missed_cells": 570
+  },
+  "other": {
+   "columns": 2598,
+   "columns_differing": 16,
+   "release_removed": 363540,
+   "ours_removed": 363548,
+   "extra_cells": 38,
+   "missed_cells": 30
+  }
+ },
  "best_variant_per_meter": {
   "chilledwater": "cbdg2",
   "electricity": "cbdg2",
@@ -110,11 +145,11 @@
    "meter": "electricity",
    "columns": 1534,
    "raw_values": 25986446,
-   "agree_raw_value_cells_pct": 99.9805,
+   "agree_raw_value_cells_pct": 99.997,
    "release_removed": 192102,
-   "removed_in_both": 187046,
-   "release_removals_found_pct": 97.3681,
-   "ours_removed": 187067,
+   "removed_in_both": 191892,
+   "release_removals_found_pct": 99.8907,
+   "ours_removed": 192457,
    "agree_ok": true,
    "found_ok": true,
    "passes": true
@@ -123,108 +158,234 @@
    "meter": "chilledwater",
    "columns": 511,
    "raw_values": 8578411,
-   "agree_raw_value_cells_pct": 99.7547,
+   "agree_raw_value_cells_pct": 99.9962,
    "release_removed": 79644,
-   "removed_in_both": 58601,
-   "release_removals_found_pct": 73.5787,
-   "ours_removed": 58604,
+   "removed_in_both": 79642,
+   "release_removals_found_pct": 99.9975,
+   "ours_removed": 79966,
    "agree_ok": true,
-   "found_ok": false,
-   "passes": false
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "gas",
    "columns": 170,
    "raw_values": 2954273,
-   "agree_raw_value_cells_pct": 99.4516,
+   "agree_raw_value_cells_pct": 99.9944,
    "release_removed": 44494,
-   "removed_in_both": 28293,
-   "release_removals_found_pct": 63.5883,
-   "ours_removed": 28293,
-   "agree_ok": false,
-   "found_ok": false,
-   "passes": false
+   "removed_in_both": 44411,
+   "release_removals_found_pct": 99.8135,
+   "ours_removed": 44494,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "hotwater",
    "columns": 169,
    "raw_values": 2912952,
-   "agree_raw_value_cells_pct": 99.3758,
+   "agree_raw_value_cells_pct": 99.9849,
    "release_removed": 39719,
-   "removed_in_both": 21539,
-   "release_removals_found_pct": 54.2285,
-   "ours_removed": 21541,
-   "agree_ok": false,
-   "found_ok": false,
-   "passes": false
+   "removed_in_both": 39674,
+   "release_removals_found_pct": 99.8867,
+   "ours_removed": 40068,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "irrigation",
    "columns": 35,
    "raw_values": 548152,
-   "agree_raw_value_cells_pct": 98.7299,
+   "agree_raw_value_cells_pct": 99.8593,
    "release_removed": 7755,
-   "removed_in_both": 793,
-   "release_removals_found_pct": 10.2257,
-   "ours_removed": 793,
-   "agree_ok": false,
-   "found_ok": false,
-   "passes": false
+   "removed_in_both": 7543,
+   "release_removals_found_pct": 97.2663,
+   "ours_removed": 8102,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "solar",
    "columns": 5,
    "raw_values": 70064,
-   "agree_raw_value_cells_pct": 99.5019,
+   "agree_raw_value_cells_pct": 100.0,
    "release_removed": 1399,
-   "removed_in_both": 1050,
-   "release_removals_found_pct": 75.0536,
-   "ours_removed": 1050,
+   "removed_in_both": 1399,
+   "release_removals_found_pct": 100.0,
+   "ours_removed": 1399,
    "agree_ok": true,
-   "found_ok": false,
-   "passes": false
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "steam",
    "columns": 354,
    "raw_values": 5651672,
-   "agree_raw_value_cells_pct": 99.8407,
+   "agree_raw_value_cells_pct": 99.9987,
    "release_removed": 59909,
-   "removed_in_both": 50916,
-   "release_removals_found_pct": 84.9889,
-   "ours_removed": 50927,
+   "removed_in_both": 59872,
+   "release_removals_found_pct": 99.9382,
+   "ours_removed": 59909,
    "agree_ok": true,
-   "found_ok": false,
-   "passes": false
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "water",
    "columns": 135,
    "raw_values": 2270362,
-   "agree_raw_value_cells_pct": 99.3693,
+   "agree_raw_value_cells_pct": 99.9863,
    "release_removed": 29591,
-   "removed_in_both": 15272,
-   "release_removals_found_pct": 51.6103,
-   "ours_removed": 15273,
-   "agree_ok": false,
-   "found_ok": false,
-   "passes": false
+   "removed_in_both": 29580,
+   "release_removals_found_pct": 99.9628,
+   "ours_removed": 29881,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true
   },
   {
    "meter": "all",
    "columns": 2913,
    "raw_values": 48972332,
-   "agree_raw_value_cells_pct": 99.8139,
+   "agree_raw_value_cells_pct": 99.9942,
    "release_removed": 454613,
-   "removed_in_both": 363510,
-   "release_removals_found_pct": 79.9603,
-   "ours_removed": 363548,
+   "removed_in_both": 454013,
+   "release_removals_found_pct": 99.868,
+   "ours_removed": 456276,
    "agree_ok": true,
-   "found_ok": false,
-   "passes": false
+   "found_ok": true,
+   "passes": true
   }
  ],
- "unguarded_columns_informational": [
+ "by_column_kind_informational": [
+  {
+   "meter": "electricity",
+   "columns": 23,
+   "raw_values": 376584,
+   "agree_raw_value_cells_pct": 99.8035,
+   "release_removed": 5042,
+   "removed_in_both": 4846,
+   "release_removals_found_pct": 96.1127,
+   "ours_removed": 5390,
+   "agree_ok": true,
+   "found_ok": false,
+   "passes": false,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "chilledwater",
+   "columns": 66,
+   "raw_values": 1133297,
+   "agree_raw_value_cells_pct": 99.9717,
+   "release_removed": 21041,
+   "removed_in_both": 21041,
+   "release_removals_found_pct": 100.0,
+   "ours_removed": 21362,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "gas",
+   "columns": 50,
+   "raw_values": 867384,
+   "agree_raw_value_cells_pct": 99.9809,
+   "release_removed": 16201,
+   "removed_in_both": 16118,
+   "release_removals_found_pct": 99.4877,
+   "ours_removed": 16201,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "hotwater",
+   "columns": 56,
+   "raw_values": 956448,
+   "agree_raw_value_cells_pct": 99.9545,
+   "release_removed": 18178,
+   "removed_in_both": 18135,
+   "release_removals_found_pct": 99.7635,
+   "ours_removed": 18527,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "irrigation",
+   "columns": 32,
+   "raw_values": 508426,
+   "agree_raw_value_cells_pct": 99.8484,
+   "release_removed": 6962,
+   "removed_in_both": 6750,
+   "release_removals_found_pct": 96.9549,
+   "ours_removed": 7309,
+   "agree_ok": true,
+   "found_ok": false,
+   "passes": false,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "solar",
+   "columns": 1,
+   "raw_values": 17496,
+   "agree_raw_value_cells_pct": 100.0,
+   "release_removed": 349,
+   "removed_in_both": 349,
+   "release_removals_found_pct": 100.0,
+   "ours_removed": 349,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "steam",
+   "columns": 30,
+   "raw_values": 518717,
+   "agree_raw_value_cells_pct": 99.99,
+   "release_removed": 8982,
+   "removed_in_both": 8956,
+   "release_removals_found_pct": 99.7105,
+   "ours_removed": 8982,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "water",
+   "columns": 57,
+   "raw_values": 967189,
+   "agree_raw_value_cells_pct": 99.9679,
+   "release_removed": 14318,
+   "removed_in_both": 14308,
+   "release_removals_found_pct": 99.9302,
+   "ours_removed": 14608,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
+  {
+   "meter": "all",
+   "columns": 315,
+   "raw_values": 5345541,
+   "agree_raw_value_cells_pct": 99.9477,
+   "release_removed": 91073,
+   "removed_in_both": 90503,
+   "release_removals_found_pct": 99.3741,
+   "ours_removed": 92728,
+   "agree_ok": true,
+   "found_ok": true,
+   "passes": true,
+   "kind": "rounding_level"
+  },
   {
    "meter": "electricity",
    "columns": 1511,
@@ -236,7 +397,8 @@
    "ours_removed": 187067,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "chilledwater",
@@ -249,7 +411,8 @@
    "ours_removed": 58604,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "gas",
@@ -262,7 +425,8 @@
    "ours_removed": 28293,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "hotwater",
@@ -275,7 +439,8 @@
    "ours_removed": 21541,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "irrigation",
@@ -288,7 +453,8 @@
    "ours_removed": 793,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "solar",
@@ -301,7 +467,8 @@
    "ours_removed": 1050,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "steam",
@@ -314,7 +481,8 @@
    "ours_removed": 50927,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "water",
@@ -327,7 +495,8 @@
    "ours_removed": 15273,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   },
   {
    "meter": "all",
@@ -340,7 +509,8 @@
    "ours_removed": 363548,
    "agree_ok": true,
    "found_ok": true,
-   "passes": true
+   "passes": true,
+   "kind": "other"
   }
  ]
 }

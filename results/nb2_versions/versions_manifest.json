@@ -12,7 +12,9 @@
   "alpha": 0.05,
   "detected_on": "valid raw values",
   "zero_rules": "none (D23)",
-  "guard": "MAD of the residual rounded to the reading precision = 0 -> no outliers (D24)",
+  "guard": "none (D28; D24 superseded)",
+  "numeric_path": "float64; closed-form periodic robust STL (versions.stl_periodic); numpy median/MAD; scipy.stats.t.ppf",
+  "scipy": "1.12.0",
   "bdg2_release": "Zenodo v1.0 (D12), commit 3d0cbaf, notebooks 05 and 10",
   "r_package": "AnomalyDetection (hrbrmstr fork), commit 27bd9d0"
  },
@@ -53,7 +55,8 @@
    "value": "2edabf2c26019a22dcf84e85822f3c29918820e417c9eba8fb0c6742d2cf53fc",
    "status": "d1e5c9182f688eb1f92a8b41f5e585787278a612c7bec5828a003546ebe0539c",
    "removed_shesd": "a4f4d40835eca66fa4cbbcb9ba08d21925d3a30e0030abbd850e97f3ef532a53",
-   "shesd_guard": "0f2a71342473a189a51a57ca60092e9df7eeebbca68579b0e209ef61898a124d"
+   "shesd_rounding_level": "0f2a71342473a189a51a57ca60092e9df7eeebbca68579b0e209ef61898a124d",
+   "shesd_at_cap": "74fbf4b1435695a312d6168147f099258841f02a9be891e836d17129bc848a33"
   },
   "flags/PV.npz": {
    "m": "4143c405e2feba2029980d356800ca53d839d120797d267814950d27b249c90b",
@@ -80,10 +83,11 @@
    "member_weight": "9bb4717c31b0607cda54905614ea724060f913ba8c24348be6db6d0aa4f7c0f6"
   },
   "V3/PV.npz": {
-   "value": "a0499d80016e3a334eefa45376d6b0a872d98c68f1d10aca910cf65db56a07eb",
-   "status": "95ff319c7564700b0bc829a23ce3f366193af49c6eeac8e93006ee4217317ebd",
-   "removed_shesd": "d2dcd9b3e2458bbbc82447e522f40a7e1b7314c2f911d55af17e5797a9b6e98a",
-   "shesd_guard": "23b858f020874bba3de332d12a95aa058331ebce904019bd429fc93d6f1e4a06"
+   "value": "b5aba94a5a0c536d3e800ea1cb3cd55444b66d980f3a19f8ce005cdb18f5cd91",
+   "status": "71228526cb1780f1285442a63115e033b0bcfdca3371f59067c5b3aa4aed2def",
+   "removed_shesd": "a92d2a86b100185c5a0fe940c088b9f343e4f6105f1c01a1813959279ad772f6",
+   "shesd_rounding_level": "23b858f020874bba3de332d12a95aa058331ebce904019bd429fc93d6f1e4a06",
+   "shesd_at_cap": "fb621f0cf4ec5174487cf466f78512661ecf639dc824f36a90524257b0053da2"
   },
   "flags/C.npz": {
    "m": "1ca11f5c872b6a3d5870ffc00a2da955e495c12efc088ad7b59fe7be3ffb95e6",
@@ -110,10 +114,11 @@
    "member_weight": "6a2cc8342d8a9fd0780bf95f1e6d516ed79f9e9824f25e9264c0f3cd3024acd9"
   },
   "V3/C.npz": {
-   "value": "56e862f708cdd3e47b4e608845127df01b1676c89964e9970dc841d2509622ec",
-   "status": "5ef33e9ba7e38b0b0d03a13561fd1d8352b896c0f077d19f6daba3b409bdb196",
-   "removed_shesd": "d9dc94df57dc2f3f2f17acd81fdb2aa3989eca2e35c7d2b914e91f824da34a7e",
-   "shesd_guard": "177c1236f64ed6c492f0aa6d7c5f8b1e2575ba49cf91d18f1dc51dc8effdd6ca"
+   "value": "29482f5de2c2b6d6cac908053763584d94f9fee08b9df068b8685150aae4e7d9",
+   "status": "323469cd610a1e893bb167ade8c377ffbf569151709f06627e017bb29d11a60d",
+   "removed_shesd": "5957c505e511cd075bfe537610edd2536163ba43cc752d1fe15bb71ba26e8ed4",
+   "shesd_rounding_level": "177c1236f64ed6c492f0aa6d7c5f8b1e2575ba49cf91d18f1dc51dc8effdd6ca",
+   "shesd_at_cap": "6561f907b3e8a3c4c42e4ab1f61d5711f40180ee17d521b53a21e6769925ba0b"
   },
   "flags/H.npz": {
    "m": "74103130e8f6f52a860777713bb5e31a0c283095650512550fb8d0c4c30301dc",
@@ -140,10 +145,11 @@
    "member_weight": "8bdb1129f615716336a29f8f636ae633c841098a0c7a2b71610992936fc0213e"
   },
   "V3/H.npz": {
-   "value": "3f62ba9f2d96daa472a16166a2c7f96977045884296ddd335232c0fa74a7ad5d",
-   "status": "2123f1565f357d71a86317414ad94ce403a2660c3652d8cf56efcb5339c53358",
-   "removed_shesd": "36b916701c19a89485b6eddeede4d2bd802e2c802c33ed3a6f4a96190f1a30a1",
-   "shesd_guard": "f47b00d7e8c0a848f54d578eff5c107889149c2bb5a9d8d5525024366ced139d"
+   "value": "eb604f6ffffdb033e257ed93b0c5e2e32d02e85bd3898f68fb2fadac94ed143d",
+   "status": "1e5f2165372290a3b0c06be7c705db15f7e14287206e8e3ceb691f59325cc65d",
+   "removed_shesd": "126e691cafbf362bf34e4c5ecc75b8c1bf563f64809ba0c7358da180b89e685e",
+   "shesd_rounding_level": "f47b00d7e8c0a848f54d578eff5c107889149c2bb5a9d8d5525024366ced139d",
+   "shesd_at_cap": "557e95becf13b0661d9bb9f0664d03a0ed76b8bff58dcf6424b42b4e9e4ab54b"
   },
   "V0/weather.npz": {
    "value": "6fc2e4521f086fc07dccceac3c26dceba5878829653c22e027d5b7c3688d3a1a",

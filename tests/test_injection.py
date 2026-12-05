@@ -85,3 +85,60 @@ class Cleaners(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NestedAndTags(unittest.TestCase):
+    """D29: nested masks, gaps, hard-case tags; C-HEEW -1 read as deleted."""
+
+    def setUp(self):
+        self.elig = np.ones((6, 2400), bool)
+        self.elig[2, 1000:1500] = False
+        self.model = dict(p_sim=0.2, sim_lengths=np.array([3, 5]), building_lengths=np.array([1, 2, 4, 30]))
+
+    def test_masks_are_nested_and_reach_their_targets(self):
+        masks, ev, info = inj.inject_nested(np.random.default_rng(100), self.elig, (0.08, 0.005, 0.02), self.model)
+        a, b, c = masks[0.005], masks[0.02], masks[0.08]
+        self.assertTrue((a <= b).all() and (b <= c).all() and (c <= self.elig).all())
+        for r, m in masks.items():
+            self.assertGreaterEqual(int(m.sum()), info["targets"][r])
+            self.assertTrue(info["reached"][r])
+        # the smaller mask is the shortest prefix of the event sequence that reaches its target
+        k = max(e["order"] for e in ev if e["first_rate"] == 0.005)
+        self.assertLess(ev[k - 1]["cum_cells"] if k else -1, info["targets"][0.005])
+        self.assertEqual(ev[k]["cum_cells"], int(a.sum()))
+
+    def test_single_rate_inject_equals_nested_prefix_seed(self):
+        m1, _ = inj.inject(np.random.default_rng(104), self.elig, 0.02, self.model)
+        m2, _, _ = inj.inject_nested(np.random.default_rng(104), self.elig, (0.02,), self.model)
+        self.assertTrue(np.array_equal(m1, m2[0.02]))
+
+    def test_gap_runs_merge_adjacent_events_per_column(self):
+        m = np.zeros((2, 50), bool)
+        m[0, 3:5] = m[0, 5:8] = True
+        m[1, 10] = True
+        g = inj.gap_runs(m)
+        self.assertEqual(g.values.tolist(), [[0, 3, 5], [1, 10, 1]])
+        self.assertEqual(inj.length_bin(np.array([1, 2, 3, 4, 24, 25])).tolist(), ["1", "2-3", "2-3", "4-24", "4-24", ">24"])
+
+    def test_hard_case_tags(self):
+        from heew_io import GRID, NT
+        v = np.tile(np.r_[np.zeros(17), 5.0, np.zeros(6)], NT // 24)[None, :].astype(float)
+        v[0, 41] = 5.0                                   # day 2: a tie at 17:00 and 41 % 24 = 17 -> same hour
+        M = np.ones_like(v, bool)
+        pk = inj.daily_peak(v, M)
+        self.assertTrue(pk[0, 17] and pk[0, 41] and not pk[0, 16])
+        hol, se = inj.holiday_hours(), inj.season_edge_hours()
+        self.assertTrue(hol[0] and hol[23] and not hol[24])          # 2014-01-01 New Year's Day
+        self.assertEqual(int(hol[:24 * 365].sum()) // 24, 10)        # 10 federal holidays in 2014
+        march = int(np.flatnonzero(GRID.month == 3)[0])
+        self.assertTrue(se[march] and not se[march - 1])
+        g = inj.hard_case_tags(inj.gap_runs(np.r_[np.zeros(15, bool), np.ones(3, bool), np.zeros(NT - 18, bool)][None, :]),
+                               pk, hol, se)
+        self.assertEqual((bool(g.peak[0]), bool(g.holiday[0]), bool(g.season_edge[0]), g.length_bin[0]), (True, True, False, "2-3"))
+
+    def test_c_heew_minus_one_is_deleted_not_filled(self):
+        x = np.r_[np.full(48, np.nan), np.ones(200) * 3.0]
+        y, changed = cleaners.run("C-HEEW", x[None, :], "E")
+        self.assertTrue(np.isnan(y[0, :48]).all())                    # leading run: -1 in HEEW -> NaN here
+        self.assertFalse(changed[0, :48].any())                       # those cells had no value
+

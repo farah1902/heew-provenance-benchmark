@@ -4,7 +4,7 @@
  "numpy": "1.26.4",
  "pandas": "2.2.0",
  "archive_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
- "runtime_s": 2.2,
+ "runtime_s": 2.4,
  "checks": {
   "G_hours_equal_audit_phi_gt_50pct_hours": true,
   "K1_is_one_G_episode_of_15h": true,

@@ -4,8 +4,8 @@
  "csv_files_checked": 306,
  "csv_files_not_matching_archive": [],
  "manifest_archive_sha256_ok": true,
- "arrays_compared": 98,
+ "arrays_compared": 102,
  "arrays_differing": [],
- "runtime_s": 288.6,
+ "runtime_s": 311.9,
  "rebuild_identical": true
 }

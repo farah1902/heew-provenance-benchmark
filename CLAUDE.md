@@ -100,9 +100,9 @@ src/audit/               the P0 audit scripts, ported (a00 … a11)
 src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
 src/provenance.py        provenance codes 0–6, flags Z/A/W/G/B/C
 src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, EX members, V1 fold rule, content hashes
-src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only + MAD guard (V3, NB3, NB6; D22–D24)
-src/injection.py         NB3 gap generator and source stretches (drafted, D27; not run)
-src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (drafted, D27; not run)
+src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only, no guard (V3, NB3, NB6; D22, D23, D28)
+src/injection.py         NB3 gap generator, nested masks, source stretches, hard-case tags (D27, D29)
+src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (D27, D29)
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
@@ -111,7 +111,8 @@ notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
 results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, EX, V1 folds, manifest, rebuild check
-results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D22 gate)
+results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D25 gate; D28 residual)
+results/nb3_injection/   NB3: gap model, source stretches, smoke test on development seed 100 (D27, D29)
 paper/                   manuscript (P9)
 ```
 
@@ -137,6 +138,9 @@ python -E -P -X utf8 tools/rebuild_versions.py
 python -E -P -X utf8 tools/get_data.py --bdg2-only
 python -E -P -X utf8 tools/check_cbdg2.py
 python -E -P -X utf8 tools/diagnose_cbdg2.py
+# 8. NB3 injection smoke test, development seed 100 only (≈ 40 min; test seeds 0–9 are never run here, D08)
+python -E -P -X utf8 tools/make_nb3_injection.py
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_injection.ipynb --ExecutePreprocessor.timeout=7200
 ```
 
 ## Environment notes

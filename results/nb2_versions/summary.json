@@ -4,7 +4,7 @@
  "numpy": "1.26.4",
  "pandas": "2.2.0",
  "archive_sha256": "6e206eec75566888b80e29cb254fd3214ac16b8675099c2f493a2dcab9032726",
- "runtime_s": 348.1,
+ "runtime_s": 356.0,
  "checks": {
   "G_hours_equal_audit_phi_gt_50pct_hours": true,
   "K1_is_one_G_episode_of_15h": true,
@@ -27,6 +27,7 @@
   "E_V2_completeness_in_0_1": true,
   "E_no_value_at_NI_cells": true,
   "E_V3_equals_V1_minus_shesd": true,
+  "E_V3_rounding_level_only_in_columns_with_values": true,
   "PV_codes_equal_NB1": true,
   "PV_Z_equals_NB1": true,
   "PV_V0_equals_published": true,
@@ -41,6 +42,7 @@
   "PV_V2_completeness_in_0_1": true,
   "PV_no_value_at_NI_cells": true,
   "PV_V3_equals_V1_minus_shesd": true,
+  "PV_V3_rounding_level_only_in_columns_with_values": true,
   "C_codes_equal_NB1": true,
   "C_Z_equals_NB1": true,
   "C_V0_equals_published": true,
@@ -55,6 +57,7 @@
   "C_V2_completeness_in_0_1": true,
   "C_no_value_at_NI_cells": true,
   "C_V3_equals_V1_minus_shesd": true,
+  "C_V3_rounding_level_only_in_columns_with_values": true,
   "H_codes_equal_NB1": true,
   "H_Z_equals_NB1": true,
   "H_V0_equals_published": true,
@@ -69,6 +72,7 @@
   "H_V2_completeness_in_0_1": true,
   "H_no_value_at_NI_cells": true,
   "H_V3_equals_V1_minus_shesd": true,
+  "H_V3_rounding_level_only_in_columns_with_values": true,
   "hourly_G_B_equal_part1": true,
   "hourly_C_equals_section4": true,
   "unit_tests_pass": true,
@@ -395,7 +399,6 @@
    "aggregate": [
     "CN01",
     "CN02",
-    "CN03",
     "CN04"
    ]
   },
@@ -593,7 +596,9 @@
   "alpha": 0.05,
   "detected_on": "valid raw values",
   "zero_rules": "none (D23)",
-  "guard": "MAD of the residual rounded to the reading precision = 0 -> no outliers (D24)",
+  "guard": "none (D28; D24 superseded)",
+  "numeric_path": "float64; closed-form periodic robust STL (versions.stl_periodic); numpy median/MAD; scipy.stats.t.ppf",
+  "scipy": "1.12.0",
   "bdg2_release": "Zenodo v1.0 (D12), commit 3d0cbaf, notebooks 05 and 10",
   "r_package": "AnomalyDetection (hrbrmstr fork), commit 27bd9d0"
  },
@@ -602,7 +607,11 @@
   {
    "variable": "E",
    "columns_with_raw_values": 146,
-   "guard_columns_D24": 0,
+   "rounding_level_columns": 0,
+   "at_cap_columns": 22,
+   "rounding_level_at_cap_columns": 0,
+   "removed_in_rounding_level_columns": 0,
+   "removed_truth_cells_in_rounding_level_columns": 0,
    "removed_shesd_cells": 51606,
    "removed_beyond_V1_cells": 44034,
    "removed_truth_cells_shesd": 38580,
@@ -611,29 +620,41 @@
   {
    "variable": "PV",
    "columns_with_raw_values": 46,
-   "guard_columns_D24": 1,
-   "removed_shesd_cells": 69155,
-   "removed_beyond_V1_cells": 63936,
+   "rounding_level_columns": 1,
+   "at_cap_columns": 45,
+   "rounding_level_at_cap_columns": 1,
+   "removed_in_rounding_level_columns": 1577,
+   "removed_truth_cells_in_rounding_level_columns": 0,
+   "removed_shesd_cells": 70732,
+   "removed_beyond_V1_cells": 65487,
    "removed_truth_cells_shesd": 63670,
-   "buildings_with_shesd": 44
+   "buildings_with_shesd": 45
   },
   {
    "variable": "C",
    "columns_with_raw_values": 102,
-   "guard_columns_D24": 14,
-   "removed_shesd_cells": 39240,
-   "removed_beyond_V1_cells": 38571,
-   "removed_truth_cells_shesd": 23677,
-   "buildings_with_shesd": 53
+   "rounding_level_columns": 14,
+   "at_cap_columns": 35,
+   "rounding_level_at_cap_columns": 13,
+   "removed_in_rounding_level_columns": 21377,
+   "removed_truth_cells_in_rounding_level_columns": 1369,
+   "removed_shesd_cells": 60617,
+   "removed_beyond_V1_cells": 42594,
+   "removed_truth_cells_shesd": 25046,
+   "buildings_with_shesd": 67
   },
   {
    "variable": "H",
    "columns_with_raw_values": 70,
-   "guard_columns_D24": 42,
-   "removed_shesd_cells": 13192,
-   "removed_beyond_V1_cells": 13192,
-   "removed_truth_cells_shesd": 11660,
-   "buildings_with_shesd": 21
+   "rounding_level_columns": 42,
+   "at_cap_columns": 37,
+   "rounding_level_at_cap_columns": 32,
+   "removed_in_rounding_level_columns": 54517,
+   "removed_truth_cells_in_rounding_level_columns": 11233,
+   "removed_shesd_cells": 67709,
+   "removed_beyond_V1_cells": 40000,
+   "removed_truth_cells_shesd": 22893,
+   "buildings_with_shesd": 58
   }
  ],
  "counts_buildings": [
@@ -746,8 +767,8 @@
    "version": "V3",
    "variable": "PV",
    "truth_M1": 3426091,
-   "present": 3441866,
-   "missing": 175540,
+   "present": 3440315,
+   "missing": 177091,
    "filled_by_us_S": 0,
    "not_installed": 7979130,
    "flag_Z": 110535,
@@ -805,9 +826,9 @@
   {
    "version": "V3",
    "variable": "C",
-   "truth_M1": 6794045,
-   "present": 6825426,
-   "missing": 949194,
+   "truth_M1": 6792676,
+   "present": 6821403,
+   "missing": 953217,
    "filled_by_us_S": 0,
    "not_installed": 3821916,
    "flag_Z": 521602,
@@ -865,9 +886,9 @@
   {
    "version": "V3",
    "variable": "H",
-   "truth_M1": 3417979,
-   "present": 3472241,
-   "missing": 1988599,
+   "truth_M1": 3406746,
+   "present": 3445433,
+   "missing": 2015407,
    "filled_by_us_S": 0,
    "not_installed": 6135696,
    "flag_Z": 885616,
@@ -991,10 +1012,10 @@
    "version": "V3",
    "variable": "C",
    "CN01": 180.0,
-   "CN02": 19303.0,
-   "CN03": 32778.0,
+   "CN02": 19957.0,
+   "CN03": 33174.0,
    "CN04": 8624.0,
-   "Total": 41875.0
+   "Total": 42406.0
   },
   {
    "version": "V3",
@@ -1010,9 +1031,9 @@
    "variable": "H",
    "CN01": 150.0,
    "CN02": 1622.0,
-   "CN03": 11492.0,
+   "CN03": 22244.0,
    "CN04": 0.0,
-   "Total": 12253.0
+   "Total": 22752.0
   },
   {
    "version": "V3",
@@ -1020,8 +1041,8 @@
    "CN01": 2009.0,
    "CN02": 8687.0,
    "CN03": 46169.0,
-   "CN04": 27898.0,
-   "Total": 62243.0
+   "CN04": 29449.0,
+   "Total": 62627.0
   }
  ],
  "aggregates_truth_hours_Magg": [

@@ -468,6 +468,10 @@ Template:
 - **Code:** `src/cbdg2.py` (`_ad_ts`, `rounding_level`, `clean_matrix`), `src/versions.py` (V3 stores
   `shesd_rounding_level`, `shesd_at_cap` instead of `shesd_guard`), `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`,
   `tools/make_nb2_versions.py`, `tests/test_versions.py`.
+- **Result (2026-12-05): the D25 gate passes** on every meter type and pooled (99.994 % of cells with a raw value
+  agree; 99.868 % of the release's removals found; `results/cbdg2_check/gate.csv`). Residual on the 315 cleaned
+  rounding-level columns: 21 columns differ, 2,225 extra and 570 missed cells (of 91,073 release removals); on the
+  other 2,598 cleaned columns: 16 columns, 38 extra and 30 missed cells (`summary.json`).
 
 <a id="d29"></a>
 ### D29 — NB3 design: D27 accepted with nested masks, development years only, hard-case tags and common-cell fill error [guide deviation] [method, NB3]

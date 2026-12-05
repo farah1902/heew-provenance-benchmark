@@ -169,3 +169,16 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   margin columns. Without the guarded columns: 99.9998 % / 99.992 %. NB2: 67 checks true, 41 tests pass; V3 rebuilt;
   rebuild from the archive hash: 98 of 98 arrays identical.
 - **Stopped:** for the author's review of the guard vs the gate (F28 options). NB3 not started.
+
+## 2026-12-05 — D28 (no guard), D29 (NB3 choices), F29; guide v1.5; D25 gate passes; NB3 smoke test (seed 100)
+- **Asked:** drop the MAD guard (D24 superseded) and rerun the D25 gate as stated; rebuild V3 and rerun the NB2 gate;
+  record the finding that both pipelines go wrong on mostly-zero columns; accept D27 with nested masks, development
+  years 2014–2017, hard-case tags and common-cell fill error; if both gates pass, run the NB3 smoke test on development
+  seed 100 only and stop for review.
+- **Numbers assigned:** D28 (guard dropped), D29 (NB3 choices), F29 (mostly-zero columns).
+- **Step 1 (commit 67a11c2 before the rerun, then this commit):** guard removed from `src/cbdg2.py` (the condition is
+  kept as the `rounding_level` diagnostic, plus `at_cap`); float64 path pinned; determinism test; check and diagnose
+  tools report the residual by column kind. One crash on the first check run (`r.columns` is the DataFrame's index,
+  not the `columns` field); fixed and rerun. **D25 gate passes** (99.994 % / 99.868 %). NB2: 71 checks true, 47 tests
+  pass, rebuild 102 of 102 arrays identical. V3 changed in PV, Cooling and Heat (rounding-level columns now cleaned);
+  the 50 % rule on V3 differs from V1 in 9 cells (C CN03 2020 new).

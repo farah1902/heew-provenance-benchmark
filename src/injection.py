@@ -1,6 +1,6 @@
-"""NB3 injection (guide §11): gap model from HEEW's raw gaps, source stretches, seeded gap injection.
+"""NB3 injection (guide §11): gap model from HEEW's raw gaps, source stretches, seeded gap injection, hard-case tags.
 
-Definitions (D27):
+Definitions (D27, accepted with D29):
 - Building gap: a run of raw-missing cells (empty or <= -0.01; R1) strictly between the building's first and last
   valid raw reading of that variable (interior runs; leading runs are "not installed", trailing runs are not bounded
   by readings).
@@ -15,6 +15,13 @@ Definitions (D27):
   of the group over those hours. Otherwise one member, length from the building gap lengths, placed uniformly among
   the positions where that member is eligible for the whole length. Events never overlap; a length that fits nowhere
   is redrawn (the redraws are counted, so the truncation of long gaps is visible).
+- Nested masks (D29a): one event sequence per (seed, variable, community) is drawn up to the largest rate; the mask at
+  a smaller rate is the shortest prefix of that sequence whose injected cells reach the smaller rate's target.
+- Years (D29b): development seeds inject in 2014-2017 only (the caller restricts the eligible cells).
+- Gap (D29c): one contiguous injected run in one building column (a simultaneous event gives one gap per member column
+  it covers; adjacent events in a column form one gap). Tags, not exclusive: peak (the gap covers the building's
+  highest M = 1 hour of a calendar day it touches), holiday (an hour on a US federal holiday, pandas
+  USFederalHolidayCalendar; guide §8 fallback), season_edge (an hour in March, April, October or November).
 """
 from __future__ import annotations
 
@@ -28,6 +35,10 @@ GROUPS = ("CN01", "CN02", "CN03", "CN04")
 RATES = (0.005, 0.02, 0.08)
 DEV_SEEDS = (100, 101, 102, 103, 104)
 TEST_SEEDS = tuple(range(10))          # run once, after the design is frozen (D08); never here
+DEV_YEARS = (2014, 2017)               # D29b: development seeds inject only here
+TEST_YEARS = (2014, 2022)              # D29b: test seeds (not run yet)
+SEASON_EDGE_MONTHS = (3, 4, 10, 11)    # D29c
+LENGTH_BINS = ("1", "2-3", "4-24", ">24")
 
 
 def raw_missing(raw: np.ndarray) -> np.ndarray:
@@ -88,20 +99,29 @@ def _place(rng: np.random.Generator, free: np.ndarray, L: int) -> int | None:
     return int(st[j] + rng.integers(0, ln[j] - L + 1))
 
 
-def inject(rng: np.random.Generator, elig: np.ndarray, rate: float, model: dict, max_redraw: int = 1000
-           ) -> tuple[np.ndarray, list[dict]]:
-    """Inject gaps into one group. elig: (n_members, NT) bool. Returns (mask, events)."""
+def inject_nested(rng: np.random.Generator, elig: np.ndarray, rates, model: dict, max_redraw: int = 1000
+                  ) -> tuple[dict, list[dict], dict]:
+    """Inject gaps into one group with nested masks (D29a). elig: (n_members, NT) bool.
+
+    Returns ({rate: mask}, events, info). Each event carries its order, kind, member (-1 = simultaneous), start,
+    length, cells and cum_cells; info has the targets, the redraws and whether each target was reached."""
+    rates = sorted(rates)
     n_mem, nt = elig.shape
-    target = int(round(rate * elig.sum()))
+    total = int(elig.sum())
+    targets = {r: int(round(r * total)) for r in rates}
     mask = np.zeros_like(elig)
-    events = []
+    masks, events = {}, []
     group_hours = elig.any(0)
     redraws = 0
     done = 0
-    while done < target:
+    pending = list(rates)
+    while pending and done >= targets[pending[0]]:          # a target of 0 cells: empty mask
+        masks[pending.pop(0)] = mask.copy()
+    has_sim, has_bld = len(model["sim_lengths"]) > 0, len(model["building_lengths"]) > 0
+    while pending and (has_sim or has_bld):
         if redraws > max_redraw * 10:
             break
-        if rng.random() < model["p_sim"] and len(model["sim_lengths"]):
+        if has_sim and (not has_bld or rng.random() < model["p_sim"]):
             L = int(rng.choice(model["sim_lengths"]))
             free = group_hours & ~mask.any(0)
             s = _place(rng, free, L)
@@ -110,8 +130,8 @@ def inject(rng: np.random.Generator, elig: np.ndarray, rate: float, model: dict,
                 continue
             hit = elig[:, s:s + L] & ~mask[:, s:s + L]
             mask[:, s:s + L] |= hit
-            done += int(hit.sum())
-            events.append(dict(kind="simultaneous", member=-1, start=s, length=L, cells=int(hit.sum())))
+            c = int(hit.sum())
+            ev = dict(kind="simultaneous", member=-1, start=s, length=L, cells=c)
         else:
             L = int(rng.choice(model["building_lengths"]))
             i = int(rng.integers(0, n_mem))
@@ -120,8 +140,81 @@ def inject(rng: np.random.Generator, elig: np.ndarray, rate: float, model: dict,
                 redraws += 1
                 continue
             mask[i, s:s + L] = True
-            done += L
-            events.append(dict(kind="building", member=i, start=s, length=L, cells=L))
+            c = L
+            ev = dict(kind="building", member=i, start=s, length=L, cells=c)
+        done += c
+        ev.update(order=len(events), cum_cells=done, redraws_so_far=redraws)
+        events.append(ev)
+        while pending and done >= targets[pending[0]]:
+            masks[pending.pop(0)] = mask.copy()
+    reached = {r: r in masks for r in rates}
+    for r in pending:                                        # not reached (redraw limit): keep what was drawn
+        masks[r] = mask.copy()
     for e in events:
         e["redraws_total"] = redraws
-    return mask, events
+        e["first_rate"] = _first_rate(e, masks, rates)
+    return masks, events, dict(targets=targets, eligible=total, redraws=redraws, reached=reached)
+
+
+def _first_rate(e: dict, masks: dict, rates) -> float:
+    """Smallest rate whose mask contains this event (its order is within that rate's prefix)."""
+    for r in rates:
+        if e["cum_cells"] <= int(masks[r].sum()):
+            return r
+    return rates[-1]
+
+
+def inject(rng: np.random.Generator, elig: np.ndarray, rate: float, model: dict, max_redraw: int = 1000
+           ) -> tuple[np.ndarray, list[dict]]:
+    """Inject gaps into one group at one rate. elig: (n_members, NT) bool. Returns (mask, events)."""
+    masks, events, _ = inject_nested(rng, elig, (rate,), model, max_redraw)
+    return masks[rate], events
+
+
+def gap_runs(mask: np.ndarray) -> pd.DataFrame:
+    """Gaps (D29c): contiguous injected runs per row of mask. Columns: row, start, length."""
+    rows = []
+    for i in np.flatnonzero(mask.any(1)):
+        st, ln = runs_of(mask[i])
+        rows += [(int(i), int(s), int(L)) for s, L in zip(st, ln)]
+    return pd.DataFrame(rows, columns=["row", "start", "length"])
+
+
+def length_bin(L) -> np.ndarray:
+    L = np.asarray(L)
+    return np.select([L == 1, L <= 3, L <= 24], LENGTH_BINS[:3], LENGTH_BINS[3])
+
+
+def daily_peak(values: np.ndarray, M: np.ndarray) -> np.ndarray:
+    """(n, NT) bool: the M = 1 hours holding the building's highest value of their calendar day (ties: all)."""
+    n, nt = values.shape
+    assert nt % 24 == 0 and GRID[0].hour == 0               # whole days (Arizona time, no DST)
+    v = np.where(M, values, -np.inf).reshape(n, nt // 24, 24)
+    mx = v.max(2, keepdims=True)
+    return (M.reshape(n, nt // 24, 24) & (v == mx) & np.isfinite(mx)).reshape(n, nt)
+
+
+def holiday_hours() -> np.ndarray:
+    """(NT,) bool: hours on a US federal holiday (pandas USFederalHolidayCalendar; guide §8 fallback, D29c)."""
+    from pandas.tseries.holiday import USFederalHolidayCalendar
+    days = USFederalHolidayCalendar().holidays(GRID[0].normalize(), GRID[-1].normalize())
+    return np.asarray(GRID.normalize().isin(days))
+
+
+def season_edge_hours() -> np.ndarray:
+    return np.asarray(GRID.month.isin(SEASON_EDGE_MONTHS))
+
+
+def hard_case_tags(gaps: pd.DataFrame, peak: np.ndarray, holiday: np.ndarray, season_edge: np.ndarray
+                   ) -> pd.DataFrame:
+    """Add the D29c tags to gap_runs output. peak: (n, NT) from daily_peak; holiday, season_edge: (NT,)."""
+    g = gaps.copy()
+    cp = np.concatenate([np.zeros((peak.shape[0], 1), int), np.cumsum(peak, 1)], 1)
+    ch = np.r_[0, np.cumsum(holiday)]
+    cs = np.r_[0, np.cumsum(season_edge)]
+    r, s, e = g.row.to_numpy(), g.start.to_numpy(), (g.start + g.length).to_numpy()
+    g["peak"] = (cp[r, e] - cp[r, s]) > 0
+    g["holiday"] = (ch[e] - ch[s]) > 0
+    g["season_edge"] = (cs[e] - cs[s]) > 0
+    g["length_bin"] = length_bin(g.length.to_numpy())
+    return g

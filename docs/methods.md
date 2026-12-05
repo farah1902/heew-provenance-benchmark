@@ -135,20 +135,23 @@ filled by us (S). NI = the leading run before a building's first valid raw readi
 | V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7 over the non-EX members: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
 | V3 | V1 plus the C-BDG2 removals (below) → NaN | as V1 |
 
-**C-BDG2 (V3, NB3, NB6; D22–D24; `src/cbdg2.py`).** BDG2's released cleaning (the released files match the
+**C-BDG2 (V3, NB3, NB6; D22, D23, D28; `src/cbdg2.py`).** BDG2's released cleaning (the released files match the
 outlier-only output, F25; D23), run on the valid raw values of each building column (Eq. 1; other cells NaN):
 S-H-ESD as R `AnomalyDetection::ad_ts(max_anoms = 0.02, direction = 'both')` on the non-NaN values in time order,
 detected on the raw values: period from the gap between the last two timestamps (≥ 1 day → 7, ≥ 1 h → 24);
 max_anoms raised to 1/n if smaller; R's errors (n ≤ 2 periods; trunc(n · max_anoms) = 0) give no anomaly; STL with a
 periodic seasonal, robust (1 inner, 15 outer iterations), trend window 37 h with jump 4; residual = x − seasonal −
-median(x); **guard (D24):** if the residual rounded to the column's reading precision q (smallest non-zero difference
-between distinct values; r_q = round(r / q) · q) has MAD 0, or the column has one distinct value, no outliers;
-otherwise generalized ESD with median and MAD (× 1.4826; stop when MAD = 0), two-sided, alpha = 0.05, at most
+median(x); no guard (D28; the D24 guard is superseded); generalized ESD with median and MAD (× 1.4826; stop when MAD = 0), two-sided, alpha = 0.05, at most
 trunc(n · max_anoms) anomalies; among equal largest deviations the earliest time is taken. One pass over the whole
 series (longterm = FALSE). Every raw value equal to 9999 is also removed (`removeAnoms`). Removed values become NaN;
 nothing is filled. No zero rules (D23): BDG2's documented zero rules (every Electricity zero; zero runs with
 cnt > 24, cnt = run length − 1) are kept in the module only to document the difference (`documented_zero_rules`).
-The periodic STL seasonal is computed in closed form (equal to statsmodels' STL to about 1e-5).
+The periodic STL seasonal is computed in closed form (equal to statsmodels' STL to about 1e-5). **Numeric path
+(D28):** float64 throughout, the closed-form STL, numpy median/MAD and `scipy.stats.t.ppf`; each column on its own, so
+serial and parallel runs give the same cells. **Rounding-level columns (D28 diagnostic):** a column whose residual,
+rounded to its reading precision q (smallest non-zero difference between distinct values; r_q = round(r / q) · q), has
+MAD 0, or that has one distinct value. They are cleaned like any other column; they are counted (`rounding_level`,
+and `at_cap` when the ESD returns trunc(n · max_anoms) anomalies), because there the ESD runs on rounding noise.
 
 **C-BDG2 check against BDG2's release (D25; `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`).** For each of BDG2's
 8 meters, the raw file is cleaned with C-BDG2, with the documented zero rules alone, and with both, and compared cell
@@ -156,8 +159,9 @@ by cell with the released `<meter>_cleaned.csv` (agree: both NaN, or |diff| ≤ 
 uses the C-BDG2 variant on the columns the release cleaned (all but the 140 listed in
 `release_uncleaned_columns.csv`): ≥ 99.5 % of cells with a raw value agree and ≥ 97 % of the release's removals
 found, per meter type (all must pass) and pooled. Differing columns get one cause: release_uncleaned (excluded),
-guard_D24, degenerate_mad (MAD < 1e-6 × std), margin. For information only, the same table is given for the cleaned
-columns where the guard does not apply (`gate_unguarded.csv`).
+rounding_level (D28), degenerate_mad (MAD < 1e-6 × std but not 0 at the reading precision), margin. For information
+only (the D28 residual), the same table is given separately for the rounding-level and the other cleaned columns
+(`gate_by_column_kind.csv`), with their extra and missed cells (`summary.json` → `residual_D28_cleaned_columns`).
 
 **V1 fold rule (D20; `src/versions.py::v1_aggregate_folds`).** For each aggregate and fold (dev: 2014–2016; test
 year Y: 2014 to Y − 1), present share = hours with V1 status *present* / all hours of the training years; the

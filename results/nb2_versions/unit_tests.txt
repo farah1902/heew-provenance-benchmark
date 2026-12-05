@@ -5,13 +5,19 @@ test_interior_runs_only_and_campus_episodes (test_injection.GapModel.test_interi
 test_lengths_that_fit_nowhere_are_redrawn (test_injection.Inject.test_lengths_that_fit_nowhere_are_redrawn) ... ok
 test_rate_eligibility_and_no_overlap (test_injection.Inject.test_rate_eligibility_and_no_overlap) ... ok
 test_same_seed_same_mask (test_injection.Inject.test_same_seed_same_mask) ... ok
+test_c_heew_minus_one_is_deleted_not_filled (test_injection.NestedAndTags.test_c_heew_minus_one_is_deleted_not_filled) ... ok
+test_gap_runs_merge_adjacent_events_per_column (test_injection.NestedAndTags.test_gap_runs_merge_adjacent_events_per_column) ... ok
+test_hard_case_tags (test_injection.NestedAndTags.test_hard_case_tags) ... ok
+test_masks_are_nested_and_reach_their_targets (test_injection.NestedAndTags.test_masks_are_nested_and_reach_their_targets) ... ok
+test_single_rate_inject_equals_nested_prefix_seed (test_injection.NestedAndTags.test_single_rate_inject_equals_nested_prefix_seed) ... ok
 test_9999_is_removed_everywhere (test_versions.CBDG2.test_9999_is_removed_everywhere) ... ok
 test_ad_ts_finds_spikes_and_reads_the_period (test_versions.CBDG2.test_ad_ts_finds_spikes_and_reads_the_period) ... ok
 test_clean_matrix_removes_outliers_only (test_versions.CBDG2.test_clean_matrix_removes_outliers_only) ... ok
 test_electricity_zeros (test_versions.CBDG2.test_electricity_zeros) ... ok
 test_esd_ties_go_to_the_earliest_timestamp (test_versions.CBDG2.test_esd_ties_go_to_the_earliest_timestamp) ... ok
-test_guard_leaves_ordinary_columns (test_versions.CBDG2.test_guard_leaves_ordinary_columns) ... ok
-test_guard_near_constant_column (test_versions.CBDG2.test_guard_near_constant_column) ... ok
+test_near_constant_column_is_cleaned_as_in_R (test_versions.CBDG2.test_near_constant_column_is_cleaned_as_in_R) ... ok
+test_numeric_path_is_deterministic (test_versions.CBDG2.test_numeric_path_is_deterministic) ... ok
+test_rounding_level_false_on_ordinary_columns (test_versions.CBDG2.test_rounding_level_false_on_ordinary_columns) ... ok
 test_short_or_constant_series (test_versions.CBDG2.test_short_or_constant_series) ... ok
 test_zero_gaps_as_coded (test_versions.CBDG2.test_zero_gaps_as_coded) ... ok
 test_aggregate_rows_drop_ex (test_versions.ExcludedMembers.test_aggregate_rows_drop_ex) ... ok
@@ -41,6 +47,6 @@ test_complete_members_only (test_versions.V1Aggregate.test_complete_members_only
 test_fifty_percent_rule_per_fold (test_versions.V1Folds.test_fifty_percent_rule_per_fold) ... ok
 
 ----------------------------------------------------------------------
-Ran 41 tests in 0.731s
+Ran 47 tests in 2.311s
 
 OK

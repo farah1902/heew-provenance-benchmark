@@ -152,7 +152,7 @@ def main() -> int:
     residual = {}
     for kind in ("rounding_level", "other"):
         r = sub[sub.scope == f"release_cleaned_{kind}_columns"]
-        residual[kind] = dict(columns=int(r.columns.sum()),
+        residual[kind] = dict(columns=int(r["columns"].sum()),
                               columns_differing=int((cmc.rounding_level == (kind == "rounding_level")).sum()),
                               release_removed=int(r.release_removed.sum()), ours_removed=int(r.ours_removed.sum()),
                               extra_cells=int(r.removed_only_ours.sum()), missed_cells=int(r.removed_only_release.sum()))

@@ -476,4 +476,7 @@ in `results/audit/` (see the research log, 2026-12-04).
   implementation check, as for the 140 uncleaned columns (the gate then passes, `gate_unguarded.csv`); (b) drop the
   guard to match the release (rounding decides those columns, F25 cause 2); (c) keep the guard and the gate as
   stated, and record the gate as failed by design.
+- **Update (2026-12-05, D28):** the author dropped the guard (option b). The D25 gate then passes: 99.994 % of
+  cells agree, 99.868 % of the release's removals found; the remaining differences are the rounding-level residual
+  (21 columns, 2,225 extra and 570 missed cells) and 16 margin columns (38 / 30). See D28 and F29.
 - **Paper:** §4 Methods (C-BDG2 validation); supplement table.
