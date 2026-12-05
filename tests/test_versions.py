@@ -345,3 +345,37 @@ class Hashing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EvaluationSets(unittest.TestCase):
+    """D30 (E^rep) and D31 (VRR reference cells)."""
+
+    def test_rep_cells_are_code_3_minus_r5(self):
+        m = np.array([0, 3, 3, 4, 1, 3])
+        r5 = np.array([False, False, True, False, False, False])
+        self.assertEqual(vs.rep_cells(m, r5).tolist(), [False, True, False, False, False, True])
+
+    def test_rep_aggregate_hours_through_members(self):
+        n, T = 147, 5
+        M = np.ones((n, T), bool); rep = np.zeros((n, T), bool); ni = np.zeros((n, T), bool)
+        ex = np.zeros(n, bool); gbc = np.zeros(T, bool)
+        cn01 = vs.MEMBER_ROWS["CN01"]
+        a, b = cn01[0], cn01[1]
+        M[a, 1] = False; rep[a, 1] = True                      # hour 1: one E^rep member, others M = 1 -> in
+        M[a, 2] = False; rep[a, 2] = True; M[b, 2] = False      # hour 2: another member neither M, E^rep nor NI -> out
+        M[a, 3] = False; rep[a, 3] = True; gbc[3] = True        # hour 3: G/B/C hour -> out
+        M[a, 4] = False; rep[a, 4] = True; M[b, 4] = False; ni[b, 4] = True   # hour 4: NI member allowed -> in
+        got = vs.rep_aggregate_hours(M, rep, ni, ex, gbc)
+        j = vs.AGGS.index("CN01")
+        self.assertEqual(got[j].tolist(), [False, True, False, False, True])
+        self.assertEqual(got[vs.AGGS.index("Total")].tolist(), [False, True, False, False, True])
+        self.assertFalse(got[vs.AGGS.index("CN02")].any())
+        ex2 = ex.copy(); ex2[b] = True; M[b, 2] = False         # EX member left out: hour 2 comes in
+        self.assertTrue(vs.rep_aggregate_hours(M, rep, ni, ex2, gbc)[j, 2])
+
+    def test_reference_cells(self):
+        M = np.array([[True, False, False, True, False]])
+        m = np.array([[0, 3, 3, 0, 4]])
+        r5 = np.array([[False, False, True, False, False]])
+        gbc = np.array([False, False, False, True, False])
+        self.assertEqual(vs.reference_cells(M, m, r5, gbc).tolist(), [[True, True, False, False, False]])

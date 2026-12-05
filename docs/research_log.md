@@ -205,3 +205,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Step 1 (F29):** rewritten with the author's statement. The counts are unchanged. One qualification kept: "none
   are zeros" holds for BDG2's release and for HEEW except two Cooling columns that are ≥ 99.97 % zeros (BN055,
   BN110), where 2,925 of the removed cells are zeros (they are among those columns' highest values).
+- **Step 2 (D30, E^rep and H2):** `rep_cells`, `rep_aggregate_hours` in `src/versions.py`, 3 unit tests,
+  `tools/evaluation_sets.py` → `results/evaluation_sets/`. 129,011 building cells. Guide v1.6: §2, §7, §12. A shell
+  heredoc first wrote two guide lines with a tab in place of `\t` of `\text`; repaired before the commit. Open point
+  for the author: H2(b) scores V0-trained models on E^rep, but E^rep is "scored only for models trained on V1 or V2".
+

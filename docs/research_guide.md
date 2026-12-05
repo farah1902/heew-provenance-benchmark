@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.6 (2026-12-05): v1.5 with D30 (evaluation set $\mathcal{E}^{\text{rep}}$; H2 split into (a) top 1 % and (b) replaced readings) in §2, §7 and §12. v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -39,7 +39,11 @@ Alternative: *Hidden curation: quantifying the effect of dataset cleaning on ene
 - **H1 (inflation, interpolated fills).** For the same model, series and horizon, forecast error on *interpolated* filled cells is lower than on measured cells in the same month and hour bins. The ratio (Eq. 9) is below 1. We expect a stronger effect at h = 1 than at day-ahead, because interpolated values are averages of neighbouring values. *Falsified if* the matched ratio is ≥ 1, or its 95% CI includes 1, for the majority of series. (D16)
   - $\mathcal{E}^{\text{fill}}$ is split with `results/nb1_provenance/fill_labels.npz` into (a) interpolated from ±1 h, (b) interpolated from ±24/168/720 h and (c) random draw. R is reported for each group and for all filled cells together. H1 applies to (a) and (b).
 - **H1b (random draws).** Filled cells whose value was drawn at random from elsewhere in the same column (group c; 37–48% of filled cells, F13) have R > 1. *Falsified if* the 95% CI of R includes 1 or lies below it. (D16)
-- **H2 (peak suppression).** The 5×Q75 rule replaced 129,018 genuine raw readings (audit §10). Models trained on the published data therefore under-predict peaks in measured data more than models trained on masked raw data. Expected: a larger negative bias on the top 1% of measured hours. *Falsified if* the peak-hour error difference between the two training versions is not significant (DM test, Holm-corrected).
+- **H2 (peak suppression; D30).** The 5×Q75 rule replaced 129,018 genuine raw readings (audit §10). Models trained on V0 under-predict, compared with models trained on V1 or V2:
+  - **(a)** the top 1% of $M=1$ cells ($\mathcal{P}_{0.99}$, Eq. 10);
+  - **(b)** the $\mathcal{E}^{\text{rep}}$ cells: the replaced readings themselves, scored against the raw value (§7). This is the direct test of the replaced peaks.
+
+  Both are tested. Expected: a larger negative bias (PE, Eq. 10) for V0-trained models on each set. *Falsified if*, on the set tested, the error difference between the training versions is not significant (DM test, Holm-corrected).
 - **H3 (localised instability).** Rankings are stable where the curated share is small and unstable where it is large.
   - *Small:* region electricity, 0.68% of energy filled in (audit §5.4).
   - *Large:* building-level cooling and heat, and CN04 PV (36.7%).
@@ -236,6 +240,7 @@ This replaces the playbook's "labelling rules" section.
 | $\mathcal{E}^{\text{fill}}$ | $m\in\{1,2,3\}$ | published value $p$ (for Eq. 9) |
 | $\mathcal{P}_{0.99}$ | top 1% of measured cells per series | $r$ |
 | $\mathcal{E}^{\text{del}}$ | code 4 cells (real readings deleted in V0), EX members included (D20) | $r$, scored only for models trained on V1 or V2 |
+| $\mathcal{E}^{\text{rep}}$ | code 3 cells (valid raw readings that HEEW replaced) minus the cells R5 removes (D30). Aggregates, through the members: hours where every non-EX member is $M=1$, $\mathcal{E}^{\text{rep}}$ or NI, at least one member is $\mathcal{E}^{\text{rep}}$, and the hour is not G, B or C | $r$ (aggregates: the sum of the members' raw values), scored only for models trained on V1 or V2, like $\mathcal{E}^{\text{del}}$; reported separately, never pooled into $\mathcal{E}^{\text{meas}}$. H2(b) compares V0- with V1/V2-trained models on this set: see the open point in D30 |
 
 **The factorial design** (the core of C2):
 
@@ -371,7 +376,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 |---|---|---|
 | How much is curated? | Cell counts and energy shares by code × variable × level × year; φ (Eq. 4) | RQ1 |
 | Does it inflate accuracy? | I (Eq. 8); matched ratio R (Eq. 9) with block-bootstrap CI | RQ2 / H1 |
-| Effect of training on V0 | ΔMASE on $\mathcal{E}^{\text{meas}}$ between V0- and V1/V2-trained models; PE and MAE on $\mathcal{P}_{0.99}$; MAE on $\mathcal{E}^{\text{del}}$ | RQ3 / H2 |
+| Effect of training on V0 | ΔMASE on $\mathcal{E}^{\text{meas}}$ between V0- and V1/V2-trained models; PE and MAE on $\mathcal{P}_{0.99}$ (H2a) and on $\mathcal{E}^{\text{rep}}$ (H2b; D30); MAE on $\mathcal{E}^{\text{del}}$. $\mathcal{E}^{\text{rep}}$ and $\mathcal{E}^{\text{del}}$ are reported apart from $\mathcal{E}^{\text{meas}}$ | RQ3 / H2 |
 | Ranking stability | Kendall τ_b, top-1 agreement, number of significant reversals | RQ4 / H3 |
 | Point accuracy | MASE (headline), MAE, RMSE; PV: daytime nMAE | Never MAPE |
 | Fill quality | FE (Eq. 13); false-outlier rate | Injection only |

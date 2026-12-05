@@ -215,3 +215,10 @@ building's M = 1 pairs in 2014–2016 (all years if none). FE mean and median on
 C-snaive and C-HEEW, in buildings with a scale), by length bin and by tag; coverage per cleaner. For information, FE
 on the cells filled by both C-snaive and C-HEEW. False-outlier rate = changed cells / M = 1 cells that are not
 injected (all years, and 2014–2017), with deleted and replaced cells counted apart.
+
+**Evaluation set E^rep (D30; `src/versions.py::rep_cells`, `rep_aggregate_hours`; `tools/evaluation_sets.py`).**
+Building cells: provenance code m = 3 (raw valid and different from the published value, not −1) and not removed by
+R5 (V2's `r5_outlier`). Truth is the raw value. Aggregate hours, through the members: every non-EX member is M = 1,
+E^rep or not installed, at least one member is E^rep, and the hour is not G, B or C; truth is the sum of the members'
+raw values. Scored apart from E^meas (never pooled). H2(a) uses the top 1 % of M = 1 cells, H2(b) E^rep.
+

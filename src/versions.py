@@ -348,6 +348,32 @@ def _aggregates_complete(x: np.ndarray, s: np.ndarray, BC: np.ndarray, ex: np.nd
     return val, st
 
 
+# ------------------------------------------------------------------------------------- evaluation sets (D30, D31)
+def rep_cells(m: np.ndarray, r5: np.ndarray) -> np.ndarray:
+    """E^rep at building level (D30): code-3 cells (valid raw readings that HEEW replaced) minus the cells R5 removes.
+    Scored against the raw value; reported apart from E^meas, never pooled with it."""
+    return (np.asarray(m) == 3) & ~np.asarray(r5, bool)
+
+
+def rep_aggregate_hours(M: np.ndarray, rep: np.ndarray, ni: np.ndarray, ex: np.ndarray, gbc: np.ndarray
+                        ) -> np.ndarray:
+    """E^rep at aggregate level, through the members (D30; our reading, built like Magg of D20): hours where every
+    non-EX member is M = 1, E^rep or not installed, at least one member is E^rep, and the hour is not G, B or C.
+    Truth = the sum of the members' raw values. Inputs are building arrays (147, NT); gbc is (NT,). (N_AGG, NT) bool."""
+    out = np.zeros((N_AGG, M.shape[1]), bool)
+    for j, a in enumerate(AGGS):
+        rows = aggregate_rows(a, ex)
+        if len(rows):
+            out[j] = (M[rows] | rep[rows] | ni[rows]).all(0) & rep[rows].any(0) & ~gbc
+    return out
+
+
+def reference_cells(M: np.ndarray, m: np.ndarray, r5: np.ndarray, gbc: np.ndarray) -> np.ndarray:
+    """VRR reference cells (D31): the valid raw readings, M = 1 or code 3, minus the cells R5 removes, minus G, B and C
+    hours (building arrays; gbc is (NT,))."""
+    return (np.asarray(M, bool) | (np.asarray(m) == 3)) & ~np.asarray(r5, bool) & ~np.asarray(gbc, bool)[None, :]
+
+
 def build_weather(raw_w: pd.DataFrame, pub_w: pd.DataFrame) -> dict:
     """Weather per version: V0 published, V1 and V3 raw (no fill), V2 rule R8."""
     def pack(df):

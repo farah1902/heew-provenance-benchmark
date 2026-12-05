@@ -502,3 +502,31 @@ Template:
   rates and the five cleaners. Seeds 101–104 and test seeds 0–9 are not run.
 - **Guide changes (v1.5):** §11 (nested masks, development years, hard cases as tags, common-cell FE).
 - **Code:** `src/injection.py` (`inject_nested`, `gap_runs`, `hard_case_tags`), `tools/make_nb3_injection.py`.
+
+<a id="d30"></a>
+### D30 — Evaluation set E^rep (replaced readings) and H2 split into (a) and (b) [guide deviation] [evaluation, NB4, NB5]
+- **Request or reason:** author's decision (2026-12-05).
+- **Change:**
+  - **E^rep** = HEEW code-3 cells (valid raw readings that HEEW replaced) minus the cells R5 removes, scored against
+    the raw value. Scored only for models trained on V1 or V2, like E^del. Reported separately; never pooled into
+    E^meas.
+  - **Aggregates, through the members** (our reading, built like Magg of D20): an aggregate hour is in E^rep when
+    every non-EX member is M = 1, E^rep or not installed, at least one member is E^rep, and the hour is not G, B or
+    C. Truth = the sum of the members' raw values.
+  - **H2** (guide §2): models trained on V0 under-predict, compared with models trained on V1 or V2, (a) the top 1 %
+    of M = 1 cells and (b) the E^rep cells. Both are tested; (b) is the direct test of the replaced peaks.
+- **Open point for the author (not settled here):** H2(b) needs V0-trained models scored on E^rep, but E^rep is
+  "scored only for models trained on V1 or V2, like E^del". The guide keeps both statements; NB4/NB5 need one rule
+  before any model is scored. (The same tension exists for E^del: "scored only for models trained on V1 or V2" in
+  §7, "MAE on E^del" under the effect of training on V0 in §12.)
+- **Information (not used to define the set):** as stated, E^rep keeps cells at G, B or C hours and Z cells:
+  E 1 / 12, PV 1 / 244, C 3 / 153, H 2 / 2,183 cells (G/B/C hours / Z). No E^rep cell is in an EX building. No
+  code-3 cell has a negative raw value (R3); the one code-3 sentinel (E) is among the R5 cells.
+- **Counts (`results/evaluation_sets/`; `tools/evaluation_sets.py`):** building cells: E 15,096 (of 15,098 code-3
+  cells; 2 removed by R5; 14 buildings), PV 15,143 (0; 3 buildings), C 44,087 (0; 38 buildings), H 54,685 (5; 23
+  buildings); 129,011 in all (the audit's 129,018 replaced readings minus the 7 R5 cells). Aggregate hours
+  (Total / CN01 / CN02 / CN03 / CN04): E 2,380 / 2 / 415 / 3,447 / 3,422; PV 6,254 / 0 / 832 / 140 / 14,134;
+  C 17,657 / 0 / 14,236 / 10,439 / 7,926; H 30,959 / 3 / 103 / 30,905 / 0. Per year: `erep_by_year.csv`.
+- **Guide changes (v1.6):** §2 (H2), §7 (evaluation-set table), §12 (effect of training on V0).
+- **Code:** `src/versions.py` (`rep_cells`, `rep_aggregate_hours`), `tools/evaluation_sets.py`,
+  `tests/test_versions.py` (`EvaluationSets`).

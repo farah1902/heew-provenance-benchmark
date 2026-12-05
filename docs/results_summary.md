@@ -143,6 +143,17 @@ MD5 checked. Numbers with the D24 guard (gate failed) are in F28 and git history
 | Differing cleaned columns by cause | rounding_level 21 (all at our cap; release at cap in 16); margin 16 | `mismatch_causes.csv`, `mismatch_summary.json` |
 | Numeric path (D28) | float64; closed-form periodic robust STL; numpy median/MAD; scipy 1.12.0 `t.ppf`; numpy 1.26.4 | `summary.json` (`numeric_path`) |
 
+## Evaluation set E^rep (D30)
+
+Source: `results/evaluation_sets/` (`tools/evaluation_sets.py`, 2026-12-05; NB2 flags and V2's R5 mask).
+
+| Quantity | Value | Source |
+|---|---|---|
+| E^rep building cells (code-3 cells; removed by R5; buildings) | E 15,096 (15,098; 2; 14); PV 15,143 (15,143; 0; 3); C 44,087 (44,087; 0; 38); H 54,685 (54,690; 5; 23); all 129,011 | `erep_counts.csv` |
+| E^rep aggregate hours, Total / CN01 / CN02 / CN03 / CN04 | E 2,380 / 2 / 415 / 3,447 / 3,422; PV 6,254 / 0 / 832 / 140 / 14,134; C 17,657 / 0 / 14,236 / 10,439 / 7,926; H 30,959 / 3 / 103 / 30,905 / 0 | `erep_counts.csv` |
+| E^rep cells at G/B/C hours / in Z (kept, information) | E 1 / 12; PV 1 / 244; C 3 / 153; H 2 / 2,183 | `erep_counts.csv` |
+| E^rep building cells per year 2014 … 2022 | `erep_by_year.csv` | `erep_by_year.csv` |
+
 ## Mostly-zero columns: scale collapse in both cleanings (F29)
 
 Source: `results/mostly_zero/` (`tools/mostly_zero_columns.py`, 2026-12-05; HEEW V3 after D28; BDG2 Zenodo v1.0).
