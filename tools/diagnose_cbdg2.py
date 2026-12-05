@@ -3,9 +3,10 @@ tools/check_cbdg2.py).
 
 Each column listed in results/cbdg2_check/column_mismatch.csv (C-BDG2 vs the release) gets one cause:
   release_uncleaned  : one of the 140 columns the release left uncleaned (D25; excluded from the gate);
-  guard_D24          : the D24 guard gives the column no outliers; the release removed some;
-  degenerate_mad     : the residual's MAD is at rounding level (< 1e-6 x the series' standard deviation; mostly
-                       series that are > 50 % exact zeros) but not 0 at the reading precision;
+  rounding_level     : the residual's MAD is 0 at the column's reading precision (the former D24 condition; D28 keeps
+                       the column cleaned as in R, so rounding decides which cells the ESD removes);
+  degenerate_mad     : the residual's MAD is < 1e-6 x the series' standard deviation but not 0 at the reading
+                       precision;
   margin             : an ordinary series; the two sets differ by a few cells at the edge of the detection.
 Also, per site and meter: columns, columns with any release removal, columns of the first kind.
 
@@ -59,10 +60,12 @@ def main() -> int:
             vals, cnts = np.unique(xs, return_counts=True)
             mad_rel = mad / np.std(xs) if np.std(xs) > 0 else 0.0
             cause = ("release_uncleaned" if not g.loc[col, "release_cleaned"] else
-                     "guard_D24" if g.loc[col, "shesd_status"] == "guard" else
+                     "rounding_level" if g.loc[col, "rounding_level"] else
                      "degenerate_mad" if mad_rel < MAD_REL else "margin")
             cols.append(dict(row, n=int(keep.sum()), ours_removed=int(g.loc[col, "ours_removed"]),
                              only_release=int(g.loc[col, "only_release"]), only_ours=int(g.loc[col, "only_ours"]),
+                             ours_at_cap=bool(g.loc[col, "at_cap"]),
+                             release_at_cap=bool(g.loc[col, "cap"] > 0 and rel_removed[j] >= g.loc[col, "cap"]),
                              mode_share=round(cnts.max() / len(xs), 6), mode_value=float(vals[cnts.argmax()]),
                              mad_rel=float(mad_rel), cause=cause))
         print(meter, flush=True)

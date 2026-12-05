@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -210,7 +210,7 @@ This replaces the playbook's "labelling rules" section.
 | **V0** | Published | HEEW cleaned files as released, unchanged (no B or C rule) |
 | **V1** | Raw-masked | Raw values. Cells with $v=0$, $Z=1$ or code 4 history become NaN. No filling. Aggregates are sums of the non-EX members over hours where every non-EX member is measured or "not installed"; otherwise NaN. EX members (D20) are left out, as in V0; code-4 cells inside a column that keeps other readings stay NaN and make the aggregate missing. Aggregates are also NaN at B and C hours (D15, D17). **Fold rule (D20):** an aggregate enters the V1 training arm of a fold only if ≥ 50% of its training-period hours are present (dev: 2014–2016; test year Y: 2014 to Y−1); otherwise V1 is used at building level only for that aggregate. The Electricity and PV region totals fail it in every fold; at region level the training comparison is V0 vs V2, scored on Magg truth hours (D26). |
 | **V2** | HEEW-R (ours) | V1 plus the documented minimal cleaning rules R1–R8 below. Aggregates (R7) are built from the non-EX members (D20) and are missing at B and C hours (D15, D17). |
-| **V3** | Removal-style (C-BDG2) | V1 with BDG2's released cleaning (D22, D23): S-H-ESD outliers (`max_anoms` = 0.02, `direction` = both), detected on the raw values, → NaN; no zero rules. A column whose residual MAD is 0 after rounding to its reading precision gets no outliers (D24). Values are removed, never filled. Same code as the NB3 and NB6 C-BDG2 cleaner. Checked against BDG2's released cleaned files before NB4, on the columns the release cleaned: ≥ 99.5% of cells with a raw value agree and ≥ 97% of the release's removals found (D25). A sensitivity check and the bridge to the transfer study. Aggregates as in V1 (missing at B and C hours; EX left out). |
+| **V3** | Removal-style (C-BDG2) | V1 with BDG2's released cleaning (D22, D23): S-H-ESD outliers (`max_anoms` = 0.02, `direction` = both), detected on the raw values, → NaN; no zero rules. No guard: near-constant columns are cleaned as in R (D28, which supersedes D24); their rounding sensitivity is reported. Values are removed, never filled. Same code as the NB3 and NB6 C-BDG2 cleaner. Checked against BDG2's released cleaned files before NB4, on the columns the release cleaned: ≥ 99.5% of cells with a raw value agree and ≥ 97% of the release's removals found (D25). A sensitivity check and the bridge to the transfer study. Aggregates as in V1 (missing at B and C hours; EX left out). |
 
 **HEEW-R rules (V2).** Parameters are defaults; any change is recorded as a D-entry.
 - **R1.** Empty cells and raw values ≤ −0.01 become *missing* (M̄).
@@ -344,8 +344,8 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
   - Gap lengths are sampled from the empirical distribution of HEEW raw-empty runs, per variable.
   - With probability $p_{\text{sim}}$, a gap is *simultaneous* across every building of a site, modelled on K1 and K2.
   - The empirical share of simultaneous gaps sets $p_{\text{sim}}$.
-- **Contamination rates:** {0.5%, 2%, 8%} of cells. The observed per-building filled share ranges from about 0.45% overall to 10.8% for the worst building (audit §5.3).
-- **Hard cases:** gaps placed on daily peaks, on holidays, and at the start or end of the cooling season (Q75 ≈ 0 regime).
+- **Contamination rates:** {0.5%, 2%, 8%} of cells. Masks are nested per (seed, variable, community): 0.5% ⊂ 2% ⊂ 8% (D29). The observed per-building filled share ranges from about 0.45% overall to 10.8% for the worst building (audit §5.3).
+- **Hard cases:** tags on each injected gap (D29): peak (covers the building's highest hour that day), holiday (US federal holidays, §8 fallback), season edge (March–April, October–November). Fill error and gap counts per tag. Targeted placement only if a tag has fewer than 200 gaps per seed, decided on the development seeds.
 - **Cleaners compared:**
 
 | Code | Cleaner |
@@ -354,13 +354,13 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 | C-lin | linear interpolation of gaps ≤ 3 h only |
 | C-snaive | weekly seasonal naive fill |
 | C-HEEW | authors' TCCA code, run unmodified on HEEW; I/O-only adaptation on BDG2 (every adaptation listed in `docs/transfer_protocol.md`) |
-| C-BDG2 | S-H-ESD outlier removal only (BDG2's released cleaning; D23), MAD guard (D24), no fill |
+| C-BDG2 | S-H-ESD outlier removal only (BDG2's released cleaning; D23), no guard (D28), no fill |
 
 - **Measurements:**
-  - Fill error FE (Eq. 13), by gap length.
+  - Fill error FE (Eq. 13), by gap length, on the cells filled by every filling cleaner (C-lin, C-snaive, C-HEEW), with coverage per cleaner (D29). C0 and C-BDG2 do not fill: false-outlier rate and removals only.
   - **False-outlier rate:** the share of true measured values that each cleaner deletes or replaces. This tests the mechanism behind H2 on known-good data.
   - Then the forecasting evaluation on injected cells: I, R and τ, with LightGBM and N-HiTS (to save compute).
-- **Seeds:** development seeds 100–104 for any setting choices; test seeds 0–9 run once. The smallest attainable Wilcoxon p with 10 seeds is 0.002.
+- **Seeds:** development seeds 100–104 for any setting choices, injecting in 2014–2017 only (D29); test seeds 0–9 run once, on 2014–2022. The smallest attainable Wilcoxon p with 10 seeds is 0.002.
 - **Fairness statement (playbook rule 6):** injected gaps copy HEEW's gap statistics. That favours no particular cleaner, but it is HEEW-shaped. The BDG2 transfer is the check on that.
 
 ---

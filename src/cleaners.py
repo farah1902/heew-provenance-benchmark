@@ -10,7 +10,7 @@ with their codes (TCCA reads the codes itself), as the HEEW cleaning does.
   C-snaive  weekly seasonal naive: a NaN cell takes the value at t - 168 k for the smallest k >= 1 with a value; if
             none, t + 168 k for the smallest k; otherwise stays NaN (D27)
   C-HEEW    src/tcca.py::tcca_column per column (HEEW's cleaning re-implemented exactly, D14)
-  C-BDG2    src/cbdg2.py::clean_matrix (S-H-ESD outliers only, D23; guard D24); removes, never fills
+  C-BDG2    src/cbdg2.py::clean_matrix (S-H-ESD outliers only, D23; no guard, D28); removes, never fills
 """
 from __future__ import annotations
 

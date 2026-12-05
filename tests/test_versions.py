@@ -241,27 +241,52 @@ class CBDG2(unittest.TestCase):
         self.assertEqual(len(cbdg2.ad_ts(np.ones(500), t_ns)[0]), 0)
         self.assertTrue(cbdg2.ad_ts(np.arange(48.0), t_ns[:48])[1].startswith("error"))
 
-    def test_guard_near_constant_column(self):
-        # D24: > 50 % exact zeros with readings at 0.01 precision: residual MAD is 0 at that precision -> no outliers
+    def test_near_constant_column_is_cleaned_as_in_R(self):
+        # D28 (D24 superseded): > 50 % exact zeros at 0.01 precision: the residual MAD is 0 at that precision
+        # (rounding level), and the ESD still runs, as in R
         t = np.arange(24 * 60)
         x = np.zeros(len(t))
         x[::3] = 0.5 + 0.01 * (t[::3] % 7)
         x[700] = 50.0
         t_ns = t.astype(np.int64) * 3600 * 10**9
-        idx, status = cbdg2.ad_ts(x, t_ns)
-        self.assertEqual((len(idx), status), (0, "guard"))
-        idx2, status2 = cbdg2.ad_ts(x, t_ns, guard=False)
-        self.assertIn(700, idx2.tolist())
-        self.assertEqual(cbdg2.ad_ts(np.full(500, 3.0), t_ns[:500])[1], "guard")
+        idx, status, info = cbdg2._ad_ts(x, t_ns)
+        self.assertEqual(status, "ok")
+        self.assertIn(700, idx.tolist())
+        self.assertTrue(info["rounding_level"])
+        self.assertEqual(info["cap"], int(0.02 * len(x)))
+        self.assertEqual(cbdg2.ad_ts(x, t_ns)[0].tolist(), idx.tolist())
+        idx_c, status_c, info_c = cbdg2._ad_ts(np.full(500, 3.0), t_ns[:500])
+        self.assertEqual((len(idx_c), status_c, info_c["rounding_level"]), (0, "none", True))
 
-    def test_guard_leaves_ordinary_columns(self):
+    def test_rounding_level_false_on_ordinary_columns(self):
         rng = np.random.default_rng(5)
         t = np.arange(24 * 60)
         x = np.round(100 + 20 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 1, len(t)), 2)
         x[500] += 60
-        idx, status = cbdg2.ad_ts(x, t.astype(np.int64) * 3600 * 10**9)
+        idx, status, info = cbdg2._ad_ts(x, t.astype(np.int64) * 3600 * 10**9)
         self.assertEqual(status, "ok")
         self.assertIn(500, idx.tolist())
+        self.assertFalse(info["rounding_level"])
+        self.assertFalse(info["at_cap"])
+
+    def test_numeric_path_is_deterministic(self):
+        # D28: float64, closed-form STL; serial, parallel and repeated runs give the same cells
+        rng = np.random.default_rng(7)
+        t = np.arange(24 * 60)
+        X = np.zeros((4, len(t)))
+        X[0, ::3] = 0.5 + 0.01 * (t[::3] % 7)
+        X[1] = np.round(100 + 20 * np.sin(2 * np.pi * t / 24) + rng.normal(0, 1, len(t)), 2)
+        X[2] = np.where(rng.random(len(t)) < 0.7, 0.0, np.round(rng.gamma(2, 3, len(t)), 1))
+        X[3] = X[1] * 0.1
+        X[1, 300:340] = np.nan
+        t_ns = t.astype(np.int64) * 3600 * 10**9
+        m1 = cbdg2.outliers(X, t_ns, workers=1)[0]
+        m2 = cbdg2.outliers(X, t_ns, workers=2)[0]
+        self.assertTrue(np.array_equal(m1, m2))
+        self.assertTrue(np.array_equal(m1, cbdg2.outliers(X, t_ns, workers=1)[0]))
+        res = cbdg2.clean_matrix(X, "C", t_ns, workers=1)
+        self.assertEqual(res["value"].dtype, np.float64)
+        self.assertTrue(np.array_equal(res["removed"], m1))
 
     def test_clean_matrix_removes_outliers_only(self):
         # D23: no zero rule: zeros (Electricity) and zero runs stay
@@ -280,7 +305,7 @@ class CBDG2(unittest.TestCase):
     def test_9999_is_removed_everywhere(self):
         X = np.array([np.r_[np.ones(100), 9999.0], np.r_[np.ones(100), 5.0]])
         t_ns = np.arange(101, dtype=np.int64) * 3600 * 10**9
-        mask, _ = cbdg2.outliers(X, t_ns, workers=1)
+        mask = cbdg2.outliers(X, t_ns, workers=1)[0]
         self.assertTrue(mask[0, 100])
 
 

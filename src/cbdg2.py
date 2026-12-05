@@ -1,4 +1,4 @@
-"""C-BDG2: BDG2's released cleaning (D22, D23, D24). One code path for HEEW V3, NB3 and the NB6 cleaner.
+"""C-BDG2: BDG2's released cleaning (D22, D23, D28). One code path for HEEW V3, NB3 and the NB6 cleaner.
 
 Source: BDG2 Zenodo v1.0 release (D12), commit 3d0cbaf, `notebooks/05_Anomaly-detection.ipynb` (S-H-ESD in R:
 `ad_ts(df, max_anoms=0.02, direction='both')` on each meter column after `na.omit`) and
@@ -11,8 +11,14 @@ Source: BDG2 Zenodo v1.0 release (D12), commit 3d0cbaf, `notebooks/05_Anomaly-de
   x - seasonal - median(x), generalized ESD with median/MAD, two-sided, alpha = 0.05, at most trunc(n * max_anoms)
   anomalies, ties to the earliest timestamp. Then `removeAnoms` sets the outlier cells to 9999 and replaces every
   9999 in the meter file with NaN (so a genuine 9999 reading is removed too). Removed values become NaN; no fill.
-  Guard (D24): if the residual, rounded to the column's reading precision (smallest non-zero difference between
-  distinct values), has MAD 0, the column gets no outliers.
+  No guard (D28; the D24 guard is superseded): near-constant columns are cleaned as in R.
+
+Numeric path (D28, pinned so the result is deterministic on our side): float64 throughout; the closed-form periodic
+robust STL of `versions.stl_periodic`; the ESD with numpy medians and scipy's Student t quantile; each column on its
+own (serial and parallel runs give the same cells). Residual sensitivity: in a column whose residual, rounded to the
+column's reading precision (smallest non-zero difference between distinct values), has MAD 0 ("rounding level";
+the former D24 condition), the ESD runs on rounding noise, so which cells it removes depends on the last bits of the
+arithmetic. Those columns are reported (`rounding_level`, `at_cap`), not changed.
 
 Where R would stop with an error (n < 2 periods, n <= 2 periods for stl, or trunc(n * max_anoms) = 0) no anomaly is
 returned and the status says which error.
@@ -106,9 +112,10 @@ def esd_ties_first(r: np.ndarray, max_outliers: int, alpha: float = ALPHA) -> np
     return np.array(removed[:n_anoms], dtype=int)
 
 
-def mad_guard(x: np.ndarray, residual: np.ndarray) -> bool:
-    """D24: True when the residual, rounded to the reading precision of x (smallest non-zero difference between
-    distinct values), has MAD 0 (or x has a single distinct value). Such a column gets no outliers."""
+def rounding_level(x: np.ndarray, residual: np.ndarray) -> bool:
+    """D28 diagnostic (the former D24 guard condition; it no longer changes the result): True when the residual,
+    rounded to the reading precision of x (smallest non-zero difference between distinct values), has MAD 0, or x has
+    a single distinct value."""
     u = np.unique(x)
     if len(u) < 2:
         return True
@@ -117,44 +124,54 @@ def mad_guard(x: np.ndarray, residual: np.ndarray) -> bool:
     return bool(np.median(np.abs(rq - np.median(rq))) == 0)
 
 
-def ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, alpha: float = ALPHA,
-          guard: bool = True) -> tuple[np.ndarray, str]:
-    """S-H-ESD as AnomalyDetection::ad_ts(direction = 'both') on a column without NaN (time order).
-    Returns (indices of anomalies, status): 'ok', 'none', 'guard' (D24), 'empty' or the R error it stands in for."""
+def _ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, alpha: float = ALPHA
+           ) -> tuple[np.ndarray, str, dict]:
+    """ad_ts plus diagnostics: n, cap (trunc(n * max_anoms)), rounding_level (D28), at_cap (anomalies == cap)."""
     from versions import stl_periodic
-    x = np.asarray(values, float)
+    x = np.asarray(values, dtype=np.float64)
     n = len(x)
+    info = dict(n=n, cap=0, rounding_level=False, at_cap=False)
     if n == 0:
-        return np.array([], int), "empty"
+        return np.array([], int), "empty", info
     period = _period(np.asarray(t_ns))
     if max_anoms < 1 / n:
         max_anoms = 1 / n
     if n <= 2 * period:                              # detect_anoms: n < 2 periods; stl: n <= 2 periods
-        return np.array([], int), "error: fewer than 2 periods"
+        return np.array([], int), "error: fewer than 2 periods", info
     k = int(np.trunc(n * max_anoms))
+    info["cap"] = k
     if k == 0:
-        return np.array([], int), "error: max_outliers 0"
+        return np.array([], int), "error: max_outliers 0", info
     seasonal, _ = stl_periodic(x, period)
     res = x - seasonal - np.median(x)
-    if guard and mad_guard(x, res):
-        return np.array([], int), "guard"
+    info["rounding_level"] = rounding_level(x, res)
     idx = esd_ties_first(res, k, alpha)
-    return idx, ("ok" if len(idx) else "none")
+    info["at_cap"] = len(idx) == k
+    return idx, ("ok" if len(idx) else "none"), info
 
 
-def _outliers_column(args) -> tuple[np.ndarray, str]:
+def ad_ts(values: np.ndarray, t_ns: np.ndarray, max_anoms: float = MAX_ANOMS, alpha: float = ALPHA
+          ) -> tuple[np.ndarray, str]:
+    """S-H-ESD as AnomalyDetection::ad_ts(direction = 'both') on a column without NaN (time order).
+    Returns (indices of anomalies, status): 'ok', 'none', 'empty' or the R error it stands in for."""
+    idx, status, _ = _ad_ts(values, t_ns, max_anoms, alpha)
+    return idx, status
+
+
+def _outliers_column(args) -> tuple[np.ndarray, str, dict]:
     x, t_ns = args
     keep = ~np.isnan(x)
     out = np.zeros(len(x), bool)
-    idx, status = ad_ts(x[keep], t_ns[keep])
+    idx, status, info = _ad_ts(x[keep], t_ns[keep])
     out[np.flatnonzero(keep)[idx]] = True
-    return out, status
+    return out, status, info
 
 
-def outliers(X: np.ndarray, t_ns: np.ndarray, workers: int | None = None) -> tuple[np.ndarray, list[str]]:
+def outliers(X: np.ndarray, t_ns: np.ndarray, workers: int | None = None
+             ) -> tuple[np.ndarray, list[str], list[dict]]:
     """Step 3 for every row of X (n_series, n_hours): S-H-ESD outliers, plus every raw 9999 (removeAnoms'
-    df.replace(9999, np.nan) acts on the whole meter file)."""
-    X = np.atleast_2d(np.asarray(X, float))
+    df.replace(9999, np.nan) acts on the whole meter file). Returns (mask, status per row, diagnostics per row)."""
+    X = np.atleast_2d(np.asarray(X, dtype=np.float64))
     jobs = [(X[i], t_ns) for i in range(X.shape[0])]
     workers = workers if workers is not None else max(1, (os.cpu_count() or 2) - 1)
     if workers > 1 and len(jobs) > 1:
@@ -163,21 +180,25 @@ def outliers(X: np.ndarray, t_ns: np.ndarray, workers: int | None = None) -> tup
     else:
         res = [_outliers_column(j) for j in jobs]
     mask = np.vstack([r[0] for r in res]) | (X == SENTINEL_9999)
-    return mask, [r[1] for r in res]
+    return mask, [r[1] for r in res], [r[2] for r in res]
 
 
 def clean_matrix(raw: np.ndarray, var: str = "", t_ns: np.ndarray | None = None, workers: int | None = None) -> dict:
-    """C-BDG2 (D23, D24) on raw series (n_series, n_hours; NaN = no reading): S-H-ESD outliers only, removed to NaN.
+    """C-BDG2 (D23, D28) on raw series (n_series, n_hours; NaN = no reading): S-H-ESD outliers only, removed to NaN.
 
-    Returns value (cleaned), removed (bool, same shape), status per series ('ok', 'none', 'guard', ...) and guard
-    (bool per series, D24). `var` is kept for the call signature; the rule is the same for every meter (D23)."""
+    Returns value (cleaned), removed (bool, same shape), status per series ('ok', 'none', ...), and per series the
+    D28 diagnostics: n (readings), cap (trunc(n * 0.02)), rounding_level (residual MAD 0 at the reading precision),
+    at_cap (S-H-ESD anomalies = cap). `var` is kept for the call signature; the rule is the same for every meter."""
     from heew_io import GRID
-    raw = np.atleast_2d(np.asarray(raw, float))
+    raw = np.atleast_2d(np.asarray(raw, dtype=np.float64))
     t_ns = GRID.values.astype("datetime64[ns]").astype(np.int64) if t_ns is None else np.asarray(t_ns, np.int64)
-    rs, status = outliers(raw, t_ns, workers)
+    rs, status, info = outliers(raw, t_ns, workers)
     x = raw.copy()
     x[rs] = np.nan
-    return dict(value=x, removed=rs, status=status, guard=np.array([st == "guard" for st in status]))
+    return dict(value=x, removed=rs, status=status,
+                n=np.array([d["n"] for d in info], np.int64), cap=np.array([d["cap"] for d in info], np.int64),
+                rounding_level=np.array([d["rounding_level"] for d in info], bool),
+                at_cap=np.array([d["at_cap"] for d in info], bool))
 
 
 def documented_zero_rules(raw: np.ndarray, var: str) -> np.ndarray:

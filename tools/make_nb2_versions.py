@@ -1,8 +1,8 @@
 """Generate notebooks/NB2_versions.ipynb (NB2: data versions V0-V3 and HEEW-R). Edit this file, never the notebook.
 
 Part 1: campus-wide gap and boundary-hour flags (D15) and the drop check (reviewed by the author 2026-12-05).
-Part 2: campus-dip flag C (D17, D19), data versions V0-V3 and HEEW-R (guide §7, R1-R8; D18-D24), unit tests,
-count tables, the V1 aggregate fold rule (D20); V3 = C-BDG2 outliers only (D23, D24).
+Part 2: campus-dip flag C (D17, D19), data versions V0-V3 and HEEW-R (guide §7, R1-R8; D18-D23, D28), unit tests,
+count tables, the V1 aggregate fold rule (D20); V3 = C-BDG2 outliers only, no guard (D23, D28).
 
 Run (from the repository root; part 2 takes about 6 min, mostly the C-BDG2 S-H-ESD for V3):
   python -E -P -X utf8 tools/make_nb2_versions.py
@@ -28,7 +28,7 @@ def code(s):
 md(r"""
 # NB2 — Data versions V0–V3 and HEEW-R
 
-Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D24.
+Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D23, D28 (D24 superseded).
 
 **Part 1:** campus-wide gap hours G and boundary hours B (D15), and a drop check that adds no rule.
 **Part 2:** campus-dip hours C (D17, D19), the data versions V0–V3 with HEEW-R (V2) and C-BDG2 (V3, D22), excluded
@@ -182,7 +182,7 @@ CH.round(1)
 """)
 
 md(r"""
-## 5. Data versions V0–V3 and HEEW-R (guide §7; D15, D17–D24)
+## 5. Data versions V0–V3 and HEEW-R (guide §7; D15, D17–D23, D28)
 Built by `src/versions.py::build_all` from the archive files only (every flag is recomputed). Per cell and version:
 status *present*, *missing*, *not installed* (NI, R2) or *filled by us* (S, V2 only). Version-independent flags:
 code m, Z (Eq. 3, published values), NI, G, B, C, EX and the truth indicator
@@ -197,7 +197,7 @@ M = 1 or NI, not all non-EX members NI, and not a G, B or C hour.
 | V0 | published, exactly | published, exactly |
 | V1 | raw; NaN where v = 0, m = 4, or Z (E, PV); G, B and C cells keep their value | sum of the non-EX members when every non-EX member is present or NI; missing otherwise and at B and C hours |
 | V2 | raw with R1–R6 (code 4 NaN; Z, B, C cells kept and flagged; R6 fills gaps ≤ 3 h) | R7 over the non-EX members: sum of members with a value + completeness; missing at B and C hours |
-| V3 | C-BDG2 (D22–D24, `src/cbdg2.py`) on V1: S-H-ESD outliers (max_anoms 0.02, both, detected on the raw values) → NaN; no zero rules (D23); no outliers in a column whose residual MAD is 0 at its reading precision (D24) | as V1 |
+| V3 | C-BDG2 (D22, D23, D28; `src/cbdg2.py`) on V1: S-H-ESD outliers (max_anoms 0.02, both, detected on the raw values) → NaN; no zero rules (D23); no guard (D28): columns whose residual MAD is 0 at their reading precision (rounding level) are cleaned as in R and counted | as V1 |
 
 V1 aggregate fold rule (D20): an aggregate enters the V1 training arm of a fold only if ≥ 50 % of its training-period
 hours are present (dev: 2014–2016; test year Y: 2014 to Y − 1); otherwise V1 is used at building level only.
@@ -242,12 +242,16 @@ def on_var(k, b):
     for i, t in zip(*np.nonzero(r5)):
         R5_ROWS.append(dict(file=BN[i], variable=k, time=f"{GRID[t]:%Y-%m-%d %H:00}", raw=RAW[k][vs.N_AGG + i, t],
                             threshold=thr[i], code_m=int(f["m"][i, t]), published=PUB[k][vs.N_AGG + i, t]))
-    rs, gd, M_ = b["V3"]["removed_shesd"], b["V3"]["shesd_guard"], f["M"]
+    rs, rl, ac, M_ = b["V3"]["removed_shesd"], b["V3"]["shesd_rounding_level"], b["V3"]["shesd_at_cap"], f["M"]
     x1b = ~np.isnan(b["V1"]["value"][vs.N_AGG:])
     x3b = ~np.isnan(b["V3"]["value"][vs.N_AGG:])
     CHECKS[f"{k}_V3_equals_V1_minus_shesd"] = bool(np.array_equal(x3b, x1b & ~rs))
     vcols = valid_raw(RAW[k][vs.N_AGG:]).any(1)
-    V3_ROWS.append(dict(variable=k, columns_with_raw_values=int(vcols.sum()), guard_columns_D24=int(gd.sum()),
+    CHECKS[f"{k}_V3_rounding_level_only_in_columns_with_values"] = bool(not (rl & ~vcols).any())
+    V3_ROWS.append(dict(variable=k, columns_with_raw_values=int(vcols.sum()), rounding_level_columns=int(rl.sum()),
+                        at_cap_columns=int(ac.sum()), rounding_level_at_cap_columns=int((rl & ac).sum()),
+                        removed_in_rounding_level_columns=int(rs[rl].sum()),
+                        removed_truth_cells_in_rounding_level_columns=int((rs & M_)[rl].sum()),
                         removed_shesd_cells=int(rs.sum()), removed_beyond_V1_cells=int((x1b & rs).sum()),
                         removed_truth_cells_shesd=int((rs & M_).sum()), buildings_with_shesd=int(rs.any(1).sum())))
     print(k, "checks done", round(time.time() - T1), "s", flush=True)
@@ -258,7 +262,9 @@ CHECKS["hourly_G_B_equal_part1"] = bool(np.array_equal(OUTV["hourly"].G.values, 
 CHECKS["hourly_C_equals_section4"] = bool(np.array_equal(OUTV["hourly"].C.values, Cf))
 import cbdg2
 CBDG2 = dict(max_anoms=cbdg2.MAX_ANOMS, direction="both", alpha=cbdg2.ALPHA, detected_on="valid raw values",
-             zero_rules="none (D23)", guard="MAD of the residual rounded to the reading precision = 0 -> no outliers (D24)",
+             zero_rules="none (D23)", guard="none (D28; D24 superseded)",
+             numeric_path="float64; closed-form periodic robust STL (versions.stl_periodic); numpy median/MAD; scipy.stats.t.ppf",
+             scipy=__import__("scipy").__version__,
              bdg2_release="Zenodo v1.0 (D12), commit 3d0cbaf, notebooks 05 and 10",
              r_package="AnomalyDetection (hrbrmstr fork), commit 27bd9d0")
 vs.write_manifest(OUT / "versions_manifest.json", OUTV["hashes"], ARCHIVE_SHA256,
@@ -271,7 +277,7 @@ print(R5.groupby("variable").size() if len(R5) else "R5: no cells"); V3R
 """)
 
 md(r"""
-## 6. Unit tests of R1–R8, flags B and C, EX, the fold rule and C-BDG2 with its guard (gate)
+## 6. Unit tests of R1–R8, flags B and C, EX, the fold rule and C-BDG2 (D28: rounding level, determinism) (gate)
 """)
 
 code(r"""

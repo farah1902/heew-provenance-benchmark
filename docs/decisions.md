@@ -373,7 +373,9 @@ Template:
 - **Evidence:** F25, F26. **Code:** `src/cbdg2.py::clean_matrix` (the documented zero rules stay in the module as
   `electricity_zeros` and `zero_gaps`, used only by `tools/check_cbdg2.py` to document the difference).
 
-### D24 — Deterministic guard for near-constant columns in S-H-ESD [guide deviation] [method, NB2, NB3, NB6]
+### D24 — Deterministic guard for near-constant columns in S-H-ESD [guide deviation] [method, NB2, NB3, NB6] — superseded
+- **Status: superseded by [D28](#d28)** (author, 2026-12-05). The guard is removed from the code; this entry is kept
+  as the record of what was run in commit 6864053 (F28).
 - **Request or reason:** author's decision (2026-12-05), after F25 cause 2 (MAD at rounding level).
 - **Change:** before the ESD, the S-H-ESD residual (x − seasonal − median) is rounded to the column's reading
   precision q (the smallest non-zero difference between distinct values of the column's non-NaN readings): r_q =
@@ -412,8 +414,10 @@ Template:
 - **Finding:** F27 (a fully measured Electricity region total exists in 12,856 of 78,888 h).
 - **Guide changes (v1.4):** §7 (V1 row).
 
-### D27 — NB3 injection design (proposed; drafted, not run) [method, NB3]
-- **Status:** proposed 2026-12-05 for the author's review. The code is drafted and unit-tested (`src/injection.py`,
+### D27 — NB3 injection design (accepted with the choices of [D29](#d29)) [method, NB3]
+- **Status (2026-12-05):** accepted by the author with the choices of D29, which replace item 4's independent masks
+  and settle the open points below.
+- **Earlier status:** proposed 2026-12-05 for the author's review. The code is drafted and unit-tested (`src/injection.py`,
   `src/cleaners.py`, `tests/test_injection.py`, `tools/make_nb3_injection.py`) but **not run**: NB3 was to start only
   if the C-BDG2 gate and the NB2 gate both pass, and the C-BDG2 gate failed (F28). No seed has been run.
 - **Proposed choices (guide §11 leaves them open):**
@@ -438,3 +442,57 @@ Template:
      M = 1 cells that are not injected and that the cleaner deletes or replaces.
 - **Open for the author:** whether injection may use test-year hours (2018–2022) with development seeds; nested or
   independent masks across rates; the hard cases of §11 (peaks, holidays, season edges) are not yet drafted.
+
+<a id="d28"></a>
+### D28 — C-BDG2 has no MAD guard: D24 superseded [guide deviation] [method, NB2, NB3, NB6]
+- **Request or reason:** author's decision (2026-12-05) on F28, option (b).
+- **Change:** the D24 guard is removed from C-BDG2 everywhere (one code path, `src/cbdg2.py`: the BDG2 check, V3, NB3
+  and NB6). Near-constant columns are cleaned as in R: the ESD runs on their residual, up to the 2 % cap. D24 is kept,
+  marked superseded.
+- **Why (author):** C-BDG2 must reproduce BDG2's released cleaning. Without the guard our port matches the release on
+  the cleaned columns where the guard did not apply: 99.9998 % of cells, 99.992 % of removals (F28).
+- **Residual (documented, not changed):** rounding sensitivity on near-constant columns. A column is *at rounding
+  level* when its S-H-ESD residual, rounded to the column's reading precision (smallest non-zero difference between
+  distinct values), has MAD 0 (the former D24 condition). There the ESD runs on rounding noise, so which cells it
+  removes depends on the last bits of the arithmetic. Its size (columns, extra and missed cells) is reported by
+  `tools/check_cbdg2.py` (`gate_by_column_kind.csv`; `summary.json` → `residual_D28_cleaned_columns`) and per HEEW
+  variable in `results/nb2_versions/v3_removals.csv`.
+- **Numeric path (pinned, so the result is deterministic on our side):** float64 throughout; the closed-form
+  periodic robust STL (`versions.stl_periodic`); the ESD with numpy median/MAD and `scipy.stats.t.ppf`; each column
+  on its own (serial and parallel runs give the same cells; unit test `test_numeric_path_is_deterministic`); package
+  versions in `results/cbdg2_check/summary.json` (`numeric_path`) and the NB2 manifest. Agreement with R's own
+  floating-point path on rounding-level columns is not guaranteed; that is the residual above.
+- **Gate:** D25 unchanged and rerun as stated (cleaned columns; ≥ 99.5 % of cells with a raw value agree, ≥ 97 % of
+  the release's removals found; per meter type and pooled).
+- **Guide changes (v1.5):** §7 (V3 row), §11 (C-BDG2 row).
+- **Code:** `src/cbdg2.py` (`_ad_ts`, `rounding_level`, `clean_matrix`), `src/versions.py` (V3 stores
+  `shesd_rounding_level`, `shesd_at_cap` instead of `shesd_guard`), `tools/check_cbdg2.py`, `tools/diagnose_cbdg2.py`,
+  `tools/make_nb2_versions.py`, `tests/test_versions.py`.
+
+<a id="d29"></a>
+### D29 — NB3 design: D27 accepted with nested masks, development years only, hard-case tags and common-cell fill error [guide deviation] [method, NB3]
+- **Request or reason:** author's decision (2026-12-05) on D27.
+- **a. Nested masks.** For each (seed, variable, community): the 0.5 % mask ⊂ the 2 % mask ⊂ the 8 % mask.
+  *Implementation (ours):* one event sequence per (seed, variable, community) is drawn until 8 % of the eligible
+  cells are injected; the 0.5 % and 2 % masks are its shortest prefixes that reach 0.5 % and 2 % of the eligible
+  cells. Replaces D27 item 4's independent masks.
+- **b. Years.** Development seeds 100–104 inject only in 2014–2017: the eligible cells are restricted to those years
+  and the rates apply to them. Test seeds 0–9 (not run now) use 2014–2022.
+- **c. Hard cases are tags on each injected gap**, not a separate placement. A *gap* is one contiguous injected run
+  in one building column; a simultaneous event gives one gap per member column it covers (our reading). Tags (not
+  exclusive; a gap can have none):
+  - *peak*: the gap covers the building's highest hour of a calendar day it touches (highest true value among that
+    day's M = 1 hours of the building; our reading);
+  - *holiday*: an hour of the gap falls on a US federal holiday (pandas `USFederalHolidayCalendar`, 2014–2022). This
+    is the guide's own fallback (§8: ASU academic calendar if obtainable, otherwise US federal holidays); the ASU
+    calendar is not in the repo;
+  - *season edge*: an hour of the gap falls in March, April, October or November.
+  Fill error and gap counts are reported per tag. Targeted placement is used only if a tag has fewer than 200 gaps
+  per seed; that is decided on the development seeds and recorded then (not yet: only seed 100 is run).
+- **d. Fill error on common cells.** FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
+  (C-lin, C-snaive, C-HEEW) whose building has a scale; coverage (share of injected cells filled) per cleaner
+  separately. C0 and C-BDG2 do not fill: only their false-outlier rate and removals are reported.
+- **Smoke test scope (author):** one development seed (100); all four variables, the four communities, the three
+  rates and the five cleaners. Seeds 101–104 and test seeds 0–9 are not run.
+- **Guide changes (v1.5):** §11 (nested masks, development years, hard cases as tags, common-cell FE).
+- **Code:** `src/injection.py` (`inject_nested`, `gap_runs`, `hard_case_tags`), `tools/make_nb3_injection.py`.

@@ -20,8 +20,8 @@ as they are in V0 (-1 counts as 0 there); their readings stay NaN at building le
   V2  HEEW-R: raw values with R1-R8. Code-4 cells NaN (as in V1); Z, B and C cells keep their value (flagged).
       Aggregates: R7 over the non-EX members (sum of the members with a value, completeness share); missing at B
       and C hours.
-  V3  C-BDG2 (D22-D24, `src/cbdg2.py`): BDG2's released cleaning (S-H-ESD outliers only, MAD guard) on top of
-      V1's masks. Aggregates as in V1.
+  V3  C-BDG2 (D22, D23, D28; `src/cbdg2.py`): BDG2's released cleaning (S-H-ESD outliers only, no guard) on top
+      of V1's masks. Aggregates as in V1.
 """
 from __future__ import annotations
 
@@ -322,7 +322,7 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     out["V2"] = dict(value=np.vstack([a2, x2]), status=np.vstack([sa2, s2]), completeness=comp,
                      r5_outlier=r5, r5_threshold=thr, member_weight=w)
 
-    # V3: C-BDG2 (BDG2's released cleaning: S-H-ESD outliers only, D23; guard D24) on the valid raw values, on top
+    # V3: C-BDG2 (BDG2's released cleaning: S-H-ESD outliers only, D23; no guard, D28) on the valid raw values, on top
     # of V1's masks
     cb = clean_matrix(np.where(v, rb, np.nan), k)
     x3 = x1.copy()
@@ -330,7 +330,7 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     s3 = _status_from_nan(x3, ni)
     a3, sa3 = _aggregates_complete(x3, s3, BC, ex)
     out["V3"] = dict(value=np.vstack([a3, x3]), status=np.vstack([sa3, s3]), removed_shesd=cb["removed"],
-                     shesd_guard=cb["guard"])
+                     shesd_rounding_level=cb["rounding_level"], shesd_at_cap=cb["at_cap"])
     log(f"{k}: built V0-V3")
     return out
 

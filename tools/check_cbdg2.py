@@ -1,4 +1,4 @@
-"""C-BDG2 gate (D22, D25): run our C-BDG2 (`src/cbdg2.py`; S-H-ESD outliers only, D23; MAD guard, D24) on BDG2's
+"""C-BDG2 gate (D22, D25): run our C-BDG2 (`src/cbdg2.py`; S-H-ESD outliers only, D23; no guard, D28) on BDG2's
 raw meters and compare with BDG2's released cleaned meters (Zenodo v1.0, D12).
 
 Variants compared with the released `<meter>_cleaned.csv`:
@@ -11,9 +11,11 @@ Gate (D25, stated before the rerun): on the columns the release cleaned (every c
 results/cbdg2_check/release_uncleaned_columns.csv), for the cbdg2 variant, >= 99.5 % of the cells with a raw value agree
 and >= 97 % of the release's removals are found; per meter type and pooled; passes when every meter type passes.
 
-Also, for information only (not the gate): the same table on the cleaned columns where the D24 guard does not apply.
+Also, for information only (not the gate), the residual sensitivity of D28: the same table on the cleaned columns
+whose S-H-ESD residual is at rounding level (MAD 0 at the reading precision; the former D24 condition) and on the
+other cleaned columns (gate_by_column_kind.csv), with the columns, extra and missed cells of each kind.
 
-Output: results/cbdg2_check/agreement.csv, gate.csv, gate_unguarded.csv, removed_cells.csv, column_mismatch.csv,
+Output: results/cbdg2_check/agreement.csv, gate.csv, gate_by_column_kind.csv, removed_cells.csv, column_mismatch.csv,
 summary.json.
 Run from the repository root (about 6 min with 7 workers):  python -E -P -X utf8 tools/check_cbdg2.py
 """
@@ -87,14 +89,15 @@ def main() -> int:
         Crel = cln.iloc[:, 1:].to_numpy(float).T
         names = np.array(raw.columns[1:])
         res = cbdg2.clean_matrix(R, meter, t_ns)
-        rs, guard = res["removed"], res["guard"]
+        rs, rl, cap = res["removed"], res["rounding_level"], res["at_cap"]
         rz = cbdg2.documented_zero_rules(R, meter)
         cleaned = ~np.isin(names, unc.column[unc.meter == meter].values)
         every = np.ones(len(names), bool)
         for name, mask in {"cbdg2": rs, "documented_zeros": rz, "documented_both": rz | rs}.items():
             rows.append(row_stats(meter, name, "all_columns", R, Crel, mask, every))
             rows.append(row_stats(meter, name, "release_cleaned_columns", R, Crel, mask, cleaned))
-            rows.append(row_stats(meter, name, "release_cleaned_unguarded_columns", R, Crel, mask, cleaned & ~guard))
+            rows.append(row_stats(meter, name, "release_cleaned_rounding_level_columns", R, Crel, mask, cleaned & rl))
+            rows.append(row_stats(meter, name, "release_cleaned_other_columns", R, Crel, mask, cleaned & ~rl))
         has = ~np.isnan(R)
         rel_removed = has & np.isnan(Crel)
         ours = R.copy()
@@ -105,16 +108,20 @@ def main() -> int:
                                  raw_values=int(has[i].sum()), release_removed=int(rel_removed[i].sum()),
                                  ours_removed=int((has[i] & rs[i]).sum()),
                                  only_release=int((rel_removed[i] & ~rs[i]).sum()),
-                                 only_ours=int((has[i] & rs[i] & ~rel_removed[i]).sum()), shesd_status=res["status"][i]))
+                                 only_ours=int((has[i] & rs[i] & ~rel_removed[i]).sum()), shesd_status=res["status"][i],
+                                 rounding_level=bool(rl[i]), at_cap=bool(cap[i]), cap=int(res["cap"][i])))
         rem_rows.append(dict(meter=meter, release_removed=int(rel_removed.sum()),
                              release_removed_zeros=int((rel_removed & (R == 0)).sum()),
                              release_zeros_kept=int((~np.isnan(Crel) & (Crel == 0)).sum()),
                              release_values_changed=int((has & ~np.isnan(Crel) & ~same(R, Crel)).sum()),
                              release_values_added=int((~has & ~np.isnan(Crel)).sum())))
         st = pd.Series(res["status"]).value_counts().to_dict()
-        status_rows.append(dict(meter=meter, columns=len(names), guard_columns=int(guard.sum()),
-                                guard_columns_release_cleaned=int((guard & cleaned).sum()),
-                                release_removals_in_guard_columns=int(rel_removed[guard].sum()),
+        rel_at_cap = (rel_removed.sum(1) >= res["cap"]) & (res["cap"] > 0)
+        status_rows.append(dict(meter=meter, columns=len(names), rounding_level_columns=int(rl.sum()),
+                                rounding_level_columns_release_cleaned=int((rl & cleaned).sum()),
+                                rounding_level_columns_ours_at_cap=int((rl & cap).sum()),
+                                rounding_level_cleaned_columns_release_at_cap=int((rl & cleaned & rel_at_cap).sum()),
+                                release_removals_in_rounding_level_cleaned_columns=int(rel_removed[rl & cleaned].sum()),
                                 **{f"shesd_{k}": int(v) for k, v in st.items()}))
         print(f"{meter}: {R.shape[0]} columns, {round(time.time() - t1)} s", flush=True)
     A = pd.DataFrame(rows)
@@ -135,11 +142,23 @@ def main() -> int:
 
     G = gate_table("release_cleaned_columns")
     G.round(4).to_csv(OUT / "gate.csv", index=False)
-    GU = gate_table("release_cleaned_unguarded_columns")        # informational, not the D25 gate
-    GU.round(4).to_csv(OUT / "gate_unguarded.csv", index=False)
+    GK = pd.concat([gate_table(sc).assign(kind=sc.replace("release_cleaned_", "").replace("_columns", ""))
+                    for sc in ("release_cleaned_rounding_level_columns", "release_cleaned_other_columns")],
+                   ignore_index=True)                            # informational, not the D25 gate (D28 residual)
+    GK.round(4).to_csv(OUT / "gate_by_column_kind.csv", index=False)
+    sub = A[(A.variant == "cbdg2")]
+    CM = pd.DataFrame(col_rows)
+    cmc = CM[CM.release_cleaned]
+    residual = {}
+    for kind in ("rounding_level", "other"):
+        r = sub[sub.scope == f"release_cleaned_{kind}_columns"]
+        residual[kind] = dict(columns=int(r.columns.sum()),
+                              columns_differing=int((cmc.rounding_level == (kind == "rounding_level")).sum()),
+                              release_removed=int(r.release_removed.sum()), ours_removed=int(r.ours_removed.sum()),
+                              extra_cells=int(r.removed_only_ours.sum()), missed_cells=int(r.removed_only_release.sum()))
     gate_pass = bool(G[G.meter != "all"].passes.all())
     pd.DataFrame(rem_rows).to_csv(OUT / "removed_cells.csv", index=False)
-    pd.DataFrame(col_rows).to_csv(OUT / "column_mismatch.csv", index=False)
+    CM.to_csv(OUT / "column_mismatch.csv", index=False)
     z = ROOT.parent / "building-data-genome-project-2-v1.0.zip"
     md5 = hashlib.md5(z.read_bytes()).hexdigest() if z.exists() else None
     best = A[A.scope == "all_columns"]
@@ -148,14 +167,19 @@ def main() -> int:
              runtime_s=round(time.time() - t0, 1), gate=dict(agree_min_pct=AGREE_MIN, found_min_pct=FOUND_MIN,
                                                             excluded_columns=int(len(unc)), passes=gate_pass,
                                                             pooled_passes=bool(G[G.meter == "all"].passes.iloc[0])),
-             shesd_status=status_rows, best_variant_per_meter=dict(zip(best.meter, best.variant)),
+             numeric_path=dict(dtype="float64", stl="closed-form periodic robust STL (versions.stl_periodic)",
+                               esd="numpy median/MAD, scipy.stats.t.ppf", numpy=np.__version__,
+                               scipy=__import__("scipy").__version__, pandas=pd.__version__),
+             shesd_status=status_rows, residual_D28_cleaned_columns=residual,
+             best_variant_per_meter=dict(zip(best.meter, best.variant)),
              gate_table=G.round(4).to_dict("records"),
-             unguarded_columns_informational=GU.round(4).to_dict("records"))
+             by_column_kind_informational=GK.round(4).to_dict("records"))
     (OUT / "summary.json").write_text(json.dumps(S, indent=1, default=float), encoding="utf-8")
     print(G.round(3).to_string(index=False))
     print("gate passes:", gate_pass)
-    print("informational, cleaned columns without the D24 guard:")
-    print(GU.round(3).to_string(index=False))
+    print("informational (D28 residual), by column kind:")
+    print(GK.round(3).to_string(index=False))
+    print(json.dumps(residual))
     print(pd.DataFrame(status_rows).to_string(index=False))
     return 0
 
