@@ -481,33 +481,35 @@ in `results/audit/` (see the research log, 2026-12-04).
   (21 columns, 2,225 extra and 570 missed cells) and 16 margin columns (38 / 30). See D28 and F29.
 - **Paper:** §4 Methods (C-BDG2 validation); supplement table.
 
-### F29 — Both cleaning pipelines go wrong on mostly-zero columns: their scale estimate collapses; HEEW deletes every positive reading, S-H-ESD removes up to its 2 % cap — *solid* (counts); *provisional* (reading)
+### F29 — Scale collapse: in mostly-zero columns both cleaning pipelines' scale estimate falls to 0, so real positive readings are treated as outliers — *solid* (counts); *provisional* (reading)
+- **Statement (rewritten 2026-12-05 by the author's decision; replaces the first wording of the same day):** in
+  mostly-zero columns the scale estimate of both pipelines falls to 0, so real positive readings are treated as
+  outliers. HEEW's cleaning: Q75 = 0, so θ = 5 · Q75 = 0. S-H-ESD: the residual's MAD is 0 at the reading precision
+  (a *near-constant* or *rounding-level* column, D28).
+  - **HEEW removes every positive reading** in those columns.
+  - **S-H-ESD removes the highest readings, up to its 2 % cap:** 100 % of its removals in these columns on HEEW and
+    99.5 % of the release's removals on BDG2 are among the column's highest values; the release's include no zeros.
 - **Evidence (`results/mostly_zero/summary.json`, `columns.csv`, `bdg2_columns.csv`; `tools/mostly_zero_columns.py`;
   HEEW V3 after D28; BDG2 Zenodo v1.0 release):**
-  - **HEEW's cleaning (TCCA; F14):** θ = 5 · Q75 = 0 when Q75 = 0, so every positive reading is an outlier. Columns
-    with θ = 0 and positive readings: Electricity 0, PV 0, Cooling 13 (138,426 positive readings), Heat 20 (151,738).
-    F14: the zero-column rule then deletes 137,341 positive Cooling readings and all 151,738 Heat readings.
-  - **C-BDG2 on HEEW (V3):** columns whose S-H-ESD residual is at rounding level (MAD 0 at the reading precision,
-    D28) / of them at the 2 % cap: Electricity 0 / 0 of 146; PV 1 / 1 of 46; Cooling 14 / 13 of 102; Heat 42 / 32
-    of 70. Every HEEW column with θ = 0 is one of them (Cooling 13 of 13, Heat 25 of 25).
-  - **What S-H-ESD removes there:** PV 1,577, Cooling 21,377, Heat 54,517 cells, **all among the column's highest
-    values** (value ≥ the column's (1 − cap/n) quantile). Zeros are removed only in two Cooling columns that are
-    99.97 % and 99.999 % zeros (BN110, BN055): there the cap is filled with zeros (2,925 cells).
-  - **BDG2's release (same mechanism, F28):** 337 rounding-level columns (315 cleaned by the release; 262 of those at
-    the cap). The release's 91,073 removals there include **0 zeros**; 90,594 (99.5 %) are among the column's highest
-    values. With the D24 guard (F28), these were the 282 differing columns: median 72.9 % one value, 0 in 97.9 %.
-- **Reading:**
-  - The two pipelines fail on the same kind of column for the same reason: a robust scale (Q75 for HEEW, the
-    residual's MAD for S-H-ESD) is 0 when most readings are 0, so ordinary readings look extreme.
-  - They differ in how much they remove: HEEW removes every positive reading (and then the column); S-H-ESD removes
-    at most 2 % of the readings, the highest ones, or, in an all-but-constant column, zeros up to the cap.
-  - The removed cells are real readings, mostly the column's peaks. This is the mechanism to test with the
-    false-outlier rate in NB3 (true measured values a cleaner deletes).
-- **Note for the author:** the requested framing was "in opposite directions" and "S-H-ESD removes up to the 2 % cap
-  of rounding noise". The counts show that what is at rounding level is the residual's MAD; the removed cells are
-  mostly the highest readings, so both pipelines err in the same direction (removing real high readings) and differ
-  in extent. The wording is left for the author to settle.
-- **Paper:** Discussion; NB3 (mechanism behind the false-outlier rate).
+  - **HEEW's cleaning (TCCA; F14):** columns with θ = 0 and positive readings: Electricity 0, PV 0, Cooling 13
+    (138,426 positive readings), Heat 20 (151,738). F14: the zero-column rule then deletes 137,341 positive Cooling
+    readings and all 151,738 Heat readings.
+  - **C-BDG2 on HEEW (V3):** near-constant columns / of them at the 2 % cap: Electricity 0 / 0 of 146; PV 1 / 1 of
+    46; Cooling 14 / 13 of 102; Heat 42 / 32 of 70. Every HEEW θ = 0 column is also near-constant for S-H-ESD:
+    Cooling 13 of 13, Heat 25 of 25.
+  - **What S-H-ESD removes there (HEEW):** PV 1,577, Cooling 21,377, Heat 54,517 cells, all among the column's
+    highest values (value ≥ the column's (1 − cap/n) quantile). **Exception:** two Cooling columns that are
+    99.97 % and 99.999 % zeros (BN110, BN055); there the highest values include zeros, and 2,925 of the removed
+    cells are zeros. No other removal in these columns is a zero.
+  - **BDG2's release:** 337 near-constant columns (315 cleaned by the release; 262 of those at the cap). Of the
+    release's 91,073 removals there, **0 are zeros** and 90,594 (99.5 %) are among the column's highest values.
+- **Reading:** a robust scale (Q75 for HEEW, the residual's MAD for S-H-ESD) is 0 when most readings are 0, so
+  ordinary positive readings look extreme. The pipelines differ in extent: HEEW removes every positive reading (and
+  then the column); S-H-ESD removes at most 2 % of the readings, the highest ones. The removed cells are valid raw
+  readings, mostly the column's peaks.
+- **Wording (author, 2026-12-05):** "scale collapse"; the earlier phrases "rounding noise" and "opposite directions"
+  are dropped.
+- **Paper:** Discussion; NB3, the mechanism behind the valid-reading removal rate (VRR, D31).
 
 ### F30 — NB3 smoke test (development seed 100): two limits of the measures as specified, and C-BDG2's false-outlier rate — *solid* (limits, by construction); *provisional* (rates: one seed)
 - **Evidence (`results/nb3_injection/`; seed 100; injection in 2014–2017; D29):**

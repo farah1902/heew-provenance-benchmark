@@ -194,3 +194,14 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   F30: common cells exist only in gaps ≤ 3 h; C-HEEW's false-outlier rate is ~0 by construction; C-BDG2's is
   0.32–1.75 %; the holiday tag has < 200 gaps at 0.5 % and 2 %.
 - **Stopped:** for the author's review (F29 wording; F30 limits; targeted placement after seeds 101–104).
+
+## 2026-12-05 — F29 rewritten (scale collapse); D30–D33 (E^rep and H2, VRR, fill-error reporting, holiday rule); development seeds 100–104
+- **Asked:** rewrite F29 as "scale collapse"; add the evaluation set E^rep and update H2; rename and redefine the
+  false-outlier rate as the valid-reading removal rate (VRR); report fill error as main results A (short gaps) and B
+  (all gaps), with truth > 0 and PV daytime; state the holiday rule; run development seeds 101–104 and report pooled
+  results (mean ± s.d. over seeds 100–104), then list the frozen NB3 settings. Test seeds 0–9 not run.
+- **Numbers assigned:** D30 (E^rep, H2), D31 (VRR), D32 (fill-error reporting), D33 (holiday rule), F31 (development
+  seeds). F29 keeps its number (rewritten in place).
+- **Step 1 (F29):** rewritten with the author's statement. The counts are unchanged. One qualification kept: "none
+  are zeros" holds for BDG2's release and for HEEW except two Cooling columns that are ≥ 99.97 % zeros (BN055,
+  BN110), where 2,925 of the removed cells are zeros (they are among those columns' highest values).
