@@ -222,3 +222,7 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   One new test failed at first (its fixture had room for only about 21 non-touching holiday gaps, it asked for 25);
   the fixture was fixed, not the code. A dry run of the notebook code on seeds 100–101, PV only, output in the
   scratch folder, ran before the commit.
+- **Step 5 (D33, holiday rule):** the rule recorded before the run, with the design of the targeted placement and its
+  alternatives; guide §11. A first count from the masks alone (scratch script, the same functions as NB3) gave pooled
+  holiday gaps at 0.5 % below 200 for every variable (E 119, PV 165, C 174, H 192) and ≥ 538 at 2 % and 8 %; the
+  official decision is NB3 §5's.

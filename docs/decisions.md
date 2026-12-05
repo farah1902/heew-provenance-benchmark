@@ -492,7 +492,7 @@ Template:
     calendar is not in the repo;
   - *season edge*: an hour of the gap falls in March, April, October or November.
   Fill error and gap counts are reported per tag. Targeted placement is used only if a tag has fewer than 200 gaps
-  per seed; that is decided on the development seeds and recorded then (not yet: only seed 100 is run).
+  per seed (replaced by the pooled rule of [D33](#d33)); that is decided on the development seeds and recorded then (not yet: only seed 100 is run).
   *Seed 100 (2026-12-05):* holiday has fewer than 200 gaps at 0.5 % and 2 % for every variable (7–147); peak and
   season edge have ≥ 266 everywhere (F30). Decision pending seeds 101–104.
 - **d. Fill error on common cells** (extended by [D32](#d32): this set is main result A). FE (Eq. 13) is reported on the injected cells filled by every filling cleaner
@@ -580,3 +580,28 @@ Template:
 - **Code:** `tools/make_nb3_injection.py` (§3 PV daytime, §6 `score`, §7 pooling); outputs `dev_fill_error.csv`,
   `dev_pooled_fill_error.csv`, `dev_fill_error_by_tag.csv`, `dev_pooled_fill_error_by_tag.csv`,
   `dev_pooled_injection.csv`, `pv_daytime.csv`.
+<a id="d33"></a>
+### D33 — Holiday tag: targeted placement only where the pooled development-seed count is below 200 [method, NB3]
+- **Request or reason:** author's decision (2026-12-05), stated before seeds 101–104 were run.
+- **Rule (author):** pool the holiday-tagged gaps over the five development seeds. A (variable, rate) pair with ≥ 200
+  pooled holiday gaps gets no targeted placement. Otherwise targeted placement is added for the holiday tag only,
+  decided on the development seeds and recorded here. Replaces D29c's "fewer than 200 gaps per seed".
+- **Targeted placement (our design; `src/injection.py::inject_targeted`):**
+  - Only for the pairs below 200. For each seed, extra gaps are added to a **copy** of the main mask until the seed
+    has 40 holiday gaps (40 × 5 seeds = 200; the same per-seed rule would apply to the test seeds).
+  - Each extra gap is a building gap: community drawn in proportion to its eligible cells, member uniform, length
+    from the empirical building-gap lengths, start uniform among the positions where the member is eligible for the
+    whole length (2014–2017 for development seeds), the gap covers at least one holiday hour, and it neither overlaps
+    nor touches an injected cell, so each extra event is exactly one holiday gap. No simultaneous events. Own random
+    stream: `SeedSequence([seed, variable index, 10 + rate index])`.
+  - The copy is used only for the holiday tag's fill error (filling cleaners C-lin, C-snaive, C-HEEW; main results A
+    and B) and gap counts (`placement = holiday_targeted`). The main masks, their rates and every other result are
+    unchanged.
+  - **Alternatives considered:** biasing the main event sequence toward holidays (would change the main masks at
+    every rate, through the nesting, and over-represent holidays in the pooled fill error); a holiday-only matrix
+    without the main mask (would not be at the stated contamination rate).
+- **Decision:** computed by NB3 §5 from the masks of seeds 100–104 (`dev_holiday_decision.csv`); see the result
+  below.
+- **Guide changes (v1.6):** §11 (hard cases).
+- **Code:** `src/injection.py` (`inject_targeted`, `mask_from_gaps`, `HOLIDAY_GAPS_POOLED_MIN`,
+  `HOLIDAY_GAPS_PER_SEED`), `tests/test_injection.py` (`TargetedHoliday`), `tools/make_nb3_injection.py` (§5, §6).
