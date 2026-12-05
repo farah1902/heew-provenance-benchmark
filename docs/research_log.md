@@ -182,3 +182,7 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   not the `columns` field); fixed and rerun. **D25 gate passes** (99.994 % / 99.868 %). NB2: 71 checks true, 47 tests
   pass, rebuild 102 of 102 arrays identical. V3 changed in PV, Cooling and Heat (rounding-level columns now cleaned);
   the 50 % rule on V3 differs from V1 in 9 cells (C CN03 2020 new).
+- **Step 2 (F29):** `tools/mostly_zero_columns.py` → `results/mostly_zero/`. Every HEEW θ = 0 column is also a
+  rounding-level column for S-H-ESD; S-H-ESD's removals there are the column's highest values (HEEW 100 %, BDG2
+  release 99.5 %), zeros only in two all-but-constant Cooling columns. The requested framing ("opposite directions",
+  "rounding noise") is not what the counts show; flagged for the author in F29.

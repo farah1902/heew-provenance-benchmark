@@ -142,3 +142,15 @@ MD5 checked. Numbers with the D24 guard (gate failed) are in F28 and git history
 | Same, by kind, against the gate thresholds (information) | rounding-level columns 99.948 % agree / 99.374 % found (electricity 96.11 % and irrigation 96.95 % found are below 97 % on this subset); other columns 99.9998 % / 99.992 % | `gate_by_column_kind.csv` |
 | Differing cleaned columns by cause | rounding_level 21 (all at our cap; release at cap in 16); margin 16 | `mismatch_causes.csv`, `mismatch_summary.json` |
 | Numeric path (D28) | float64; closed-form periodic robust STL; numpy median/MAD; scipy 1.12.0 `t.ppf`; numpy 1.26.4 | `summary.json` (`numeric_path`) |
+
+## Mostly-zero columns under both cleanings (F29)
+
+Source: `results/mostly_zero/` (`tools/mostly_zero_columns.py`, 2026-12-05; HEEW V3 after D28; BDG2 Zenodo v1.0).
+
+| Quantity | Value | Source |
+|---|---|---|
+| HEEW columns with TCCA θ = 0 and positive readings (positive readings) | E 0; PV 0; C 13 (138,426); H 20 (151,738) | `summary.json`, `columns.csv` |
+| HEEW columns with an S-H-ESD residual at rounding level / at the 2 % cap (of columns with raw values) | E 0 / 0 of 146; PV 1 / 1 of 46; C 14 / 13 of 102; H 42 / 32 of 70 | `summary.json` |
+| HEEW θ = 0 columns that are also rounding-level columns | C 13 of 13; H 25 of 25 | `summary.json` |
+| C-BDG2 removals in HEEW rounding-level columns: cells / among the column's highest values / zeros | PV 1,577 / 1,577 / 0; C 21,377 / 21,377 / 2,925 (BN055, BN110: 99.999 % and 99.97 % zeros); H 54,517 / 54,517 / 0 | `summary.json`, `columns.csv` |
+| BDG2 release, rounding-level columns: columns / cleaned / at the cap / removals / zeros / among the highest values | 337 / 315 / 262 / 91,073 / 0 / 90,594 (99.5 %) | `summary.json` (`bdg2_rounding_level_total`), `bdg2_columns.csv` |

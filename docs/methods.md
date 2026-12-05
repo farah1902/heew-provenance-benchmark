@@ -173,3 +173,11 @@ missing; gaps ≤ 3 h interpolated (S); `Pressure` renamed `StationPressure`.
 **Reproducibility.** Every array's SHA-256 (dtype, shape and bytes) is stored in
 `results/nb2_versions/versions_manifest.json`. `tools/rebuild_versions.py` checks the archive SHA-256 and the CRC-32 of
 each extracted CSV against the archive, parses the CSV files again, rebuilds and compares every hash.
+
+**Mostly-zero columns (F29; `tools/mostly_zero_columns.py`).** For each HEEW building column with valid raw values:
+TCCA's threshold θ = 5 · Q75 computed as `tcca_column` does (values ≤ −0.01 empty; a leading empty run set to −1
+first), and, from V3, whether the S-H-ESD residual is at rounding level and the ESD returned its cap, with the
+removed cells split into zeros and cells among the column's highest values (≥ the (1 − cap/n) quantile). For BDG2,
+every raw column more than 50 % one value gets the S-H-ESD residual (STL only, no ESD) to find the rounding-level
+columns, and the release's removals there are split the same way. The 50 % filter loses no column: it finds the same
+337 rounding-level columns as `tools/check_cbdg2.py`.
