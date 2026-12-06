@@ -678,7 +678,9 @@ Template:
 
 <a id="d38"></a>
 ### D38 — NB4 design on the development fold (proposed, for the author's review) [method, evaluation, NB4, NB5]
-- **Status:** **proposed.** The choices marked *fixed* are the author's (2026-12-06); the rest are proposals for
+- **Status:** accepted with the author's changes of **D40** once R5 is settled (2026-12-06); D40 supersedes items 8
+  (seed 0), 9 (headline statistic) and 10 (Chronos-Bolt) and drops the annual season of item 7 if the author agrees.
+  Originally **proposed.** The choices marked *fixed* are the author's (2026-12-06); the rest are proposals for
   review. Only the development fold (train 2014–2016, validate 2017) is used until the design is accepted; test
   folds 2018–2022 are not run (D08).
 - **Fixed by the author (2026-12-06):**
@@ -796,3 +798,68 @@ Template:
 - **Evidence:** `results/nb3_injection/posthoc_*` (`tools/nb3_posthoc.py`, 14 checks true; Holm cross-checked against
   statsmodels 0.15.0 to 1e-16). Finding F32 (revised).
 - **Code:** `tools/nb3_posthoc.py`.
+
+### D40 — D38 accepted with the author's changes a–e; the NB4 grid waits for the R5 decision [method, evaluation, NB4, NB5]
+- **Request or reason:** the author's review of the NB4 smoke test and D38 (2026-12-06).
+- **Status:** D38 is accepted with the changes below **once R5 is settled**. The author chooses the R5 revision from
+  F34; V2 and E^rep (code 3 minus R5, D30) are then rebuilt. V1 stays the pure raw arm, unchanged. The NB4 grid does
+  not start before that.
+- **Changes (author):**
+  a. **Round cap.** The 3,000-round cap stays (equal budget). The best iteration of every fit is reported.
+  b. **Search subset.** The hyperparameter search runs on a fixed 30 % random subset of the series in each
+     variable × level (NumPy seed 38; the same subset for every version). The chosen configuration is then refitted
+     on all series with seeds 0–4. The same rule applies to every model with a search.
+     - Seed 0 is now a refit, not the search fit (D38 item 8).
+     - Implementation: `forecast.search_subset` draws ceil(0.3 n) series without replacement and returns them
+       sorted. `tools/nb4_search_subsets.py` writes `results/nb4_forecast/search_subsets.csv`.
+     - Universe, which is raw-based and so the same for every version: buildings with ≥ 1 positive valid raw reading
+       in 2014–2016, and the aggregates of guide §8. This gives Electricity 139 → 42, Cooling 96 → 29, Heat 63 → 19
+       and PV 46 → 14 buildings; aggregates 5 → 2 (Electricity, Cooling), 2 → 1 (Heat) and 1 → 1 (PV).
+     - Subset members outside a comparison's scope are dropped, not replaced, and counted.
+  c. **Headline statistic.** At building level, the median over series. Also reported: the series mean and the
+     leave-one-building-out range of the mean. For E^rep and E^del: the median over series plus the pooled scaled
+     MAE. This replaces D38 item 9's "pooled is the primary value for sparse sets".
+  d. **Colab loop.** NB4 runs as a resumable Colab loop over (variable, level, horizon, version, model, seed). It
+     skips finished runs and records the versions and the backend in `summary.json`.
+     - Compute estimate with change b: `tools/nb4_compute_estimate.py`, `results/nb4_forecast/compute_estimate.*`.
+       Measured on this machine (8 threads) and projected linearly; numbers in `docs/results_summary.md`. For
+       versions V0–V2 and both horizons, development fold / test folds:
+
+       | Family | Development fold | Test folds |
+       |---|---|---|
+       | LightGBM | 24.2 h | 112.2 h |
+       | Ridge | 0.3 h | 0.5 h |
+       | MSTL + AutoETS as proposed | about 24,000 h (seasons (24, 168) only) | — |
+       | Chronos-Bolt base | 255 h | 1,277 h |
+
+     - N-HiTS and PatchTST are not timed (Colab GPU). Each needs 300 fits per model and Tier A variable on the
+       development fold, and 300 on the test folds.
+  e. **Chronos-Bolt: deferred.** The timing check covered Tier A, the development fold and day-ahead, on CPU (7 issue
+     days, 1,638 contexts, `tools/chronos_timing.py`).
+     - Base with a 2,048 h context takes 143.5 ms per context. That is 3.4 h for day-ahead and one version, but h = 1
+       needs 24 times the contexts: 82 h per version, 255 h for both horizons and V0–V2.
+     - The cheaper options also miss the budget: base with a 512 h context (28.4 ms) needs 50.6 h; small with a
+       2,048 h context (30.0 ms) needs 53.3 h.
+     - It does not fit D38's ≤ 4 h budget, so it is recorded as deferred.
+     - Revisit on a GPU or as a day-ahead-only control. Day-ahead for V0–V2 with base and a 512 h context is 2.0 h
+       for the development fold.
+- **Open points for the author (from the estimate and F34):**
+  1. **MSTL + AutoETS cannot run as proposed.** Each series and issue time needs its own decomposition:
+     `forward()` costs as much as a fit, measured at 0.23–3.3 s for seasons (24, 168) and windows of 4–52 weeks. That
+     is about 966 h for day-ahead alone on the development fold. D38's annual-season option (24, 168, 8,766) cannot
+     work with windows of ≤ 52 weeks, which hold fewer than two annual periods; statsforecast runs it anyway, at
+     1.1–107 s per fit. Proposal: drop it.
+     A protocol choice is needed, for example:
+     - MSTL + AutoETS day-ahead only, with the search on a fixed subsample of issue days; or
+     - a cheaper classical model.
+     A damped trend changed nothing on the timed series.
+  2. **Cooling and Heat building counts.** Guide §8 lists 89–91 Cooling and 45 Heat buildings. The raw files have
+     96 and 63 buildings with a positive reading in 2014–2016 (102 and 65 in 2014–2022). The definition behind the
+     guide's counts needs fixing before the grid.
+  3. **Aggregate subsets are tiny.** For aggregates the 30 % subset is 1–2 series, and 1 for Heat and PV. Confirm, or
+     set a minimum.
+  4. **Machine for LightGBM.** The LightGBM test folds take about 112 h on this machine; a Colab CPU (2 vCPU) would
+     be slower (not measured). Choose where LightGBM runs.
+- **Code:** `src/forecast.py::search_subset` (2 unit tests; 67 tests pass), `tools/nb4_search_subsets.py`,
+  `tools/nb4_compute_estimate.py`, `tools/chronos_timing.py`. The last two need chronos-forecasting 1.5.3,
+  transformers 4.49.0 and statsforecast 2.1.1 in a separate environment, because transformers 5 needs torch ≥ 2.6.

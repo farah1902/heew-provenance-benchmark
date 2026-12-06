@@ -98,6 +98,20 @@ class ScalesAndMase(unittest.TestCase):
         self.assertEqual(r["series"], 1); self.assertEqual(r["series_without_scale_with_cells"], 1)
 
 
+class SearchSubset(unittest.TestCase):
+    def test_fixed_size_sorted_and_reproducible(self):
+        names = [f"BN{i:03d}" for i in range(1, 140)]
+        s = fc.search_subset(names)
+        self.assertEqual(len(s), 42)                       # ceil(0.3 x 139)
+        self.assertEqual(s, sorted(s))
+        self.assertTrue(set(s) <= set(names))
+        self.assertEqual(s, fc.search_subset(list(reversed(names))))   # order of the input list does not matter
+
+    def test_small_levels_keep_at_least_one(self):
+        self.assertEqual(len(fc.search_subset(["CN03"])), 1)
+        self.assertEqual(len(fc.search_subset(["Total", "CN01", "CN02", "CN03", "CN04"])), 2)
+
+
 class Configs(unittest.TestCase):
     def test_twenty_fixed_configurations_inside_the_space(self):
         a, b = fc.lgbm_configs(20, 38), fc.lgbm_configs(20, 38)

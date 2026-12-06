@@ -336,3 +336,75 @@ feature-fraction seeds 1–4 (seed 0 = the search fit).
 t in the training years (identical for every version; series without it are not scored). Per evaluation set
 (E^all: published truth; E^meas, E^rep, E^del: raw truth, D34): the series-mean MASE over series with ≥ 1 cell, the
 median over series, and the cell-pooled scaled MAE; on the series in both versions' scope; mean ± s.d. over seeds.
+
+## Gross-fault candidates before an R5 revision (F34; `tools/gross_fault_rules.py`; analysis only)
+
+**Cells.** The rules run on raw valid building cells (v = 1: numeric, > −0.01, < 1e7), for all 147 buildings,
+2014–2022, and the four metered variables. No data version is changed.
+
+**Rule A (part > whole).** A cell is flagged when the reading is greater than its community's raw measured total at the
+same hour, and that total is valid and > 0. The communities are CN01–CN04 (`heew_io.CN_MEMBERS`). The decision
+variables are Electricity and PV; Cooling and Heat are reported only as information, because there the measured totals
+do not cover the metered buildings (F07). For each flagged cell two quantities are kept:
+- the ratio of the reading to the total;
+- the total relative to its usual value: the median of the valid > 0 totals at the same hour of day on the 14 days
+  before and after.
+
+**Rule B (robust scale).** A cell is flagged when the reading is above median + k·IQR of the building's positive valid
+raw readings (2014–2022; numpy linear percentiles), with k = 20 and k = 50. Columns whose positive readings have
+IQR = 0 are counted separately.
+
+**Comparisons.** Each rule is compared with:
+- code 3, the valid raw readings TCCA replaced;
+- code 0 and code 4;
+- the current R5 (`versions.r5_gross_outliers`): sentinels ≥ 1e7 and readings > 10 × the column's p99.9. It is
+  recomputed and checked against the stored V2 mask.
+
+The script also writes the 10 buildings with the most flags, and the overlaps B-not-A and A-and-B.
+
+**BN139 (Electricity).**
+- The code-3 cells: raw value, published value, and the CN04 raw total at the same hours.
+- The steps at the start and end of each run of code-3 hours, for BN139 and for CN04. Only hours where both hours of
+  the pair are valid and the CN04 total is > 0 are used.
+- CN04's usual step at the same hour of day: the mean step over pairs of hours outside the runs, weighted by the
+  hour-of-day mix of the starts (or ends).
+- Fig S-bn139 shows four panels:
+  - raw values 2014–2022 on a log scale, with the code-3 cells marked;
+  - published values on the same scale;
+  - the week of 2017 with the most code-3 hours;
+  - the CN04 total in that week.
+- 14 checks; about 13 s.
+
+## NB4 — search subset, compute estimate and Chronos-Bolt timing (D40)
+
+**Search subset** (`forecast.search_subset`; `tools/nb4_search_subsets.py`):
+- ceil(0.3 n) series are drawn without replacement with NumPy `default_rng(38)` from the sorted universe of a
+  variable × level, and returned sorted.
+- Universe: buildings with ≥ 1 positive valid raw reading in 2014–2016, and the aggregates of guide §8. It is
+  raw-based, so the subset is the same for every version.
+- At run time the subset is intersected with each comparison's scope.
+
+**Compute estimate** (`tools/nb4_compute_estimate.py`). Projections are linear in the stated driver; the machine has
+8 threads; versions V0–V2; two horizons; the series counts of guide §8.
+- **LightGBM**, from the NB4 smoke test:
+  - search time × (subset size / 139) + 20 predictions, plus 5 refits on all series + 5 predictions;
+  - time per prediction = (notebook runtime − fits) / 50;
+  - test folds: 5 seeds × 5 folds, fit time × training years / 3.
+- **Ridge**: the median time of one scikit-learn Ridge fit on a random 26,280 × 300 design.
+- **MSTL + AutoETS** (statsforecast 2.1.1): fit + 24-step forecast on BN002 Electricity (V0) for each season set ×
+  window × damped option of D38 item 7. One fit per series and issue time: 365 per year day-ahead, 8,760 for h = 1.
+- **Chronos-Bolt**: from the timing check below.
+- **N-HiTS and PatchTST**: fit counts only.
+
+**Chronos-Bolt timing** (`tools/chronos_timing.py`):
+- Zero-shot; Tier A (Electricity and Cooling, every building and aggregate row); V0.
+- Day-ahead: issued at 23:00 for the next day's 24 hours, for target days in 2017.
+- The context is the version's values up to the issue hour (NaN where it has none; the pipeline masks NaN), at most
+  the context length. A (series, issue hour) is forecast only when its context has ≥ 1 value. The point forecast is
+  the 0.5 quantile.
+- Batches of 256 on CPU with 8 torch threads. 7 issue days are timed and the time is projected linearly in the number
+  of contexts; h = 1 needs 24 times the contexts.
+- Sanity check only: MASE (guide scale) on the E^meas cells of the Electricity buildings in those 7 days, against the
+  daily seasonal naive.
+- Environment: chronos-forecasting 1.5.3, transformers 4.49.0 and torch 2.2.0, in a separate virtual environment;
+  the stored Hugging Face token is not sent (public model).

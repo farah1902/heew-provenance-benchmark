@@ -844,3 +844,156 @@ Whole notebook: 23,525 s (6.5 h). Dataset binning 1.4 s (V0) and 1.2 s (V1). The
 is mostly the 2017 predictions and scoring, outside the per-fit timer. Of the configurations with a learning rate
 ≥ 0.08, 6 of 9 (V0) and 5 of 9 (V1) also ran ≥ 2,900 rounds. The NB3 post-hoc script (about 25 s) ran during the
 search.
+
+## Gross-fault candidates: rules A and B, and BN139 (F33, F34; analysis only, no version changed)
+
+Source: `results/gross_faults/` (`tools/gross_fault_rules.py`, 2026-12-06; 14 checks true). Raw valid
+building cells (v = 1), 2014–2022, all 147 buildings. **A:** reading > its community's raw measured total at the same
+hour (total valid and > 0); decision variables Electricity and PV, Cooling and Heat for information (F07). **B:**
+reading > median + k·IQR of the building's positive valid raw readings, k = 20, 50. Code 3 = valid raw readings TCCA
+replaced; R5 = the current rule (sentinels ≥ 1e7 and > 10 × the column's p99.9).
+
+| Variable | Rule | Cells | Buildings | Code 3 (share of all code 3) | Code 0 | Code 4 | R5 |
+|---|---|---|---|---|---|---|---|
+| Electricity | A (part > whole) | 62 | 12 | 0 (0.0 %) | 62 | 0 | 0 |
+| Electricity | B, k = 20 | 5,084 | 3 | 5,077 (33.6 %) | 7 | 0 | 1 |
+| Electricity | B, k = 50 | 4,418 | 2 | 4,418 (29.3 %) | 0 | 0 | 1 |
+| Electricity | B20 not A | 5,084 | 3 | 5,077 (33.6 %) | 7 | 0 | 1 |
+| Electricity | B50 not A | 4,418 | 2 | 4,418 (29.3 %) | 0 | 0 | 1 |
+| Electricity | A and B20 | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 |
+| PV | A (part > whole) | 5,949 | 8 | 146 (1.0 %) | 5,803 | 0 | 0 |
+| PV | B, k = 20 | 1 | 1 | 1 (0.0 %) | 0 | 0 | 0 |
+| PV | B, k = 50 | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 |
+| PV | B20 not A | 1 | 1 | 1 (0.0 %) | 0 | 0 | 0 |
+| PV | B50 not A | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 |
+| PV | A and B20 | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 |
+| Cooling | A (part > whole) (information) | 36,447 | 22 | 121 (0.3 %) | 36,326 | 0 | 0 |
+| Cooling | B, k = 20 | 924 | 11 | 849 (1.9 %) | 0 | 75 | 0 |
+| Cooling | B, k = 50 | 279 | 4 | 261 (0.6 %) | 0 | 18 | 0 |
+| Cooling | B20 not A | 816 | 11 | 741 (1.7 %) | 0 | 75 | 0 |
+| Cooling | B50 not A | 182 | 4 | 164 (0.4 %) | 0 | 18 | 0 |
+| Cooling | A and B20 (information) | 108 | 1 | 108 (0.2 %) | 0 | 0 | 0 |
+| Heat | A (part > whole) (information) | 539 | 10 | 0 (0.0 %) | 539 | 0 | 0 |
+| Heat | B, k = 20 | 3,401 | 9 | 168 (0.3 %) | 0 | 3,233 | 5 |
+| Heat | B, k = 50 | 3,294 | 5 | 64 (0.1 %) | 0 | 3,230 | 5 |
+| Heat | B20 not A | 3,401 | 9 | 168 (0.3 %) | 0 | 3,233 | 5 |
+| Heat | B50 not A | 3,294 | 5 | 64 (0.1 %) | 0 | 3,230 | 5 |
+| Heat | A and B20 (information) | 0 | 0 | 0 (0.0 %) | 0 | 0 | 0 |
+
+All code-3 cells: Electricity 15,098, PV 15,143, Cooling 44,087, Heat 54,690. Current R5 cells (all / on valid
+readings): Electricity 2 / 1 (the other is a sentinel), PV 0, Cooling 0, Heat 5 / 5.
+
+**Buildings with most flags** (up to 10; `rule_top_buildings.csv`):
+
+| Variable | Rule | Buildings (cells; code 3; years) |
+|---|---|---|
+| Electricity | A (part > whole) | BN147 44 (code 3: 0; 2015-2022); BN138 4 (code 3: 0; 2017-2020); BN145 3 (code 3: 0; 2017-2019); BN137 2 (code 3: 0; 2017-2019); BN141 2 (code 3: 0; 2017-2019); BN012 1 (code 3: 0; 2019-2019); BN029 1 (code 3: 0; 2019-2019); BN031 1 (code 3: 0; 2019-2019); BN049 1 (code 3: 0; 2014-2014); BN140 1 (code 3: 0; 2019-2019) |
+| Electricity | B, k = 20 | BN139 4,955 (code 3: 4,955; 2014-2022); BN121 128 (code 3: 121; 2014-2015); BN078 1 (code 3: 1; 2022-2022) |
+| Electricity | B, k = 50 | BN139 4,417 (code 3: 4,417; 2014-2022); BN078 1 (code 3: 1; 2022-2022) |
+| PV | A (part > whole) | BN002 5,223 (code 3: 0; 2014-2022); BN032 306 (code 3: 0; 2014-2022); BN144 282 (code 3: 146; 2014-2022); BN064 61 (code 3: 0; 2014-2022); BN041 29 (code 3: 0; 2015-2015); BN063 26 (code 3: 0; 2020-2020); BN054 21 (code 3: 0; 2020-2020); BN070 1 (code 3: 0; 2019-2019) |
+| PV | B, k = 20 | BN144 1 (code 3: 1; 2015-2015) |
+| Cooling | A (part > whole) | BN001 14,958 (code 3: 0; 2016-2022); BN147 6,383 (code 3: 1; 2014-2022); BN034 6,148 (code 3: 112; 2015-2022); BN002 2,443 (code 3: 0; 2014-2022); BN010 2,281 (code 3: 0; 2014-2022); BN020 2,072 (code 3: 0; 2014-2019); BN032 1,410 (code 3: 0; 2014-2018); BN144 388 (code 3: 0; 2014-2022); BN029 128 (code 3: 0; 2014-2020); BN146 122 (code 3: 0; 2014-2020) |
+| Cooling | B, k = 20 | BN093 273 (code 3: 273; 2016-2021); BN146 244 (code 3: 244; 2016-2016); BN034 194 (code 3: 194; 2015-2015); BN050 74 (code 3: 0; 2014-2015); BN060 56 (code 3: 56; 2022-2022); BN062 54 (code 3: 54; 2020-2021); BN143 15 (code 3: 15; 2015-2016); BN084 8 (code 3: 8; 2016-2017); BN058 4 (code 3: 4; 2015-2016); BN057 1 (code 3: 1; 2019-2019) |
+| Cooling | B, k = 50 | BN034 176 (code 3: 176; 2015-2015); BN093 84 (code 3: 84; 2016-2021); BN050 18 (code 3: 0; 2014-2015); BN084 1 (code 3: 1; 2017-2017) |
+| Heat | A (part > whole) | BN080 366 (code 3: 0; 2022-2022); BN079 149 (code 3: 0; 2022-2022); BN115 17 (code 3: 0; 2022-2022); BN040 1 (code 3: 0; 2022-2022); BN059 1 (code 3: 0; 2022-2022); BN071 1 (code 3: 0; 2022-2022); BN100 1 (code 3: 0; 2022-2022); BN101 1 (code 3: 0; 2022-2022); BN102 1 (code 3: 0; 2022-2022); BN104 1 (code 3: 0; 2022-2022) |
+| Heat | B, k = 20 | BN074 2,509 (code 3: 0; 2014-2022); BN147 721 (code 3: 0; 2014-2022); BN045 78 (code 3: 78; 2017-2022); BN100 55 (code 3: 55; 2020-2022); BN118 18 (code 3: 18; 2018-2018); BN078 6 (code 3: 6; 2021-2021); BN080 6 (code 3: 6; 2018-2022); BN085 5 (code 3: 5; 2015-2015); BN088 3 (code 3: 0; 2018-2018) |
+| Heat | B, k = 50 | BN074 2,509 (code 3: 0; 2014-2022); BN147 721 (code 3: 0; 2014-2022); BN045 55 (code 3: 55; 2017-2018); BN078 6 (code 3: 6; 2021-2021); BN085 3 (code 3: 3; 2015-2015) |
+
+**What rule A catches** (`rule_a_character.csv`). Ratio = building reading / community total. "Usual" = the median of
+the valid > 0 totals at the same hour of day on the 14 days before and after.
+
+| Variable | Cells | Ratio, median | Ratio, p90 | Ratio ≤ 1.05 | Total / usual, median | Total < half of usual |
+|---|---|---|---|---|---|---|
+| Electricity | 62 | 1.451 | 2.69 | 12.9 % | 0.37 | 93.5 % |
+| PV | 5,949 | 1.001 | 1.03 | 93.5 % | 0.98 | 8.6 % |
+| Cooling (information) | 36,447 | 1.324 | 5.71 | 20.2 % | 0.89 | 19.9 % |
+| Heat (information) | 539 | 1.200 | 1.50 | 13.2 % | 0.84 | 9.3 % |
+
+**Rule B and columns with IQR = 0** (`rule_b_iqr0.csv`): when a column's positive readings have IQR = 0, the threshold
+equals the median.
+
+| Variable | Columns with IQR = 0 | B20 cells from them | B50 cells from them |
+|---|---|---|---|
+| Electricity | 0 | 0 of 5,084 | 0 of 4,418 |
+| PV | 0 | 0 of 1 | 0 of 0 |
+| Cooling | 1 | 0 of 924 | 0 of 279 |
+| Heat | 2 | 3,230 of 3,401 | 3,230 of 3,294 |
+
+Heat: the two columns are BN074 and BN147 (median of positive readings 0.01); their flagged cells are code 4 (deleted
+by HEEW).
+
+**BN139 Electricity** (`bn139_summary.json`, `bn139_code3_cells.csv.gz`, Fig S-bn139):
+- Positive readings: median 1.24 kW (Q25–Q75 0.86–1.86 kW, p99.9 169.9 kW). TCCA θ = 9.3 kW (5 × Q75); R5 threshold
+  1,699 kW; rule B thresholds 21.24 kW (k = 20) and 51.24 kW (k = 50).
+- Code-3 cells: 5,151 (2014: 458, 2015: 453, 2016: 491, 2017: 635, 2018: 640, 2019: 669, 2020: 235, 2021: 515, 2022: 1055), in 1,241 runs of
+  1–8 h (1 h: 31, 2 h: 208, 3 h: 238, 4 h: 223, 5 h: 233, 6 h: 224, 7 h: 83, 8 h: 1).
+- Raw value at code-3 cells: 9.31–179.31 kW (median 128.51 kW); published value there: 0.09–8.755 kW (median
+  1.35 kW). Median of the other valid readings: 1.17 kW.
+- CN04 raw measured total at those hours (valid and > 0: 5,091 hours): 240.24–4,395.28 kW (median 1,364.25 kW).
+  BN139 above the CN04 total: 0 hours. BN139 / CN04 at those hours, median 8.2 %.
+- Rule flags on BN139: A 0, B20 4,955 (all code 3), B50 4,417 (all code 3).
+- Steps at the start and end of the code-3 runs (both hours valid; "usual" = CN04's mean change at the same hour of day
+  over hours outside the runs):
+
+| | Runs | BN139 step (kW) | CN04 step (kW) | CN04 usual step, same hours (kW) | CN04 step beyond usual (kW) | r (BN139 vs CN04 step) | Most frequent hours |
+|---|---|---|---|---|---|---|---|
+| Run start | 1,226 | +87.6 | +106.7 | +8.5 | +98.2 | 0.70 | 18:00 (421), 17:00 (303), 5:00 (219), 19:00 (212), 6:00 (24) |
+| Run end | 1,226 | -79.3 | -15.5 | +79.3 | -94.8 | 0.14 | 23:00 (391), 0:00 (234), 22:00 (149), 7:00 (148), 21:00 (139) |
+
+Run starts by year (raw CN04 step, not net of the usual step): 2014 95 starts, BN139 +62.4, CN04 +74.7; 2015 106 starts, BN139 +50.2, CN04 +59.7; 2016 91 starts, BN139 +53.4, CN04 +21.4; 2017 126 starts, BN139 +57.0, CN04 +67.7; 2018 121 starts, BN139 +90.5, CN04 +96.1; 2019 178 starts, BN139 +91.8, CN04 +98.7; 2020 72 starts, BN139 +120.1, CN04 +181.7; 2021 152 starts, BN139 +99.0, CN04 +148.6; 2022 285 starts, BN139 +116.3, CN04 +147.7.
+Hours are the files' time stamps.
+
+## NB4 — search subsets, compute estimate and Chronos-Bolt timing (D40; NB4 grid not started)
+
+**Search subsets** (`results/nb4_forecast/search_subsets.csv`; `forecast.search_subset`, ceil(0.3 n), NumPy seed 38;
+universe: buildings with ≥ 1 positive valid raw reading in 2014–2016, aggregates of guide §8):
+
+| Variable | Buildings: universe → subset | Aggregates: universe → subset |
+|---|---|---|
+| Electricity | 139 → 42 | 5 → 2 |
+| Cooling | 96 → 29 | 5 → 2 |
+| Heat | 63 → 19 | 2 → 1 |
+| PV | 46 → 14 | 1 → 1 |
+
+Guide §8 lists 89–91 Cooling and 45 Heat buildings; the raw files have 96 and 63 with a positive reading in 2014–2016
+(D40 open point 2).
+
+**Compute estimate with the 30 % search subset** (`compute_estimate.json|csv`, `tools/nb4_compute_estimate.py`; this
+machine, 8 threads; versions V0–V2, two horizons; series counts of guide §8; **projections**, linear in the stated
+driver):
+
+| Family | Basis | Development fold (h) | Test folds 2018–2022 (h) |
+|---|---|---|---|
+| LightGBM | NB4 smoke test: search 6,690 s and one refit 486 s for 139 series; 125 s per 2017 prediction; time ∝ training rows | 24.2 | 112.2 |
+| Ridge | one fit 0.081 s on a random 26,280 × 300 design (not the real one) | 0.33 | 0.46 |
+| MSTL + AutoETS, seasons (24, 168) only | one fit per series and issue time; mean 1.29 s | 24,154 (day-ahead alone 966) | 16,734 |
+| MSTL + AutoETS, D38 grid | as above, mean 15.29 s | 286,201 (day-ahead alone 11,448) | 198,283 |
+| N-HiTS, PatchTST | not timed (Colab GPU); per model and Tier A variable: 300 fits (dev), 300 (test) | — | — |
+| Seasonal naive | no fitting | ≈ 0 | ≈ 0 |
+| Chronos-Bolt base, 2,048 h context | see below | 255 | 1,277 |
+
+LightGBM by variable (development fold, h): Electricity buildings 10.2, aggregates 0.40; Cooling buildings 6.4, aggregates 0.40; Heat buildings 3.2, aggregates 0.18; PV buildings 3.2, aggregates 0.15.
+
+MSTL + AutoETS, fit + 24-step forecast on BN002 Electricity (V0) ending 2016-12-31 23:00 (s; damped not allowed /
+allowed):
+
+| Seasons | 4 weeks | 8 weeks | 13 weeks | 26 weeks | 52 weeks |
+|---|---|---|---|---|---|
+| [24, 168] | 0.23 / 0.26 | 0.49 / 0.55 | 0.83 / 0.83 | 1.57 / 1.60 | 3.23 / 3.31 |
+| [24, 168, 8766] | 1.05 / 1.10 | 3.32 / 3.34 | 7.11 / 7.89 | 27.91 / 28.28 | 105.89 / 107.06 |
+
+`forward()` on a new window took as long as a fit, and allowing a damped trend did not change the forecasts on this
+series (AutoETS chose no trend).
+
+**Chronos-Bolt timing check** (`chronos_timing_sample7*.json`, `tools/chronos_timing.py`; Tier A = Electricity and
+Cooling, every building and aggregate; development fold; day-ahead issued 23:00; V0; CPU, 8 threads, batch 256;
+7 issue days, 1,638 contexts; chronos-forecasting 1.5.3, transformers 4.49.0, torch 2.2.0):
+
+| Model, context | ms per context | Day-ahead, one version (h) | h = 1, one version (h) | Both horizons, V0–V2 (h) | Sanity: E buildings E^meas MASE, median (daily naive) |
+|---|---|---|---|---|---|
+| chronos-bolt-base, 2,048 h | 143.5 | 3.41 | 81.7 | 255.4 | 0.578 (0.793) |
+| chronos-bolt-base, 512 h | 28.4 | 0.67 | 16.2 | 50.6 | 0.568 (0.793) |
+| chronos-bolt-small, 2,048 h | 30.0 | 0.71 | 17.1 | 53.3 | 0.589 (0.793) |
+
+h = 1 needs one context per target hour (24 times the day-ahead contexts). The sanity MASE is on 7 days of January
+2017 (137 buildings) and is not a result. Model download and load: 125 s (base).

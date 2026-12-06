@@ -303,3 +303,52 @@ One entry per work session: what was asked, what was done, key numbers, what is 
     - E^del is empty on the development fold;
     - 2017 is not out-of-sample.
   - **Stopped for the author's review.** Test folds 2018–2022 were not run.
+
+## 2026-12-06 — Review of the NB4 smoke test: gross-fault candidates (F33 revised, F34); D40 (D38 accepted with changes); Chronos-Bolt deferred
+- **Asked:**
+  - Investigate BN139 and two candidate gross-fault rules on every building and variable before any R5 change
+    (analysis only; V1 stays the raw arm).
+  - Accept D38 with changes a–e: keep the round cap; a 30 % search subset; the median as headline; a resumable Colab
+    loop with a compute estimate; a Chronos-Bolt timing check.
+  - Update F33. The NB4 grid does not start.
+- **Gross faults** (`tools/gross_fault_rules.py`, 13 s, 14 checks true; F34):
+  - **First run.** It stopped on a check of mine ("code 3 is valid raw"): one Electricity code-3 cell is a sentinel
+    ≥ 1e7. Code 3 only needs raw > −0.01. The check now tests that condition and counts the sentinel.
+  - **BN139.** 5,151 code-3 readings of 9.3–179.3 kW, against a usual reading of about 1.2 kW; TCCA θ = 9.3 kW.
+    - None is above the CN04 total (median share 8.2 %).
+    - CN04 steps up and down with them: +98.2 / −94.8 kW beyond its usual change at the same hours, against BN139's
+      +87.6 / −79.3 kW.
+    - I first compared the run ends without matching the hour of day. That gave an apparent mismatch (CN04 −15.5 kW).
+      The hour-matched comparison removes it, and the docs use only the hour-matched numbers.
+    - The docs do not call these readings faults (author's instruction).
+  - **Rule A.**
+    - Electricity: 62 cells, at dips of the community total.
+    - PV: 5,949 cells where a building is nearly the whole community PV total.
+  - **Rule B.**
+    - Electricity: mostly code 3 in BN139 and BN121.
+    - Heat: 3,230 of its 3,401 flags come from two columns with IQR = 0.
+  - **Figure.** Fig S-bn139: the first render had the legends and the θ label over the data; they were moved.
+- **D40.**
+  - **Search subset.** `forecast.search_subset` (2 tests; 67 tests pass); subsets in
+    `results/nb4_forecast/search_subsets.csv`. The universe was first "≥ 1 valid raw reading" (Heat: 69 buildings);
+    it is now "≥ 1 positive reading in 2014–2016" (Heat: 63), because zeros-only columns carry no load. Guide §8 says
+    45 Heat and 89–91 Cooling buildings, so the counts are left as an open point.
+  - **Environment for Chronos and statsforecast.**
+    - Installing chronos-forecasting into the main Python would have upgraded shared packages, including
+      huggingface_hub 0.22.2 → 2.6.0. It went into a separate venv with `--system-site-packages` and the repo's pins
+      as constraints.
+    - transformers 5 needs torch ≥ 2.6, so the venv has chronos-forecasting 1.5.3 + transformers 4.49.0. statsforecast
+      2.1.1 is in the same venv.
+    - The stored Hugging Face token had expired. The public model was fetched without sending it
+      (`HF_HUB_DISABLE_IMPLICIT_TOKEN=1`); the token was not changed.
+  - **Chronos-Bolt timing** (7 issue days, 1,638 contexts per option): base with a 2,048 h context 143.5 ms per
+    context; base with 512 h 28.4 ms; small 30.0 ms. h = 1 makes every option exceed 4 h (50–255 h for both horizons
+    and V0–V2), so Chronos-Bolt is deferred. Sanity MASE 0.568–0.589 against 0.793 for the daily naive (7 days).
+  - **Compute estimate** (`tools/nb4_compute_estimate.py`, 5 min): LightGBM 24 h on the development fold and 112 h on
+    the test folds; Ridge under 1 h. MSTL + AutoETS cannot run as proposed:
+    - `forward()` refits;
+    - about 966 h for day-ahead alone;
+    - the annual season is invalid with windows of ≤ 52 weeks and costs up to 107 s per fit.
+    These are open points in D40.
+- **Stopped for the author:** the R5 choice (F34), MSTL protocol, Cooling/Heat counts, aggregate subsets and the
+  machine for LightGBM.

@@ -108,7 +108,7 @@ src/forecast.py          NB4: version inputs/targets, h = 1 and day-ahead featur
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
 tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
-                         NB4 features (no look-ahead), scales, MASE
+                         NB4 features (no look-ahead), scales, MASE, search subset
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
@@ -117,7 +117,9 @@ results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D25 gate; D28
 results/nb3_injection/   NB3: gap model, source stretches, development seeds 100-104 (dev_*), test seeds 0-9 (test_*),
                          post-hoc reporting (posthoc_*, D39) (D27, D29, D31-D33, D36, D37)
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
-results/nb4_forecast/    NB4: smoke test on the development fold (D38, proposed)
+results/nb4_forecast/    NB4: smoke test on the development fold, search subsets, compute estimate, Chronos-Bolt timing
+                         (D38, D40)
+results/gross_faults/    gross-fault candidate rules A/B vs code 3 and R5; BN139 evidence and Fig S-bn139 (F33, F34)
 paper/                   manuscript (P9)
 ```
 
@@ -159,10 +161,24 @@ python -E -P -X utf8 tools/make_nb4_forecast.py --stage smoke
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB4_smoke.ipynb --ExecutePreprocessor.timeout=21600
 # 10b. NB4 smoke diagnostics from the saved files (F33; per-building contributions, BN139, round cap; a few seconds)
 python -E -P -X utf8 tools/nb4_smoke_diag.py
+# 11. gross-fault candidates (rules A, B) and BN139, analysis only (F34; about 15 s)
+python -E -P -X utf8 tools/gross_fault_rules.py
+# 12. NB4 search subsets (D40 b; seconds)
+python -E -P -X utf8 tools/nb4_search_subsets.py
+# 13. Chronos-Bolt timing and the NB4 compute estimate (D40 d, e) need a separate environment (see Environment notes):
+#     <env>/Scripts/python -X utf8 tools/chronos_timing.py --days 7 --tag sample7          (≈ 6 min; also --model
+#     amazon/chronos-bolt-small --tag sample7_small, --context 512 --tag sample7_ctx512)
+#     <env>/Scripts/python -X utf8 tools/nb4_compute_estimate.py                           (≈ 5 min)
 ```
 
 ## Environment notes
 - Python 3.12.1, numpy 1.26.4, pandas 2.2.0 (the audit's environment). `pdftotext` (Poppler) for the paper tables.
 - Use `python -E -P -X utf8`: `-I` drops the user site-packages where numpy lives; `-X utf8` avoids cp1252 errors.
 - LightGBM must be pinned to 4.6.0 (4.7.0 crashed on this machine in an earlier project).
+- Chronos-Bolt and statsforecast run in a separate virtual environment (D40): `python -m venv --system-site-packages
+  <env>`, then `<env>/Scripts/python -m pip install "chronos-forecasting==1.5.3" "transformers==4.49.0"
+  "statsforecast==2.1.1" -c <pins>` (pins = numpy 1.26.4, pandas 2.2.0, torch 2.2.0, lightgbm 4.6.0, scikit-learn
+  1.5.1, scipy 1.12.0, statsmodels 0.15.0, matplotlib 3.8.3). transformers 5 needs torch ≥ 2.6. Installing into the
+  main Python would upgrade shared packages (huggingface_hub). `tools/chronos_timing.py` does not send a stored
+  Hugging Face token (public model).
 - PowerShell 5.1 has no `&&`; use Git Bash for POSIX commands.

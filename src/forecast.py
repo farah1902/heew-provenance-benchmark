@@ -1,4 +1,4 @@
-"""NB4 forecasting helpers (guide §8, §12; D06, D34, D35; design D38, proposed).
+"""NB4 forecasting helpers (guide §8, §12; D06, D34, D35; design D38, accepted with changes in D40).
 
 Each training version supplies its own inputs and targets:
   V0  published values; -1 (documented placeholder) -> NaN; target = every non-NaN cell (the E^all truth set)
@@ -150,6 +150,20 @@ LGBM_SPACE = dict(learning_rate=(0.02, 0.2), num_leaves=(31, 63, 127, 255), min_
                   objective=("l2", "l1"))
 LGBM_REFERENCE = dict(learning_rate=0.05, num_leaves=63, min_data_in_leaf=100, feature_fraction=0.8,
                       bagging_fraction=0.8, lambda_l2=0.1, objective="l2")
+
+
+SEARCH_SHARE = 0.30
+SEARCH_SEED = 38
+
+
+def search_subset(names: list[str], share: float = SEARCH_SHARE, seed: int = SEARCH_SEED) -> list[str]:
+    """D40 b: the fixed random subset of series on which every model's hyperparameter search runs, for one
+    variable x level: ceil(share x n) names drawn without replacement (NumPy default_rng(seed)), returned sorted.
+    Drawn from a version-independent list, so it is the same subset for every training version."""
+    names = sorted(names)
+    k = int(np.ceil(share * len(names) - 1e-9))
+    rng = np.random.default_rng(seed)
+    return sorted(str(x) for x in rng.choice(names, size=k, replace=False))
 
 
 def lgbm_configs(n: int = 20, seed: int = 38) -> list[dict]:

@@ -687,7 +687,7 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Paper:** §5 Results (RQ5), Tab 5 (test seeds), Tab S-rd (random-draw share, real vs injection); Discussion
   (random-draw mechanism; F29 for C-BDG2; statistical power of 10 seeds).
 
-### F33 — NB4 smoke test (development fold, Electricity buildings, h = 1): V1 keeps the raw readings that HEEW replaced, and one building's spikes dominate V1's 2017 series-mean MASE — *solid* (counts); *provisional* (scores: one variable, one horizon, the selection year)
+### F33 — NB4 smoke test (development fold, Electricity buildings, h = 1): V1 keeps the raw readings that HEEW replaced, and one building's high readings dominate V1's 2017 series-mean MASE; they are not above the community total, which moves with them — *solid* (counts); *provisional* (scores: one variable, one horizon, the selection year; reading of BN139)
 - **Source:** `results/nb4_forecast/smoke_*` (`notebooks/NB4_smoke.ipynb`, 2026-12-06) and `smoke_diagnostics.json`
   (`tools/nb4_smoke_diag.py`); numbers in `docs/results_summary.md` (NB4 smoke test). Design D38 (proposed).
 - **Scores on 2017** (139 buildings, LightGBM, seeds 0–4; guide scale):
@@ -715,5 +715,71 @@ in `results/audit/` (see the research log, 2026-12-04).
   - 2017 is the selection and early-stopping year, so these are not out-of-sample scores.
   - One variable, one level and one horizon.
   - The per-building values are seed 0 only.
-  - Whether BN139's readings are real load or meter faults is not established here.
+  - Whether BN139's readings are real load or meter faults is not established; see the revision below.
 - **Paper:** none yet; input to D38 (NB4 design) and to the discussion of V1/V2 as "raw" training versions.
+- **Revised 2026-12-06 (gross-fault reading; F34, `results/gross_faults/`, Fig S-bn139):**
+  - **BN139's code-3 readings:** 5,151 cells (2014–2022) in 1,241 runs of 1–8 h. The raw values are 9.3–179.3 kW
+    (median 128.5 kW). The building's usual reading is about 1.2 kW (positive readings: median 1.24 kW, Q75 1.86 kW).
+    TCCA's θ = 9.3 kW = 5 × Q75, so HEEW replaced every reading above 9.3 kW, with published values of 0.09–8.8 kW.
+  - **They are not readings above the community total.** In every one of the 5,091 hours with a valid CN04 total, BN139
+    is below it. The CN04 raw measured total at those hours is 240–4,395 kW (median 1,364 kW), and BN139's median
+    share of it is 8.2 %. Rule A flags none of them. Rule B flags 4,955 (k = 20) and 4,417 (k = 50).
+  - **The CN04 total moves with them.** CN04's step is compared with its usual change at the same hour of day.
+
+    | | Runs | BN139 step | CN04 step beyond its usual change | r across runs |
+    |---|---|---|---|---|
+    | Start of a run | 1,226 | +87.6 kW | +98.2 kW | 0.70 |
+    | End of a run | 1,226 | −79.3 kW | −94.8 kW | 0.14 |
+
+    The raw CN04 step at run starts is positive in every year from 2014 to 2022 (21.4–181.7 kW, against BN139's
+    50.2–120.1 kW). It is smaller than BN139's step only in 2016 (21.4 vs 53.4 kW). The run ends correlate
+    weakly (r = 0.14); on average CN04 still falls by about BN139's step.
+  - **Reading (provisional):**
+    - The community meter, measured apart from the buildings (F07), records a step about the size of BN139's readings
+      when they start and stop. This fits real load in BN139, a few hours at a time; most runs start at hours 17–19
+      and 5 of the file time stamps. It does not fit an isolated fault of BN139's meter.
+    - Whether the source builds the CN04 total from meters that include BN139's cannot be checked here.
+    - These readings are therefore not called faults. On this evidence, HEEW's replacement removed high readings that
+      the community total also records, and E^rep scores forecasts against them (D34).
+
+### F34 — Gross-fault candidates on HEEW (before any R5 change): rule A (part > whole) finds no building-side fault in Electricity or PV; rule B (median + k·IQR) mostly re-finds HEEW's code-3 readings in a few buildings and, in Heat, flags two near-constant columns — *solid* (counts); *provisional* (readings)
+- **Source:** `results/gross_faults/` (`tools/gross_fault_rules.py`, 2026-12-06, 14 checks true); numbers in
+  `docs/results_summary.md` (Gross-fault candidates). Analysis only; no version changed (the author chooses the R5
+  revision, D40).
+- **Rule A** (reading > the community's raw measured total, total valid and > 0):
+  - **Electricity:** 62 cells in 12 buildings (BN147: 44). All are code 0 (HEEW kept them); none is code 3 or R5. In
+    93.5 % of them the community total is below half its usual value at the same hour (median 0.37): the total dips,
+    not the building.
+  - **PV:** 5,949 cells in 8 buildings (BN002: 5,223); 5,803 are code 0 and 146 code 3. The building / total ratio has
+    a median of 1.001, and 93.5 % are within 5 %. These buildings' PV readings are nearly the whole community PV total.
+  - **Cooling and Heat (information only, F07):** 36,447 cells in 22 buildings and 539 cells in 10 buildings (all of
+    them in 2022). This reflects the coverage of the measured totals.
+- **Rule B** (k = 20 / k = 50):
+
+  | Variable | Cells | Buildings | Mostly | Note |
+  |---|---|---|---|---|
+  | Electricity | 5,084 / 4,418 | 3 / 2 | code 3: 5,077 / 4,418 (33.6 % / 29.3 % of all code-3 cells) | BN139 4,955 / 4,417; BN121 128 / 0; BN078 1 / 1 |
+  | PV | 1 / 0 | 1 / 0 | — | — |
+  | Cooling | 924 / 279 | 11 / 4 | code 3: 849 / 261 (code 4: 75 / 18) | — |
+  | Heat | 3,401 / 3,294 | 9 / 5 | — | 3,230 come from BN074 and BN147 |
+
+  - BN078's Electricity cell is the only R5 flag on a valid Electricity reading.
+  - BN074 and BN147 (Heat): their positive readings have IQR = 0 (median 0.01), so the threshold equals the median.
+    The flagged cells there are code 4: HEEW deleted them.
+  - Rule B flags all 5 Heat R5 cells (BN078).
+- **Overlap of A and B:** none in Electricity, PV or Heat; 108 cells in Cooling (BN034). So B flags without A: all of
+  B in Electricity, PV and Heat, and 816 / 182 cells in Cooling.
+- **Current R5** (> 10 × p99.9, and sentinels): 2 Electricity cells (1 sentinel ≥ 1e7, 1 valid in BN078) and 5 Heat
+  cells (BN078); none in PV or Cooling.
+- **Reading (provisional):**
+  - Neither rule finds a building-side gross fault in Electricity or PV that R5 misses.
+  - Rule A, as stated, marks hours where a community total dips, or where one building is its community's PV total.
+  - Rule B mostly re-finds HEEW's code-3 readings in BN139 and BN121. For BN139, the community total moves with them
+    (F33 revision).
+  - Rule B is not defined for near-constant columns (IQR = 0) without a guard.
+- **Limits:**
+  - The Cooling and Heat totals do not cover the buildings (F07).
+  - "Usual" is the median total at the same hour on the 14 days either side.
+  - There is no ground truth for gross faults.
+  - BN121 was not examined beyond its counts.
+- **Paper:** §3 Data (what can and cannot be said about gross faults); §4 Methods (R5); Fig S-bn139.
