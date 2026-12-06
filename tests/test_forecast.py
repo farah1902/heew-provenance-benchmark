@@ -84,6 +84,18 @@ class ScalesAndMase(unittest.TestCase):
                              np.pad(sel, (0, NT - 400)))
         self.assertAlmostEqual(sc[0], 2.0)
 
+    def test_scale_status_zero_and_no_pairs(self):
+        """D48: a constant training series has scale 0 (left out of MASE, counted); no pair is told apart."""
+        y = np.zeros((3, NT)); y[0, :] = 5.0; y[1, ::2] = 1.0
+        ok = np.ones_like(y, bool); ok[2] = False
+        sel = np.zeros(NT, bool); sel[:1000] = True
+        s, n = fc.weekly_scale_parts(y, ok, sel)
+        self.assertEqual(list(fc.scale_status(s, n)), ["zero", "zero", "no_pairs"])   # lag 168 is even: equal pairs
+        y[1, 1000 - 168] = 3.0
+        s, n = fc.weekly_scale_parts(y, ok, sel)
+        self.assertEqual(list(fc.scale_status(s, n)), ["zero", "ok", "no_pairs"])
+        self.assertTrue(np.isnan(fc.weekly_scale(y, ok, sel)[[0, 2]]).all())
+
     def test_mase_series_mean_and_pooled(self):
         truth = np.array([[1.0, 1.0, 1.0], [0.0, 0.0, 0.0]])
         pred = np.array([[2.0, 1.0, 1.0], [1.0, 1.0, nan]])

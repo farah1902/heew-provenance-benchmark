@@ -66,14 +66,27 @@ def calendar(holidays: np.ndarray) -> np.ndarray:
     return np.column_stack([GRID.hour, GRID.dayofweek, GRID.month, np.asarray(holidays, bool)]).astype(np.float32)
 
 
-def weekly_scale(y: np.ndarray, ok: np.ndarray, t_sel: np.ndarray) -> np.ndarray:
-    """Per row: mean |y_t - y_{t-168}| over pairs where ok at t and t-168 and t_sel[t] (NaN if none or 0)."""
+def weekly_scale_parts(y: np.ndarray, ok: np.ndarray, t_sel: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per row: (mean |y_t - y_{t-168}| over pairs where ok at t and t-168 and t_sel[t], number of pairs); the mean is
+    NaN for a row without a pair and 0 when every pair is equal."""
     y = np.where(ok, y, np.nan)
     d = np.abs(y[:, 168:] - y[:, :-168])
     d[:, ~np.asarray(t_sel, bool)[168:]] = np.nan
     with warnings.catch_warnings():                       # rows without a pair: NaN, no warning
         warnings.simplefilter("ignore", RuntimeWarning)
         s = np.nanmean(d, axis=1)
+    return s, np.isfinite(d).sum(1)
+
+
+def scale_status(s: np.ndarray, pairs: np.ndarray) -> np.ndarray:
+    """D48: 'ok', 'zero' (every training pair equal: left out of MASE and counted) or 'no_pairs'."""
+    return np.where(np.asarray(pairs) == 0, "no_pairs", np.where(np.asarray(s) > 0, "ok", "zero"))
+
+
+def weekly_scale(y: np.ndarray, ok: np.ndarray, t_sel: np.ndarray) -> np.ndarray:
+    """Per row: mean |y_t - y_{t-168}| over pairs where ok at t and t-168 and t_sel[t] (NaN if none or 0: such a series
+    is left out of MASE, D48)."""
+    s, _ = weekly_scale_parts(y, ok, t_sel)
     return np.where(np.isfinite(s) & (s > 0), s, np.nan)
 
 

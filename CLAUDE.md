@@ -171,7 +171,7 @@ python -E -P -X utf8 tools/nb4_smoke_diag.py
 python -E -P -X utf8 tools/gross_fault_rules.py
 # 12. NB4 search subsets (D40 b; seconds)
 python -E -P -X utf8 tools/nb4_search_subsets.py
-# 12b. NB4 series universe per fold and the E^del split counts (D43; about 10 s)
+# 12b. NB4 series universe per fold, the E^del split counts, zero-scale series and EX-column years (D43, D48; ~1 min)
 python -E -P -X utf8 tools/nb4_universe.py
 # 13. Chronos-Bolt timing and the NB4 compute estimate (D40 d, e) need a separate environment (see Environment notes):
 #     <env>/Scripts/python -X utf8 tools/chronos_timing.py --days 7 --tag sample7          (≈ 6 min; also --model

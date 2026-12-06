@@ -7,10 +7,15 @@ the valid raw readings of code 4 cells, so the EX buildings of the universe are 
 Aggregates: the guide's list (§8); V1 and V3 use the D20 fold rule (>= 50 % of training hours present).
 Also: the guide's 89-91 / 45 / 46 counts against the published and raw files, and E^del-col (EX columns) and
 E^del-cell (code 4 cells in columns that keep other readings) per evaluation year, with the cells whose raw reading is
-0 and the EX columns that read 0 in the whole evaluation year (D47).
+0 and the EX columns that read 0 in the whole evaluation year (D47), and the cells with a positive raw reading (the
+cells E^del-col is scored on, D48).
+D48: the evaluation (MASE) scale of every universe series per fold, from the fold's training years only (buildings:
+M = 1 pairs; EX columns: valid raw pairs, D47 e; aggregates: Magg = 1 pairs of the non-EX members' raw sum). A series
+whose scale is 0 (every training pair equal) is left out of MASE and counted; so is one without a pair.
+Also the year range of the positive valid raw readings of every EX column (F35).
 Run from the repo root: python -E -P -X utf8 tools/nb4_universe.py   (about 1 min)
 Writes results/nb4_forecast/universe_counts.csv, universe_series.csv.gz, guide_count_check.csv,
-edel_split_counts.csv and universe_summary.json.
+edel_split_counts.csv, eval_scale_status.csv, ex_column_positive_years.csv and universe_summary.json.
 """
 import json
 import sys
@@ -23,6 +28,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 from heew_io import BN, BN_ROWS, ENTITIES, YEAR, load_energy   # noqa: E402
 from provenance import valid_raw                                # noqa: E402
+import forecast as fc                                           # noqa: E402
 import versions as vs                                           # noqa: E402
 
 OUT = REPO / "results" / "nb4_forecast"
@@ -34,7 +40,19 @@ N_AGG = 5
 raw = load_energy("raw")
 pub = load_energy("published")
 
-rows, series_rows, guide_rows, edel_rows = [], [], [], []
+rows, series_rows, guide_rows, edel_rows, scale_rows, ex_rows = [], [], [], [], [], []
+
+
+def scale_counts(fold, k, level, y, ok, tr, keep, names, ex_b) -> dict:
+    """D48: the evaluation scale of the kept series in the fold's training years; non-ok series are listed."""
+    s, n = fc.weekly_scale_parts(y, ok, tr)
+    st = fc.scale_status(s, n)
+    for i in np.flatnonzero(keep & (st != "ok")):
+        scale_rows.append(dict(fold=fold, variable=k, level=level, series=names[i], ex=bool(ex_b[i]),
+                               status=str(st[i]), pairs=int(n[i])))
+    return dict(eval_scale_zero=int((keep & (st == "zero")).sum()),
+                eval_scale_no_pairs=int((keep & (st == "no_pairs")).sum()))
+YEARS = sorted(set(int(y) for y in YEAR))
 for k in AGG:
     rb = raw[k][BN_ROWS]
     pb = pub[k][BN_ROWS]
@@ -62,6 +80,24 @@ for k in AGG:
                                ex_columns=int(ex.sum())))
     ex_b = ex.astype(bool)
     del4 = (m == 4)
+    M, Magg = fl["M"], fl["Magg"]
+    ok_eval = M.copy()
+    ok_eval[ex_b] = v[ex_b]                                    # D47 e: an EX column has no M = 1 cell
+    aidx = [vs.AGGS.index(a) for a in AGG[k]]
+    asum = np.zeros((len(aidx), rb.shape[1]))
+    for j, a in enumerate(AGG[k]):
+        r_ = vs.aggregate_rows(a, ex_b)
+        asum[j] = np.where(v[r_], rb[r_], 0.0).sum(0)
+    # F35 / D48: year range of the positive valid raw readings of every EX column
+    for i in np.flatnonzero(ex_b):
+        yrs = YEAR[pos_raw[i]]
+        ex_rows.append(dict(variable=k, series=BN[i],
+                            first_positive_year=int(yrs.min()) if len(yrs) else None,
+                            last_positive_year=int(yrs.max()) if len(yrs) else None,
+                            positive_hours=int(pos_raw[i].sum()),
+                            max_raw=float(np.nanmax(np.where(v[i], rb[i], np.nan))) if v[i].any() else np.nan,
+                            q75_valid_raw=float(np.quantile(rb[i][v[i]], 0.75)) if v[i].any() else np.nan,
+                            **{f"positive_hours_{y}": int((pos_raw[i] & (YEAR == y)).sum()) for y in YEARS}))
     for fold, (y0, y1, ye) in FOLDS.items():
         tr = (YEAR >= y0) & (YEAR <= y1)
         ev = YEAR == ye
@@ -75,7 +111,8 @@ for k in AGG:
                          common_V0_V1_V2_V3=int(np.logical_and.reduce([pres[V] for V in VERS]).sum()),
                          common_V1_V2=int((pres["V1"] & pres["V2"]).sum()),
                          ex_present_V0=int((pres["V0"] & ex_b).sum()), ex_present_V1=int((pres["V1"] & ex_b).sum()),
-                         ex_present_V2=int((pres["V2"] & ex_b).sum()), ex_present_V3=int((pres["V3"] & ex_b).sum())))
+                         ex_present_V2=int((pres["V2"] & ex_b).sum()), ex_present_V3=int((pres["V3"] & ex_b).sum()),
+                         **scale_counts(fold, k, "building", rb, ok_eval, tr, uni, list(BN), ex_b)))
         for i in np.flatnonzero(uni):
             series_rows.append(dict(fold=fold, variable=k, level="building", series=BN[i], ex=bool(ex_b[i]),
                                     **{f"in_{V}": bool(pres[V][i]) for V in VERS}))
@@ -93,7 +130,9 @@ for k in AGG:
                          common_V0_V1=int((apres["V0"] & apres["V1"]).sum()),
                          common_V0_V1_V2=int((apres["V0"] & apres["V1"] & apres["V2"]).sum()),
                          common_V0_V1_V2_V3=int(np.logical_and.reduce([apres[V] for V in VERS]).sum()),
-                         common_V1_V2=int((apres["V1"] & apres["V2"]).sum())))
+                         common_V1_V2=int((apres["V1"] & apres["V2"]).sum()),
+                         **scale_counts(fold, k, "aggregate", asum, Magg[aidx], tr, np.ones(len(names), bool), names,
+                                        np.zeros(len(names), bool))))
         for j, a in enumerate(names):
             series_rows.append(dict(fold=fold, variable=k, level="aggregate", series=a, ex=False,
                                     **{f"in_{V}": bool(apres[V][j]) for V in VERS}))
@@ -105,6 +144,8 @@ for k in AGG:
                               del_col_cells_in_universe=int((col & uni[:, None]).sum()),
                               del_col_buildings_in_universe=int((col & uni[:, None]).any(1).sum()),
                               del_col_cells_in_universe_zero=int((col & uni[:, None] & (rb == 0)).sum()),
+                              del_col_cells_in_universe_positive=int((col & uni[:, None] & (rb > 0)).sum()),
+                              del_col_buildings_in_universe_positive=int((col & uni[:, None] & (rb > 0)).any(1).sum()),
                               del_col_buildings_in_universe_all_zero=int(
                                   ((col & uni[:, None]).any(1) & ~(col & uni[:, None] & (rb != 0)).any(1)).sum()),
                               del_col_max_in_universe=float(np.nanmax(np.where(col & uni[:, None], rb, np.nan)))
@@ -117,6 +158,9 @@ for k in AGG:
                                  for V in VERS}))
 
 U = pd.DataFrame(rows)
+pd.DataFrame(scale_rows).to_csv(OUT / "eval_scale_status.csv", index=False)
+EXY = pd.DataFrame(ex_rows).astype({"first_positive_year": "Int64", "last_positive_year": "Int64"})
+EXY.to_csv(OUT / "ex_column_positive_years.csv", index=False)
 U.to_csv(OUT / "universe_counts.csv", index=False)
 pd.DataFrame(series_rows).to_csv(OUT / "universe_series.csv.gz", index=False,
                                     compression={"method": "gzip", "mtime": 0})   # same bytes on re-run
@@ -130,11 +174,19 @@ checks = dict(
         (U.query("level == 'building'")[f"ex_present_{V}"] == U.query("level == 'building'").ex_in_universe).all()
         for V in ("V1", "V2", "V3"))),
     universe_contains_present=bool((U[[f"present_{V}" for V in VERS]].max(1) <= U.universe).all()),
+    del_col_zero_plus_positive_equals_cells=bool((ED.del_col_cells_in_universe_zero
+                                                  + ED.del_col_cells_in_universe_positive
+                                                  == ED.del_col_cells_in_universe).all()),            # D48
+    ex_positive_hours_add_up=bool((EXY[[c for c in EXY if c.startswith("positive_hours_")]].sum(1)
+                                   == EXY.positive_hours).all()),
 )
 summary = dict(definition="D43: buildings with a positive valid raw reading in the fold's training years; same for "
                           "every version; comparisons use the series present in all compared versions; D47: EX "
                           "buildings present in V1-V3 (code 4 readings kept), absent from V0",
                aggregate_rule="V1 and V3: the D20 fold rule (>= 50 % of training hours present); V0 and V2: any",
+               eval_scale_rule="D48: the MASE scale from the fold's training years (M = 1 pairs; EX: valid raw pairs, "
+                               "D47 e; aggregates: Magg = 1 pairs); a series with scale 0 or no pair is left out of "
+                               "MASE and counted (eval_scale_status.csv)",
                checks=checks)
 (OUT / "universe_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 pd.set_option("display.width", 200)

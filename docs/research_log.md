@@ -402,3 +402,25 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   (naive and Ridge) showed zero naive error on the Cooling E^del-col series: every Cooling EX cell in the evaluation
   years is a raw 0, and most Heat EX cells are (F35, options for the author). `edel_split_counts.csv` now counts zero
   cells; the gzip outputs of the universe tool and the report are byte-stable on re-run.
+
+## 2026-12-06 — D48: zero-scale guard; E^del-col as coverage first, accuracy on positive raw cells; truth > 0 rows
+- **Request:** the author's decisions on D47 e and F35, stated before the development-fold report.
+- **D48 (guide deviation; guide v1.11: Eq. 7, §7, §12):** D47 e accepted with a guard (a zero-scale series is left
+  out of MASE and counted, per fold and variable); E^del-col reported as coverage first and scored only on cells with a
+  positive raw reading, with the cell count ("no positive cells" for Cooling); Heat and Cooling also scored on truth
+  > 0 cells; PV daytime nMAE as the secondary row. Amends D34, D35 and D47.
+  - Reading flagged for the author: the PV headline row is MASE on all cells (night included); the guide had only the
+    daytime nMAE for PV. Both rows are computed.
+- **Code:** `src/forecast.py` (`weekly_scale_parts`, `scale_status`; one new unit test; 73 of 73
+  unit tests pass); `tools/nb4_universe.py` (evaluation-scale status per fold, positive E^del-col cells, EX-column years and
+  Q75); `tools/nb4_dev_report.py` (rows by subset, metric, role and status; `coverage_E_del_col.csv`;
+  `series_left_out.csv`).
+- **Results (counts):** Cooling BN055 and BN105 have a zero evaluation scale in every fold; no EX column in any
+  universe does. Positive E^del-col cells: Cooling 0 in every evaluation year; Heat 21,683 (2017) to 7,198 (2022).
+  Cooling EX columns are positive only in 2014–2016; 10 Heat EX columns are positive in an evaluation year. Q75 = 0
+  for every EX column. F35 extended; results_summary "D48".
+- **Code check:** the report ran on the units finished so far (naive, Ridge, part of LightGBM); its 6 checks were
+  true. Its outputs were deleted, not committed.
+- **Loop:** the development-fold loop kept running in the background (LightGBM; it does not read the changed files'
+  new functions, and its settings and input hashes are unchanged). The report runs when it finishes; test folds are
+  not run.

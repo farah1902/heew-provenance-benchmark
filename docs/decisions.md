@@ -628,6 +628,8 @@ Template:
   (EX columns, scored for V1-, V2- and V3-trained models only).
 - **Amended by D47 (2026-12-06):** V1–V3 hold the EX columns, so E^del-col is scored for V1-, V2- and V3-trained
   models; for V0 it is reported as "no series, not forecastable" with cell and building counts.
+- **Amended by D48 (2026-12-06):** E^del-col is reported as coverage first; its accuracy (V1–V3) is scored only on the
+  cells with a positive raw reading, with the cell count.
 <a id="d35"></a>
 ### D35 — One PV daytime definition: the NB3 climatology also defines daytime for the PV nMAE (Eq. 7) [guide deviation] [evaluation, NB3, NB4, NB5]
 - **Request or reason:** author's decision (2026-12-06) on the proposal in D32.
@@ -637,6 +639,8 @@ Template:
   13, 11, 11 daytime hours per day for January … December). It uses training years of the development fold only.
 - **Guide changes (v1.7):** §6 (Eq. 7), §11 (measurements), §12 (point accuracy).
 - **Code:** NB3 §3 (`pv_daytime.csv`); NB4 reads the same file.
+- **Amended by D48 (2026-12-06):** the PV daytime nMAE is the secondary row; the headline row is MASE on all cells,
+  as for the other variables (D48 c, the agent's reading, for review).
 <a id="d36"></a>
 ### D36 — NB3 settings 1–14 frozen before the test seeds; result B split by C-HEEW fill method [guide deviation] [method, evaluation, NB3]
 - **Request or reason:** author's decision (2026-12-06) on the settings listed after the development seeds (13 items,
@@ -1087,3 +1091,51 @@ Template:
   level), D34 (E^del-col scoring), D43 (open point resolved by option a).
 - **Code:** `src/versions.py::build_variable`; `tools/make_nb2_versions.py` (D47 checks; `code4_cells.csv`);
   `tools/nb4_universe.py`; `tools/nb4_dev_run.py` (`input_hash`, `--stamp-input-hashes`); `tools/nb4_dev_report.py`.
+- **Amended by D48 (2026-12-06):** item e: the EX-column scale is accepted, with a guard for a zero scale; E^del-col is
+  reported as coverage first and scored only on cells with a positive raw reading.
+<a id="d48"></a>
+### D48 — Zero-scale guard; E^del-col as coverage first, accuracy on positive raw cells; truth > 0 rows for Heat and Cooling [guide deviation] [evaluation, NB4, NB5]
+- **Request or reason:** the author's decisions on D47 e and F35 (2026-12-06), stated before the development-fold
+  report.
+- **Change:**
+  a. **Scale (D47 e accepted, with a guard).** An EX column's MASE scale is mean |r_t − r_{t−168}| over its valid raw
+     pairs in the training years. A series whose scale is 0 (every training pair equal) is left out of MASE and
+     counted, per fold and variable. The same rule holds for every series, EX or not; a series without a pair is
+     left out and counted too. A unit that leaves a series out because its own-version training scale is 0
+     (`tools/nb4_dev_run.py`, unchanged since D46) is listed with it.
+  b. **E^del-col: coverage first, accuracy second.**
+     - *Primary (coverage):* per evaluation year and variable, the buildings and cells in E^del-col. For V0: "no
+       series, not forecastable". This is the headline E^del-col result.
+     - *Secondary (accuracy):* E^del-col is scored only on cells with a positive raw reading (raw > 0), for V1-, V2-
+       and V3-trained models, with the cell count next to every score. Where there is no such cell (Cooling in every
+       evaluation year, F35), the row reads "no positive cells" instead of a score. No E^del-col score is reported on
+       all cells.
+     - F35 gains the year range of the positive raw readings of every EX column.
+  c. **Zero-heavy series in every evaluation set.**
+     - Heat and Cooling: E^meas, E^all and E^rep MASE are also reported on the cells with truth > 0, as a secondary
+       row next to all cells.
+     - PV: the daytime nMAE (D35) stays the secondary row.
+     - The headline stays as defined: MASE, median over series, all cells of the set.
+     - *Reading of the PV rule (the agent's, for review):* the headline row for PV is MASE on all cells (night hours
+       included), like the other variables, and the daytime nMAE is the secondary row. Until v1.10 the guide gave
+       PV only the daytime nMAE (Eq. 7). Both rows are computed; if PV's headline should stay the daytime nMAE, only
+       the labels change.
+  d. **Applied in the development-fold report** (`tools/nb4_dev_report.py`); the loop continues unchanged, and stops
+     before the test folds.
+- **Implementation:**
+  - `src/forecast.py::weekly_scale_parts`, `scale_status` (`ok`, `zero`, `no_pairs`); `weekly_scale` is unchanged in
+    value (NaN for zero or no pair). Unit test `test_scale_status_zero_and_no_pairs`.
+  - `tools/nb4_universe.py`: per fold × variable × level, the evaluation scale of every universe series from the
+    fold's training years only (`eval_scale_zero`, `eval_scale_no_pairs` in `universe_counts.csv`; the series in
+    `eval_scale_status.csv`); the positive E^del-col cells and buildings per evaluation year (`edel_split_counts.csv`);
+    the positive-reading years of every EX column (`ex_column_positive_years.csv`). Counts only; no model is fitted
+    or scored on a test year.
+  - `tools/nb4_dev_report.py`: rows by (set, subset, metric, role, status); `coverage_E_del_col.csv` (replaces
+    `coverage_V0_E_del_col.csv`, never committed); `series_left_out.csv`.
+- **Evidence (counts):** `results/nb4_forecast/eval_scale_status.csv`: Cooling BN055 and BN105 (not EX) have an
+  evaluation scale of 0 in every fold; no EX column of any fold's universe has a zero scale. E^del-col cells with a
+  positive raw reading: Cooling 0 in every evaluation year; Heat 7,198–21,683 (results_summary, D48).
+- **Guide changes (v1.11):** Eq. 7 (zero-scale guard; PV rows), §7 (E^del-col row), §12 (effect of training on V0;
+  point accuracy).
+- **Amends:** D34 (E^del-col scoring), D35 (PV daytime nMAE as the secondary row), D47 (item e).
+- **Code:** `src/forecast.py`; `tools/nb4_universe.py`; `tools/nb4_dev_report.py`; `tests/test_forecast.py`.

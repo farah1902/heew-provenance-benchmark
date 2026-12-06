@@ -424,6 +424,21 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
   scale from the EX column's valid raw readings in the training years (no M = 1 cell exists there); for V0 the
   report writes the cell and building counts ("no series, not forecastable"). Development-loop units carry an
   input-array hash and are rerun only when it changes.
+- **D48 (scoring rows):**
+  - *Zero scale:* `src/forecast.py::weekly_scale_parts` returns the scale and the number of pairs; `scale_status`
+    labels a series `ok`, `zero` (every training pair equal) or `no_pairs`. A `zero` or `no_pairs` series is left out
+    of MASE. The universe tool lists them per fold, variable and level from the fold's training years
+    (`eval_scale_status.csv`); the development report lists them with the series a unit left out for a zero
+    own-version scale (`series_left_out.csv`).
+  - *E^del-col:* coverage first (`coverage_E_del_col.csv`: per version, buildings and cells, positive cells, series
+    held; V0 "no series, not forecastable"). Accuracy second: MASE on the cells with a positive raw reading only, for
+    V1 and V2 (scope V1V2), with the cell count; status "no positive cells" where there is none.
+  - *Rows:* every score row carries `set`, `subset` (`all`, `truth>0`, `daytime`), `metric` (MASE, nMAE), `role`
+    (`headline`, `secondary`) and `status` (`scored`, `no cells`, `no positive cells`). Headline: MASE, all cells, for
+    E^all, E^meas, E^rep and E^del-cell. Secondary: Heat and Cooling truth > 0 for E^all, E^meas and E^rep (truth =
+    the set's truth: published for E^all, raw otherwise); PV daytime nMAE (D35) for the four sets; E^del-col raw > 0.
+  - *EX-column years:* `ex_column_positive_years.csv`: first and last year with a positive valid raw reading, positive
+    hours per year, maximum and Q75 of the valid raw readings (2014–2022).
 
 ## NB4 — deep-model timing check on a Colab GPU (D45; prepared)
 - **Code:** `src/deep.py` (numpy helpers; neuralforecast 3.0.2 only inside `make_model` and `fit_predict`);

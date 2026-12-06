@@ -1152,7 +1152,7 @@ of that fold's universe):
   `del_col_max_in_universe`).
 - EX columns with a value in the evaluation year: V0 0; V1, V2 and V3 all (Cooling 11, Heat 25). For V0 E^del-col is
   "no series, not forecastable": in 2017, 96,360 Cooling cells in 11 buildings and 166,426 Heat cells in 19 buildings
-  of the development universe (`results/nb4_forecast/dev/coverage_V0_E_del_col.csv`, written by the report).
+  of the development universe (`results/nb4_forecast/dev/coverage_E_del_col.csv` since D48, written by the report).
 
 **Development-loop reruns (D47 g; `data/interim/nb4_dev/rerun_plan.csv`, dry run):** 32 of the 97 finished units
 have a new input hash and are rerun: naive and Ridge for Electricity aggregates (V1, V2), Cooling buildings and
@@ -1160,3 +1160,46 @@ aggregates (V1, V2), Heat buildings (V1, V2). The other 65 (every V0 unit; Elect
 inputs have no code 4 cell in a universe building; Heat aggregates; PV) are kept, with LightGBM Electricity buildings
 h = 1 V0. Series per rerun unit: Cooling buildings 84 → 95, Heat buildings 44 → 63; aggregates unchanged (Electricity
 V1 3, V2 5; Cooling V1 3, V2 5).
+
+## D48 — zero-scale guard, E^del-col coverage and positive cells, EX-column years (counts; no score yet)
+
+Source: `results/nb4_forecast/` `eval_scale_status.csv`, `universe_counts.csv` (`eval_scale_zero`,
+`eval_scale_no_pairs`), `edel_split_counts.csv` (`del_col_cells_in_universe_positive`,
+`del_col_buildings_in_universe_positive`), `ex_column_positive_years.csv`, `universe_summary.json`
+(`tools/nb4_universe.py`, re-run 2026-12-06; checks true, including `del_col_zero_plus_positive_equals_cells` and
+`ex_positive_hours_add_up`; `universe_series.csv.gz` unchanged, same MD5). Counts from training years (scales) and
+raw readings (E^del-col); no model is fitted or scored on a test year.
+
+**Series left out of MASE for a zero evaluation scale (D48 a):** Cooling BN055 and BN105 (buildings, not EX), in every
+fold (dev, 2018–2022): every M = 1 pair in the training years is equal. No other series of any variable, level or
+fold has a zero scale or lacks a pair; no EX column of any fold's universe has a zero scale (the 5 Heat EX columns
+with no positive reading, BN107, BN108, BN111, BN112, BN113, are in no universe). BN055 Cooling is also left out of
+the V1 and V2 development units, whose own-version training scale is 0 (`tools/nb4_dev_run.py`, `dropped`).
+
+**E^del-col coverage and positive cells per evaluation year** (universe buildings; `edel_split_counts.csv`):
+
+| Evaluation year | Cooling: buildings; cells; positive cells | Heat: buildings; cells; positive cells (buildings) |
+|---|---|---|
+| 2017 (dev) | 11; 96,360; 0 | 19; 166,426; 21,683 (9) |
+| 2018 | 11; 96,360; 0 | 20; 175,175; 21,473 (10) |
+| 2019 | 11; 96,360; 0 | 20; 175,200; 14,378 (9) |
+| 2020 | 11; 96,624; 0 | 20; 175,678; 8,116 (8) |
+| 2021 | 11; 96,173; 0 | 20; 174,861; 7,395 (7) |
+| 2022 | 11; 96,360; 0 | 20; 175,197; 7,198 (7) |
+
+- V0: "no series, not forecastable" for every row. V1–V3 hold every EX column of the universe (D47).
+- E^del-col accuracy (secondary, D48 b) is scored on the positive cells only: Heat; Cooling reads "no positive cells".
+
+**Positive raw readings of the EX columns** (`ex_column_positive_years.csv`; F35):
+- Cooling (11): all in 2014–2016 (BN037, BN050, BN082, BN106: 2014–2015; BN107–BN109, BN111–BN113: 2014–2016;
+  BN110: 2015, 21 hours). Largest readings: BN037 1,307.39; BN106 525.60; BN082 155.14; BN110 17.58; BN050 10.45;
+  the others ≤ 0.62.
+- Heat (25): 10 columns ending by 2016 (BN136 2014; BN037, BN050, BN055, BN082, BN087, BN105, BN106, BN110 2015;
+  BN093 2016); 10 with positive readings in an evaluation year (BN072 to 2018, BN044 to 2020, BN120 to 2021; BN038,
+  BN047, BN058, BN074, BN088, BN147 to 2022; BN133 2017–2022 only); 5 with none.
+- Q75 of each EX column's valid raw readings over 2014–2022 is 0 (11 Cooling, 25 Heat; column `q75_valid_raw`).
+
+**Report rows (D48 c, applied in `tools/nb4_dev_report.py`):** headline MASE, median over series, all cells;
+secondary rows Heat and Cooling truth > 0 (E^all, E^meas, E^rep), PV daytime nMAE, E^del-col raw > 0 (V1, V2). A code
+check of the report on the units finished so far passed its checks; its outputs were deleted, not committed, and no
+score from it is cited.

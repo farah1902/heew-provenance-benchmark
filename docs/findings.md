@@ -811,7 +811,26 @@ in `results/audit/` (see the research log, 2026-12-04).
   were active. Those readings are in the training years, where they now enter V1–V3 as training data (D47).
 - **Reading (provisional):** the zero runs look like idle or disconnected meters. The data cannot say why HEEW deleted
   the columns.
-- **Options for the author (not decided):** (a) keep E^del-col and report its zero share next to it; (b) score
-  E^del-col only on cells with a positive raw reading, or only on columns not all zero in the evaluation year;
-  (c) report E^del-col for V1–V3 as a coverage check only, like V0's.
+- **Options for the author:** (a) keep E^del-col and report its zero share next to it; (b) score E^del-col only on
+  cells with a positive raw reading, or only on columns not all zero in the evaluation year; (c) report E^del-col for
+  V1–V3 as a coverage check only, like V0's. **Resolved by D48 (2026-12-06):** coverage is the headline E^del-col
+  result; accuracy is a secondary row, scored only on cells with a positive raw reading (a form of b), with the cell
+  count; "no positive cells" for Cooling.
+- **When the deleted readings were positive (added 2026-12-06, D48;** `results/nb4_forecast/ex_column_positive_years.csv`,
+  `tools/nb4_universe.py`**):** year range of the positive valid raw readings per EX column.
+  - *Cooling (11 EX columns):* every positive reading is in 2014–2016. BN037, BN050, BN082 and BN106: 2014–2015;
+    BN107, BN108, BN109, BN111, BN112 and BN113: 2014–2016; BN110: 2015 only (21 hours). The columns read 0
+    afterwards, so the evaluation-year cells are all 0 and E^del-col has no positive cell in any evaluation year. The
+    zeros also set each column's 75th percentile to 0: Q75 of the valid raw readings over 2014–2022 is 0 in all 11
+    Cooling and all 25 Heat EX columns (`q75_valid_raw`), so the TCCA threshold θ = 5 · Q75 (Eq. 5) is 0 there.
+    The large readings are in BN037 (maximum 1,307.39), BN106 (525.60) and BN082 (155.14).
+  - *Heat (25 EX columns):* 8 columns end in 2015 (BN037, BN050, BN055, BN082, BN087, BN105, BN106, BN110), BN136 in
+    2014 and BN093 in 2016. 10 columns have positive readings in an evaluation year: BN072 (to 2018), BN044 (to 2020),
+    BN120 (to 2021), BN038, BN047, BN058, BN074, BN088 and BN147 (to 2022), and BN133 (2017–2022 only). 5 columns
+    (BN107, BN108, BN111, BN112, BN113) have no positive reading at all and are in no fold's universe.
+  - E^del-col cells with a positive raw reading (universe buildings): Cooling 0 in every evaluation year; Heat 21,683
+    cells in 9 buildings (2017) down to 7,198 cells in 7 buildings (2022) (results_summary, D48).
+  - *Consequence:* the deletion of the Cooling EX columns removes training data from V0 (2014–2016) and nothing that
+    can be forecast in an evaluation year. In Heat it does both: it removes training data and the positive readings
+    of 10 columns in the evaluation years.
 - **Paper:** §5 Results (E^del), §6 Limitations.
