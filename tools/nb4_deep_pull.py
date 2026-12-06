@@ -76,7 +76,8 @@ for m in MODELS:
         a_train = max(a, 0.0)
         fits.append(dict(model=m, horizon=hz, n_subset=n1, n_all=n2, fit_subset_s=s["fit_s"], fit_all_s=a_["fit_s"],
                          predict_subset_s=s["predict_s"], predict_all_s=a_["predict_s"], a_s=a, b_s_per_series=b,
-                         p0_s=p0, p1_s_per_series=p1, steps=a_["steps"], validation_checks=len(a_["valid_traj"]),
+                         p0_s=p0, p1_s_per_series=p1, a_negative_set_to_0=bool(a < 0), steps=a_["steps"],
+                         validation_checks=len(a_["valid_traj"]),
                          sanity_E_meas_MASE_median=a_["sanity"]["E_meas_MASE_median"],
                          sanity_naive_daily_MASE_median=a_["sanity"]["naive_daily_MASE_median"]))
 
@@ -95,8 +96,8 @@ for m in MODELS:
                     dev_s = 20 * (fit(n_sub) + pred(n_sub)) + 5 * (fit(n_all) + pred(n_all))
                     test_s = 0.0
                     for y in range(2018, 2023):
-                        n_y = int(U.query("fold == @str(y) and variable == @k and level == @lvl")
-                                  .iloc[0][f"present_{V}"])
+                        fy = str(y)
+                        n_y = int(U.query("fold == @fy and variable == @k and level == @lvl").iloc[0][f"present_{V}"])
                         test_s += 5 * (a_train + pred(n_y))
                     rows.append(dict(model=m, horizon=hz, variable=k, level=lvl, version=V, n_dev=n_all,
                                      n_search=n_sub, dev_h=dev_s / 3600, test_h=test_s / 3600))

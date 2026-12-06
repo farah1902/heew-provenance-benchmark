@@ -1047,3 +1047,20 @@ columns: 0, 11, 25, 0.
 
 **Search subsets against the development-fold scope:** the fixed building subsets (D40 b) hold 1 Cooling and 4 Heat EX
 buildings, which no version has. In the run, the effective subsets are Electricity 42, Cooling 28, Heat 15, PV 14.
+
+## NB4 — N-HiTS and PatchTST timing check (D45; prepared, waiting for the author's Colab GPU run)
+
+No GPU timing yet. The bundle (`data/interim/nb4_deep/`, git-ignored) holds 139 Electricity buildings in scope (search
+subset 42) and 35,064 hours (2014-01-01 00:00 to 2017-12-31 23:00).
+
+N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
+CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:
+
+| N-HiTS scaler | exogenous columns | MASE median |
+|---|---|---|
+| robust | yes | 10.252 |
+| robust | no | 0.646 |
+| standard | yes | 14.044 |
+| identity | yes | 0.908 |
+
+These are not results; they show that per-window scaling of the exogenous columns breaks N-HiTS here.
