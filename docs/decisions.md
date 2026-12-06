@@ -863,3 +863,24 @@ Template:
 - **Code:** `src/forecast.py::search_subset` (2 unit tests; 67 tests pass), `tools/nb4_search_subsets.py`,
   `tools/nb4_compute_estimate.py`, `tools/chronos_timing.py`. The last two need chronos-forecasting 1.5.3,
   transformers 4.49.0 and statsforecast 2.1.1 in a separate environment, because transformers 5 needs torch ≥ 2.6.
+
+### D41 — R5 unchanged; gross-fault rules A and B rejected; BN139's code-3 readings undetermined; NB5 sensitivity without BN139 pre-stated [method, evaluation, NB2, NB4, NB5]
+- **Request or reason:** the author's decision on F34 and D40 (2026-12-06).
+- **Decision:**
+  1. **R5 stays unchanged:** sentinels ≥ 1e7, and readings > 10 × the series' p99.9 (D21). V2 is not rebuilt.
+     E^rep (code 3 minus R5, D30) is unchanged. V1 stays the raw arm.
+  2. **Rule A (part > whole) is rejected.** It flags community-total dips and one-building PV communities, not
+     building faults (F34):
+     - Electricity: in 93.5 % of its 62 cells the total is below half its usual value.
+     - PV: 5,223 of its 5,949 cells are in BN002, which is nearly CN01's whole PV total (median ratio 1.001).
+  3. **Rule B (median + k·IQR) is rejected.** It flags BN139's code-3 readings (4,955 at k = 20, 4,417 at k = 50),
+     whose status is undetermined. It also fails on columns whose positive readings have IQR = 0: Heat BN074 and
+     BN147, 3,230 cells. That failure is added to F29 as a third instance of scale collapse.
+  4. **BN139's code-3 readings: status undetermined.** The CN04 co-movement does not separate real load from a shared
+     metering chain. F33 is updated: the V1 penalty on E^all at BN139 is an instance of evaluation contamination.
+  5. **Pre-stated NB5 sensitivity check:** E^all, E^meas and E^rep are reported with and without BN139 (Electricity,
+     building level). This is stated before any test-fold result.
+- **Alternatives considered:** rule B with an IQR guard. Not pursued: it would still flag BN139, whose status is
+  undetermined.
+- **Guide changes (v1.9):** §15 (control (g): BN139 sensitivity).
+- **Evidence:** F33 (revised), F34; `results/gross_faults/`.

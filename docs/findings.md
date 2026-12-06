@@ -510,6 +510,12 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Wording (author, 2026-12-05):** "scale collapse"; the earlier phrases "rounding noise" and "opposite directions"
   are dropped.
 - **Paper:** Discussion; NB3, the mechanism behind the valid-reading removal rate (VRR, D31).
+- **Third instance (added 2026-12-06, D41; F34):** the rejected candidate rule B (flag a reading above
+  median + k·IQR of the building's positive valid raw readings) also collapses.
+  - In Heat, BN074 and BN147 have positive readings with IQR = 0 (median 0.01), so the threshold equals the median.
+  - The rule then flags every reading above it: 3,230 cells at both k = 20 and k = 50. All of them are code 4 (HEEW
+    deleted them).
+  - Source: `results/gross_faults/rule_b_iqr0.csv`, `rule_iqr.csv`.
 
 ### F30 — NB3 smoke test (development seed 100): two limits of the measures as specified, and C-BDG2's false-outlier rate — *solid* (limits, by construction); *provisional* (rates: one seed)
 - **Follow-up (2026-12-05):** the false-outlier rate is replaced by the valid-reading removal rate (VRR, D31), the
@@ -687,7 +693,7 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Paper:** §5 Results (RQ5), Tab 5 (test seeds), Tab S-rd (random-draw share, real vs injection); Discussion
   (random-draw mechanism; F29 for C-BDG2; statistical power of 10 seeds).
 
-### F33 — NB4 smoke test (development fold, Electricity buildings, h = 1): V1 keeps the raw readings that HEEW replaced, and one building's high readings dominate V1's 2017 series-mean MASE; they are not above the community total, which moves with them — *solid* (counts); *provisional* (scores: one variable, one horizon, the selection year; reading of BN139)
+### F33 — NB4 smoke test (development fold, Electricity buildings, h = 1): V1 keeps the raw readings that HEEW replaced, and one building's high readings dominate V1's 2017 series-mean MASE; they are not above the community total, which moves with them; their status is undetermined, and the V1 penalty there is evaluation contamination — *solid* (counts); *provisional* (scores: one variable, one horizon, the selection year)
 - **Source:** `results/nb4_forecast/smoke_*` (`notebooks/NB4_smoke.ipynb`, 2026-12-06) and `smoke_diagnostics.json`
   (`tools/nb4_smoke_diag.py`); numbers in `docs/results_summary.md` (NB4 smoke test). Design D38 (proposed).
 - **Scores on 2017** (139 buildings, LightGBM, seeds 0–4; guide scale):
@@ -715,7 +721,7 @@ in `results/audit/` (see the research log, 2026-12-04).
   - 2017 is the selection and early-stopping year, so these are not out-of-sample scores.
   - One variable, one level and one horizon.
   - The per-building values are seed 0 only.
-  - Whether BN139's readings are real load or meter faults is not established; see the revision below.
+  - Whether BN139's readings are real load or meter faults is undetermined (D41); see the revision below.
 - **Paper:** none yet; input to D38 (NB4 design) and to the discussion of V1/V2 as "raw" training versions.
 - **Revised 2026-12-06 (gross-fault reading; F34, `results/gross_faults/`, Fig S-bn139):**
   - **BN139's code-3 readings:** 5,151 cells (2014–2022) in 1,241 runs of 1–8 h. The raw values are 9.3–179.3 kW
@@ -734,13 +740,16 @@ in `results/audit/` (see the research log, 2026-12-04).
     The raw CN04 step at run starts is positive in every year from 2014 to 2022 (21.4–181.7 kW, against BN139's
     50.2–120.1 kW). It is smaller than BN139's step only in 2016 (21.4 vs 53.4 kW). The run ends correlate
     weakly (r = 0.14); on average CN04 still falls by about BN139's step.
-  - **Reading (provisional):**
-    - The community meter, measured apart from the buildings (F07), records a step about the size of BN139's readings
-      when they start and stop. This fits real load in BN139, a few hours at a time; most runs start at hours 17–19
-      and 5 of the file time stamps. It does not fit an isolated fault of BN139's meter.
-    - Whether the source builds the CN04 total from meters that include BN139's cannot be checked here.
-    - These readings are therefore not called faults. On this evidence, HEEW's replacement removed high readings that
-      the community total also records, and E^rep scores forecasts against them (D34).
+  - **Status: undetermined (author, 2026-12-06, D41).**
+    - The CN04 co-movement does not separate real load from a shared metering chain. CN04 would also step with BN139
+      if the source built its total from meters that include BN139's.
+    - The readings are neither called faults nor real peaks. Most runs start at hours 17–19 and 5 of the file time
+      stamps.
+    - E^rep scores forecasts against them (D34); NB5 reports E^all, E^meas and E^rep with and without BN139 (D41).
+  - **Evaluation contamination (author, 2026-12-06):**
+    - The V1 penalty on E^all at BN139 is an instance of evaluation contamination. A model trained on raw data
+      follows these readings through its inputs, and is scored against HEEW's replacements of them.
+    - At BN139, E^all MASE (seed 0) is 0.584 when trained on V0 and 26.729 when trained on V1.
 
 ### F34 — Gross-fault candidates on HEEW (before any R5 change): rule A (part > whole) finds no building-side fault in Electricity or PV; rule B (median + k·IQR) mostly re-finds HEEW's code-3 readings in a few buildings and, in Heat, flags two near-constant columns — *solid* (counts); *provisional* (readings)
 - **Source:** `results/gross_faults/` (`tools/gross_fault_rules.py`, 2026-12-06, 14 checks true); numbers in
@@ -783,3 +792,4 @@ in `results/audit/` (see the research log, 2026-12-04).
   - There is no ground truth for gross faults.
   - BN121 was not examined beyond its counts.
 - **Paper:** §3 Data (what can and cannot be said about gross faults); §4 Methods (R5); Fig S-bn139.
+- **Decision (2026-12-06, D41):** both rules are rejected and R5 stays unchanged.

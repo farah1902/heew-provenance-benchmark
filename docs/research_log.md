@@ -352,3 +352,10 @@ One entry per work session: what was asked, what was done, key numbers, what is 
     These are open points in D40.
 - **Stopped for the author:** the R5 choice (F34), MSTL protocol, Cooling/Heat counts, aggregate subsets and the
   machine for LightGBM.
+
+## 2026-12-06 — Decisions on F34 and D40: D41–D45 (R5 unchanged; MSTL + AutoETS dropped; universe per fold and E^del split; search and compute); NB4 development fold
+- **Step 1 (D41):**
+  - R5 stays unchanged and V2 is not rebuilt. Rules A and B are rejected.
+  - F29 gets rule B's IQR = 0 failure as a third instance of scale collapse.
+  - F33: BN139's status is undetermined, and the V1 penalty there is evaluation contamination.
+  - The BN139 sensitivity check for NB5 is pre-stated (guide v1.9, §15 (g)).
