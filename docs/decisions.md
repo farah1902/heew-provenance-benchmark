@@ -630,3 +630,30 @@ Template:
   13, 11, 11 daytime hours per day for January … December). It uses training years of the development fold only.
 - **Guide changes (v1.7):** §6 (Eq. 7), §11 (measurements), §12 (point accuracy).
 - **Code:** NB3 §3 (`pv_daytime.csv`); NB4 reads the same file.
+<a id="d36"></a>
+### D36 — NB3 settings 1–14 frozen before the test seeds; result B split by C-HEEW fill method [guide deviation] [method, evaluation, NB3]
+- **Request or reason:** author's decision (2026-12-06) on the settings listed after the development seeds (13 items,
+  methods.md), plus a 14th.
+- **Change:** the NB3 settings 1–13 are confirmed and frozen, with:
+  14. Main result B is also split by C-HEEW's fill method for each injected cell: interpolated ±1 h (TCCA label 1);
+      interpolated ±24/168/720 h (labels 2–4); random draw (label 5); −1 = deleted (any cell whose C-HEEW output is
+      −1). Per gap-length bin: the share of the injected cells (buildings with a scale) in each group, and the fill
+      error of C-snaive and C-HEEW on the result-B cells of the group (−1 cells have no C-HEEW fill; for them the
+      C-snaive error on the whole group is reported).
+  No NB3 setting may change after the test seeds are run (D37). The test phase uses the D33 result (holiday targeted
+  placement at 0.5 % for E, PV, C and H) as frozen, not recomputed from the test seeds.
+- **Interpretation note (methods.md):** C-HEEW's VRR on code-3 cells is close to circular on HEEW: those are the cells
+  its own rule replaced in the published data, so a high C-HEEW VRR on code 3 restates how the code-3 set was built.
+  The informative comparisons are C-HEEW against C-BDG2 on HEEW, and both cleaners on BDG2 (NB6).
+- **Found before the test run (dry run, development seeds 100–104 on 2014–2022, PV and H, no test seed):** with the
+  2014–2022 injection years, Heat CN02 at 8 % stopped short of its target in 2 of 5 seeds (realised 6.25 % and 5.49 %;
+  target 6,299 of 78,740 eligible cells). The frozen redraw limit (`inject_nested`, 10,000 redraws in total per
+  group) is reached because Heat building gaps are long (up to 2,208 h) and CN02's eligible runs are short; in
+  2014–2017 every target was reached (1,491–6,785 redraws). The settings are not changed: the masks keep what was
+  drawn and the realised rate is reported (D32). In the test phase the target check reports the groups that stopped
+  short (`targets_not_reached` in `test_summary.json`) instead of failing the run.
+- **Guide changes (v1.8):** §11 (measurements: the fill-method split; the VRR note; settings frozen).
+- **Code:** `src/cleaners.py` (`run_c_heew`, `heew_fill_method`, `HEEW_METHODS`), `tests/test_injection.py`
+  (`HeewFillMethod`), `tools/make_nb3_injection.py` (`--phase dev|test`; §6 fill-method split; §8 Wilcoxon).
+  The development notebook `notebooks/NB3_injection.ipynb` was executed from the generator at commit 8fd13cd and is
+  not re-run; the test-seed notebook is `notebooks/NB3_test_seeds.ipynb`.

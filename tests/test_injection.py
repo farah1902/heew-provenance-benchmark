@@ -194,3 +194,24 @@ class TargetedHoliday(unittest.TestCase):
         self.assertFalse(extra.any()); self.assertEqual(ev, []); self.assertTrue(info["reached"])
         self.assertEqual(inj.HOLIDAY_GAPS_PER_SEED, 40)
 
+
+class HeewFillMethod(unittest.TestCase):
+    """D36, setting 14: C-HEEW fill-method groups."""
+
+    def test_groups_from_labels_and_minus_one(self):
+        lab = np.array([0, 1, 2, 3, 4, 5, 5, 6, 8])
+        minus1 = np.array([False, False, False, False, False, False, True, True, True])
+        got = cleaners.heew_fill_method(lab, minus1).tolist()
+        self.assertEqual(got, ["kept", "interp_1h", "interp_24_168_720", "interp_24_168_720", "interp_24_168_720",
+                               "random_draw", "deleted_minus1", "deleted_minus1", "deleted_minus1"])
+
+    def test_run_c_heew_matches_run(self):
+        x = np.tile(np.r_[np.full(23, 10.0), 100.0], 60)[None, :]
+        x[0, 50] = nan; x[0, 300:303] = nan
+        y, ch, lab, m1 = cleaners.run_c_heew(x)
+        y2, ch2 = cleaners.run("C-HEEW", x, "E")
+        np.testing.assert_array_equal(y, y2); np.testing.assert_array_equal(ch, ch2)
+        self.assertEqual(lab[0, 50], 1)                 # single empty hour: the +-1 h pair
+        self.assertEqual(lab[0, 301], 2)                # inside a 3-h gap the +-1 h pair is missing: +-24 h
+        self.assertFalse(m1.any())
+

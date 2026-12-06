@@ -243,3 +243,17 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   2018–2022 not run.
 - **Step 1 (D34):** guide v1.7: H2(b), §7 E^del and E^rep rows, §12. D30's open point marked settled.
 - **Step 2 (D35):** the NB3 PV daytime climatology also defines daytime for Eq. 7; guide §6, §11, §12.
+- **Step 3 (D36, NB3 settings frozen):** settings 1–13 confirmed, 14 added (result B split by C-HEEW fill method);
+  guide v1.8 (§11); methods.md: the 14 settings, numbered as confirmed, and the note that C-HEEW's VRR on code-3 cells
+  is close to circular on HEEW. `src/cleaners.py::run_c_heew` returns TCCA's per-cell labels and the −1 mask,
+  `heew_fill_method` maps them to the four groups (2 unit tests; 55 tests pass). The NB3 generator now has
+  `--phase dev|test` (same code path): the test phase reads the development-phase files, checks that its gap model and
+  PV daytime table equal them and that the holiday targeting equals the D33 result, adds the fill-method split and the
+  paired Wilcoxon tests, and refuses to run if `test_summary.json` exists. The development notebook is not
+  regenerated or re-run (executed at 8fd13cd); regenerated to a scratch file, its code differs from the executed one
+  only by the phase switch, the fill-method split, the Wilcoxon cell and renamed checks. A dry run of the test-phase
+  code on development seeds 100–104 (PV and H, without C-BDG2, output in the scratch folder; no test seed) ran before
+  the commit; with all four variables, the recomputed gap model equals `gap_model.json`. The dry run (6 min) passed
+  every check but one: Heat CN02 at 8 % stopped short of its target in 2 of 5 seeds (redraw limit, 2014–2022
+  years). Settings unchanged; the test phase reports such groups instead of failing (D36). The fill-method shares add
+  up to 1 and the Wilcoxon table is filled (330 tests; with 5 seeds no p < 0.0625 is possible).
