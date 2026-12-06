@@ -2,8 +2,9 @@
 
 Universe per fold and variable (D43): the buildings with at least one positive valid raw reading (v = 1, > 0) in the
 fold's training years. It is the same for every version. A comparison uses the universe series present in every
-compared version (at least one usable training target: V0 not -1 / NaN; V1-V3 status PRESENT).
-Aggregates: the guide's list (§8); V1 uses the D20 fold rule (>= 50 % of training hours present).
+compared version (at least one usable training target: V0 not -1 / NaN; V1-V3 status PRESENT). Since D47, V1-V3 keep
+the valid raw readings of code 4 cells, so the EX buildings of the universe are present in V1-V3 and absent from V0.
+Aggregates: the guide's list (§8); V1 and V3 use the D20 fold rule (>= 50 % of training hours present).
 Also: the guide's 89-91 / 45 / 46 counts against the published and raw files, and E^del-col (EX columns) and
 E^del-cell (code 4 cells in columns that keep other readings) per evaluation year.
 Run from the repo root: python -E -P -X utf8 tools/nb4_universe.py   (about 1 min)
@@ -70,7 +71,10 @@ for k in AGG:
                          **{f"present_{V}": int(pres[V].sum()) for V in VERS},
                          common_V0_V1=int((pres["V0"] & pres["V1"]).sum()),
                          common_V0_V1_V2=int((pres["V0"] & pres["V1"] & pres["V2"]).sum()),
-                         common_V0_V1_V2_V3=int(np.logical_and.reduce([pres[V] for V in VERS]).sum())))
+                         common_V0_V1_V2_V3=int(np.logical_and.reduce([pres[V] for V in VERS]).sum()),
+                         common_V1_V2=int((pres["V1"] & pres["V2"]).sum()),
+                         ex_present_V0=int((pres["V0"] & ex_b).sum()), ex_present_V1=int((pres["V1"] & ex_b).sum()),
+                         ex_present_V2=int((pres["V2"] & ex_b).sum()), ex_present_V3=int((pres["V3"] & ex_b).sum())))
         for i in np.flatnonzero(uni):
             series_rows.append(dict(fold=fold, variable=k, level="building", series=BN[i], ex=bool(ex_b[i]),
                                     **{f"in_{V}": bool(pres[V][i]) for V in VERS}))
@@ -87,7 +91,8 @@ for k in AGG:
                          **{f"present_{V}": int(apres[V].sum()) for V in VERS},
                          common_V0_V1=int((apres["V0"] & apres["V1"]).sum()),
                          common_V0_V1_V2=int((apres["V0"] & apres["V1"] & apres["V2"]).sum()),
-                         common_V0_V1_V2_V3=int(np.logical_and.reduce([apres[V] for V in VERS]).sum())))
+                         common_V0_V1_V2_V3=int(np.logical_and.reduce([apres[V] for V in VERS]).sum()),
+                         common_V1_V2=int((apres["V1"] & apres["V2"]).sum())))
         for j, a in enumerate(names):
             series_rows.append(dict(fold=fold, variable=k, level="aggregate", series=a, ex=False,
                                     **{f"in_{V}": bool(apres[V][j]) for V in VERS}))
@@ -96,10 +101,13 @@ for k in AGG:
         cell = del4 & ev[None, :] & v & ~ex_b[:, None]
         edel_rows.append(dict(fold=fold, eval_year=ye, variable=k,
                               del_col_cells=int(col.sum()), del_col_buildings=int(col.any(1).sum()),
+                              del_col_cells_in_universe=int((col & uni[:, None]).sum()),
+                              del_col_buildings_in_universe=int((col & uni[:, None]).any(1).sum()),
                               del_cell_cells=int(cell.sum()), del_cell_buildings=int(cell.any(1).sum()),
                               del_cell_in_universe=int((cell & uni[:, None]).sum()),
-                              ex_columns_with_any_version_value=int(sum((ok[V][N_AGG:][ex_b] & ev).any(1).sum()
-                                                                        for V in VERS))))
+                              del_cell_buildings_in_universe=int((cell & uni[:, None]).any(1).sum()),
+                              **{f"ex_columns_with_value_{V}": int((ok[V][N_AGG:][ex_b] & ev).any(1).sum())
+                                 for V in VERS}))
 
 U = pd.DataFrame(rows)
 U.to_csv(OUT / "universe_counts.csv", index=False)
@@ -109,11 +117,16 @@ GC.to_csv(OUT / "guide_count_check.csv", index=False)
 ED = pd.DataFrame(edel_rows)
 ED.to_csv(OUT / "edel_split_counts.csv", index=False)
 checks = dict(
-    ex_absent_from_every_version=bool((ED.ex_columns_with_any_version_value == 0).all()),
+    ex_absent_from_V0=bool((ED.ex_columns_with_value_V0 == 0).all()),                  # D47
+    ex_in_universe_present_in_V1_V2_V3=bool(all(
+        (U.query("level == 'building'")[f"ex_present_{V}"] == U.query("level == 'building'").ex_in_universe).all()
+        for V in ("V1", "V2", "V3"))),
     universe_contains_present=bool((U[[f"present_{V}" for V in VERS]].max(1) <= U.universe).all()),
 )
 summary = dict(definition="D43: buildings with a positive valid raw reading in the fold's training years; same for "
-                          "every version; comparisons use the series present in all compared versions",
+                          "every version; comparisons use the series present in all compared versions; D47: EX "
+                          "buildings present in V1-V3 (code 4 readings kept), absent from V0",
+               aggregate_rule="V1 and V3: the D20 fold rule (>= 50 % of training hours present); V0 and V2: any",
                checks=checks)
 (OUT / "universe_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
 pd.set_option("display.width", 200)

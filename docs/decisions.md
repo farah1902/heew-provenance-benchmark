@@ -314,6 +314,9 @@ Template:
 - **Guide changes (v1.3):** §5 (row EX), §7 (V1, V2, V3 rows; evaluation sets: Magg, E^del).
 - **Evidence:** F24; `ex_members.csv`, `v1_aggregate_folds.csv`, `versions_counts_aggregates.csv`.
   **Code:** `src/versions.py::excluded_members`, `aggregate_rows`, `v1_aggregate_folds`, `FOLDS`.
+- **Amended by D47 (2026-12-06):** code 4 cells keep their valid raw reading in V1–V3, and a code 4 cell with its
+  value counts as present in the membership check (item 1). At building level V1–V3 keep the EX columns' valid raw
+  readings, scored as E^del-col (item 2). EX members stay out of every aggregate. The fold-rule table is recomputed.
 
 ### D21 — R5 keeps its rule; no exceptions after the eye check [method, NB2]
 - **Request or reason:** author's decision (2026-12-05) on the 5 BN078 Heat cells (2021-07-02 10:00–14:00) flagged
@@ -623,6 +626,8 @@ Template:
 - **Code:** `src/forecast.py::mase_table`; `tools/make_nb4_forecast.py` (D38; first used in the NB4 smoke test).
 - **Amended by D43 (2026-12-06):** E^del is split into E^del-cell (scored for every version, as here) and E^del-col
   (EX columns, scored for V1-, V2- and V3-trained models only).
+- **Amended by D47 (2026-12-06):** V1–V3 hold the EX columns, so E^del-col is scored for V1-, V2- and V3-trained
+  models; for V0 it is reported as "no series, not forecastable" with cell and building counts.
 <a id="d35"></a>
 ### D35 — One PV daytime definition: the NB3 climatology also defines daytime for the PV nMAE (Eq. 7) [guide deviation] [evaluation, NB3, NB4, NB5]
 - **Request or reason:** author's decision (2026-12-06) on the proposal in D32.
@@ -925,6 +930,8 @@ Template:
   3. **E^del is split:**
      - **E^del-col:** EX whole columns (D20). Scored for V1-, V2- and V3-trained models only; V0 has no such series.
      - **E^del-cell:** code-4 cells in columns that keep other readings. Scored for every version (D34).
+- **Resolved by D47 (2026-12-06): option (a).** V1–V3 keep the valid raw readings of code 4 cells, so the EX columns
+  are present in V1–V3. The text below is the state before D47.
 - **Open point for the author (found when counting, 2026-12-06): E^del-col is empty in every version.**
   - V1, V2 and V3 set every code-4 cell to NaN (guide §7; D15), so an EX column is entirely NaN there. In V0 it is −1.
   - Every fold confirms it: the series present in V0, V1, V2 and V3 are the universe minus its EX members (Cooling
@@ -1037,3 +1044,46 @@ Template:
     the mean, and the pooled scaled error. The 2017 scores are the selection year, not out-of-sample.
 - **Code:** `src/forecast.py` (`seasonal_naive`, `tao_terms`, `ridge_path`, `loo_range`; 5 new unit tests),
   `tools/nb4_dev_run.py`, `tools/nb4_dev_report.py`.
+
+### D47 — V1–V3 keep the valid raw readings of code 4 cells; E^del-col is scored; reruns by input hash [guide deviation] [method, evaluation, NB2, NB4, NB5]
+- **Request or reason:** the author's decision on the D43 open point (2026-12-06): option (a).
+  - Code 4 cells are valid raw readings (F14), like code 3 cells, which V1 already keeps. Masking code 4 made the raw
+    arm inherit HEEW's deletions.
+  - The "code 4 history → NaN" rule of guide §7 (V1) is withdrawn.
+- **Change:**
+  a. **V1:** raw values. NaN only for invalid raw (v = 0) and for Z (Electricity and PV). Building cells at G, B and
+     C hours keep their value (flagged), as before.
+  b. **V2:** V1 + R1–R8 as before. R5 and R6 now also see the code 4 readings: R5 can remove a code 4 cell, and R6
+     can fill a short gap next to one. R5's threshold was already computed on every positive valid raw reading, code
+     4 included, so `r5_outlier` does not change.
+  c. **V3:** C-BDG2 on V1, as before. S-H-ESD already ran on every valid raw value, so its removals do not change.
+  d. **Aggregates:** EX members stay excluded in every version (D20), so V0–V3 aggregates measure the same quantity.
+     A code 4 cell with its value now counts as present in the membership check. The D20 50 % rule table is
+     recomputed per fold (`v1_aggregate_folds.csv`, `v3_aggregate_folds.csv`).
+  e. **Evaluation:** the truth set M is unchanged (code 4 is not M = 1). E^del-col and E^del-cell are scored against
+     raw values:
+     - E^del-col: V1-, V2- and V3-trained models. For V0 the result is "no series, not forecastable", reported with
+       the cell and building counts (a coverage result).
+     - E^del-cell: every version.
+     - *Scale (the agent's choice, for review):* an EX column has no M = 1 cell, so the guide's MASE scale and the PV
+       p99 are undefined there. For EX columns they use the column's valid raw readings in the training years, with
+       the same formula. Every other series keeps the guide's scale.
+     - Scope: the E^del-col scores use the series present in V1 and V2 (scope "V1V2"). The V0–V1–V2 comparisons
+       ("V0V1V2") do not contain EX buildings.
+  f. **Search:** V1 and V2 units now also hold the EX buildings of the universe. The search subset is still the D40 b
+     subset, drawn from the raw universe, which always contained the EX buildings, and intersected with each
+     version's series. So the V1 and V2 searches can include EX buildings that the V0 search cannot.
+  g. **Reruns (implementation):** each development-loop unit carries a hash of its input arrays (series and search
+     names, values, target mask, weather and own scale, cut at 2017-12-31 23:00). Units finished before D47 were
+     stamped with the hash from the version files they ran on (built 2026-12-05) before the rebuild. After the
+     rebuild, only units whose hash changed are rerun. LightGBM progress made on other inputs is set aside, not
+     reused.
+- **NB3 is unaffected (a check, not an assumption):** NB3 read the raw values, the flags and V2's `r5_outlier`, never
+  V1. The content hashes of `flags/*.npz` and of `r5_outlier` are compared before and after the rebuild
+  (results_summary).
+- **Guide changes (v1.10):** §5 (EX), §7 (V1 and V2 rows; E^del-col row), §8 (series per fold), §12 (effect of
+  training on V0).
+- **Amends:** D20 (item 1: code 4 cells no longer stay NaN; item 2: EX readings are kept in V1–V3 at building
+  level), D34 (E^del-col scoring), D43 (open point resolved by option a).
+- **Code:** `src/versions.py::build_variable`; `tools/make_nb2_versions.py` (D47 checks; `code4_cells.csv`);
+  `tools/nb4_universe.py`; `tools/nb4_dev_run.py` (`input_hash`, `--stamp-input-hashes`); `tools/nb4_dev_report.py`.

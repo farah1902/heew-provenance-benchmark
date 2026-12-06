@@ -28,7 +28,8 @@ def code(s):
 md(r"""
 # NB2 — Data versions V0–V3 and HEEW-R
 
-Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D23, D28 (D24 superseded).
+Guide §7 (versions, R1–R8), §6 Eq. 2, 3b and 3c (truth set, flags G, B and C), D15, D17–D23, D28 (D24 superseded),
+D47 (V1–V3 keep the valid raw readings of code 4 cells).
 
 **Part 1:** campus-wide gap hours G and boundary hours B (D15), and a drop check that adds no rule.
 **Part 2:** campus-dip hours C (D17, D19), the data versions V0–V3 with HEEW-R (V2) and C-BDG2 (V3, D22), excluded
@@ -39,7 +40,7 @@ used only as checks, every flag is rebuilt from the archive).
 **Outputs:** `results/nb2_versions/` — part 1: `campus_gap_flags.npz`, `gap_episodes.csv`, `gap_boundary_hours.csv`,
 `drop_check.csv`, `summary_part1.json`; part 2: `c_hours.csv`, `versions_counts_buildings.csv`,
 `versions_counts_aggregates.csv`, `versions_counts_weather.csv`, `r5_outliers.csv`, `v3_removals.csv`,
-`ex_members.csv`, `v1_aggregate_folds.csv`, `v3_aggregate_folds.csv`, `unit_tests.txt`, `versions_manifest.json`, `summary.json`. Version files: `data/versions/` (git-ignored, rebuilt
+`ex_members.csv`, `code4_cells.csv` (D47), `v1_aggregate_folds.csv`, `v3_aggregate_folds.csv`, `unit_tests.txt`, `versions_manifest.json`, `summary.json`. Version files: `data/versions/` (git-ignored, rebuilt
 from the archive; content hashes in the manifest).
 """)
 
@@ -189,14 +190,17 @@ code m, Z (Eq. 3, published values), NI, G, B, C, EX and the truth indicator
 M = 1[m = 0]·(1 − Z)·(1 − G)·(1 − B)·(1 − C) (Eq. 2, D19; Z counts for Electricity and PV only, a flag for Cooling
 and Heat). **EX** (D20): a building whose published column is entirely −1 although its raw column has valid readings
 (whole-column code-4 deletions, F14). EX buildings are left out of every aggregate sum and membership check in V1–V3,
-as in V0; their readings are still scored at building level (E^del). Aggregate truth Magg: every non-EX member
-M = 1 or NI, not all non-EX members NI, and not a G, B or C hour.
+as in V0, so V0–V3 aggregates measure the same quantity; at building level V1–V3 keep their valid raw readings
+(D47), scored as E^del-col. **Code 4 cells** (valid raw readings that HEEW deleted to −1, F14) keep their raw value in
+V1–V3 (D47; they were NaN before D47), as code 3 cells always did; a code 4 cell with its value counts as present in
+the aggregate membership check. Aggregate truth Magg: every non-EX member M = 1 or NI, not all non-EX members NI, and
+not a G, B or C hour (unchanged: code 4 is not M = 1).
 
 | Version | Buildings | Aggregates (Total, CN01–CN04) |
 |---|---|---|
 | V0 | published, exactly | published, exactly |
-| V1 | raw; NaN where v = 0, m = 4, or Z (E, PV); G, B and C cells keep their value | sum of the non-EX members when every non-EX member is present or NI; missing otherwise and at B and C hours |
-| V2 | raw with R1–R6 (code 4 NaN; Z, B, C cells kept and flagged; R6 fills gaps ≤ 3 h) | R7 over the non-EX members: sum of members with a value + completeness; missing at B and C hours |
+| V1 | raw; NaN where v = 0 or Z (E, PV); code 4 cells keep their raw value (D47); G, B and C cells keep their value | sum of the non-EX members when every non-EX member is present or NI; missing otherwise and at B and C hours |
+| V2 | raw with R1–R6 (code 4 cells keep their raw value, D47; Z, B, C cells kept and flagged; R6 fills gaps ≤ 3 h) | R7 over the non-EX members: sum of members with a value + completeness; missing at B and C hours |
 | V3 | C-BDG2 (D22, D23, D28; `src/cbdg2.py`) on V1: S-H-ESD outliers (max_anoms 0.02, both, detected on the raw values) → NaN; no zero rules (D23); no guard (D28): columns whose residual MAD is 0 at their reading precision (rounding level) are cleaned as in R and counted | as V1 |
 
 V1 aggregate fold rule (D20): an aggregate enters the V1 training arm of a fold only if ≥ 50 % of its training-period
@@ -211,7 +215,7 @@ from heew_io import load_weather, ENTITIES, NT
 from provenance import zero_run_flags
 T1 = time.time()
 NB1Z = np.load(REPO / "results" / "nb1_provenance" / "zero_flags.npz")
-R5_ROWS, V3_ROWS = [], []
+R5_ROWS, V3_ROWS, C4_ROWS = [], [], []
 def on_var(k, b):
     f = b["flags"]
     CHECKS[f"{k}_codes_equal_NB1"] = bool(np.array_equal(f["m"], codes[k]))
@@ -254,6 +258,25 @@ def on_var(k, b):
                         removed_truth_cells_in_rounding_level_columns=int((rs & M_)[rl].sum()),
                         removed_shesd_cells=int(rs.sum()), removed_beyond_V1_cells=int((x1b & rs).sum()),
                         removed_truth_cells_shesd=int((rs & M_).sum()), buildings_with_shesd=int(rs.any(1).sum())))
+    # D47: code 4 cells keep their valid raw reading in V1-V3 (V2: unless R5 removes it; V3: unless S-H-ESD does)
+    rb_ = RAW[k][vs.N_AGG:]
+    v_ = valid_raw(rb_)
+    zx_ = f["Z"][vs.N_AGG:] if k in vs.Z_EXCLUDES else np.zeros_like(v_)
+    c4 = (f["m"] == 4) & v_ & ~zx_
+    x1v, x2v, x3v = (b[V]["value"][vs.N_AGG:] for V in ("V1", "V2", "V3"))
+    CHECKS[f"{k}_V1_code4_cells_keep_raw"] = bool(np.array_equal(x1v[c4], rb_[c4]))
+    CHECKS[f"{k}_V2_code4_cells_keep_raw_unless_R5"] = bool(np.array_equal(x2v[c4 & ~r5], rb_[c4 & ~r5]))
+    CHECKS[f"{k}_V3_code4_cells_keep_raw_unless_shesd"] = bool(np.array_equal(x3v[c4 & ~rs], rb_[c4 & ~rs]))
+    CHECKS[f"{k}_EX_columns_present_in_V1"] = bool(np.array_equal(~np.isnan(x1v[ex]), (v_ & ~zx_)[ex]))
+    CHECKS[f"{k}_V1_NaN_only_where_invalid_or_Z"] = bool(np.array_equal(np.isnan(x1v), ~v_ | zx_))
+    C4_ROWS.append(dict(variable=k, code4_valid_cells=int(((f["m"] == 4) & v_).sum()),
+                        code4_cells_in_EX_columns=int(((f["m"] == 4) & v_)[ex].sum()),
+                        code4_cells_in_other_columns=int(((f["m"] == 4) & v_)[~ex].sum()),
+                        code4_cells_Z_for_E_PV=int(((f["m"] == 4) & v_ & zx_).sum()),
+                        code4_cells_present_V1=int(c4.sum()),
+                        code4_cells_present_V2=int(((f["m"] == 4) & v_ & ~np.isnan(x2v)).sum()),
+                        code4_cells_R5_in_V2=int(((f["m"] == 4) & v_ & r5).sum()),
+                        code4_cells_present_V3=int(((f["m"] == 4) & v_ & ~np.isnan(x3v)).sum())))
     print(k, "checks done", round(time.time() - T1), "s", flush=True)
 
 RW, PW = load_weather("raw"), load_weather("published")
@@ -272,6 +295,7 @@ vs.write_manifest(OUT / "versions_manifest.json", OUTV["hashes"], ARCHIVE_SHA256
 R5 = pd.DataFrame(R5_ROWS, columns=["file", "variable", "time", "raw", "threshold", "code_m", "published"])
 R5.to_csv(OUT / "r5_outliers.csv", index=False)
 V3R = pd.DataFrame(V3_ROWS); V3R.to_csv(OUT / "v3_removals.csv", index=False)
+C4 = pd.DataFrame(C4_ROWS); C4.to_csv(OUT / "code4_cells.csv", index=False)      # D47
 print("built in", round(time.time() - T1), "s;", sum(p.stat().st_size for p in vs.VERSIONS_DIR.rglob("*.npz")) // 2**20, "MB on disk")
 print(R5.groupby("variable").size() if len(R5) else "R5: no cells"); V3R
 """)
@@ -335,7 +359,7 @@ S2 = dict(notebook="NB2_versions", python=platform.python_version(), numpy=np.__
           ex_members=EXM.groupby("variable").building.apply(list).to_dict(),
           v1_folds_passing=VF[VF.passes].groupby(["variable", "fold"])["aggregate"].apply(list).reset_index().to_dict("records"),
           v3_folds_passing=VF3[VF3.passes].groupby(["variable", "fold"])["aggregate"].apply(list).reset_index().to_dict("records"),
-          cbdg2=CBDG2, r5_cells=int(len(R5)), v3_removals=V3R.to_dict("records"),
+          cbdg2=CBDG2, r5_cells=int(len(R5)), v3_removals=V3R.to_dict("records"), code4_cells=C4.to_dict("records"),
           counts_buildings=CB.to_dict("records"),
           aggregates_hours_missing=CA.pivot_table(index=["version", "variable"], columns="aggregate", values="hours_missing")
                                      .reset_index().to_dict("records"),

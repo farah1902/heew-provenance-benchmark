@@ -2,18 +2,21 @@
 
 Evaluation sets (guide §7, Eq. 7; D30, D34, D43), cells of 2017:
   buildings  E_all: published value present and not -1, truth published; E_meas: M = 1, truth raw; E_rep: code 3
-             minus R5, truth raw; E_del_cell: code 4 in non-EX columns, truth raw; E_del_col: code 4 in EX columns,
-             truth raw (no version holds these series, D43: reported empty).
+             minus R5, truth raw; E_del_cell: code 4 in non-EX columns, truth raw (every version); E_del_col: code 4
+             in EX columns, truth raw (V1- and V2-trained models; since D47 V1-V3 hold these series; V0 has none:
+             reported as a coverage result, "no series, not forecastable", with its cell and building counts).
   aggregates E_all: published aggregate present and not -1; E_meas: Magg = 1; E_rep: the aggregate E^rep hours (D30);
              truth for E_meas and E_rep: the sum of the non-EX members' valid raw values.
 Metric: MASE with the guide's scale (mean |r_t - r_{t-168}| over M = 1 (aggregates: Magg = 1) pairs in 2014-2016);
-PV: nMAE on daytime cells (D35) divided by the series' p99 of M = 1 (Magg) truth in 2014-2016.
+PV: nMAE on daytime cells (D35) divided by the series' p99 of M = 1 (Magg) truth in 2014-2016. EX columns have no
+M = 1 cell: their scale (and PV p99) uses the column's valid raw readings in 2014-2016 instead (D47 e).
 Per (model, variable, level, horizon, version, seed, set) on the series present in every compared version (scope
-"V0V1V2"; aggregates also "V0V2", the D26 comparison when V1 lacks an aggregate): median over series (headline),
+"V0V1V2"; aggregates also "V0V2", the D26 comparison when V1 lacks an aggregate; buildings also "V1V2", the scope of
+E_del_col): median over series (headline),
 series mean, leave-one-series-out range of the mean, pooled scaled error (cell mean of |e| / scale), series, cells.
 LightGBM: per seed, then the mean and s.d. over seeds 0-2.
 Outputs (results/nb4_forecast/dev/): scores_seed.csv, scores.csv, per_series.csv.gz, selected.csv, runtime.csv,
-summary.json.
+coverage_V0_E_del_col.csv (D47), summary.json.
 Run from the repo root: python -E -P -X utf8 tools/nb4_dev_report.py   (about 2 min)
 """
 import json
@@ -61,7 +64,8 @@ def eval_sets(k: str, level: str) -> dict:
         sets = {"E_all": ~np.isnan(pb) & (pb != -1), "E_meas": M, "E_rep": vs.rep_cells(m, r5),
                 "E_del_cell": (m == 4) & v & ~ex[:, None], "E_del_col": (m == 4) & v & ex[:, None]}
         truth = {"E_all": pb, "E_meas": raw_b, "E_rep": raw_b, "E_del_cell": raw_b, "E_del_col": raw_b}
-        ok_scale, base = M, raw_b
+        ok_scale, base = M.copy(), raw_b
+        ok_scale[ex] = v[ex]                                   # D47 e: EX columns have no M = 1 cell
     else:
         names = AGG[k]
         idx = [vs.AGGS.index(a) for a in names]
@@ -78,6 +82,7 @@ def eval_sets(k: str, level: str) -> dict:
         truth = {"E_all": pa, "E_meas": tsum, "E_rep": tsum, "E_del_cell": tsum, "E_del_col": tsum}
         ok_scale, base = fl["Magg"][idx], tsum
     scale = fc.weekly_scale(base, ok_scale, TRAIN)
+    assert level == "aggregate" or not (M[ex] & TRAIN[None, :]).any()
     with np.errstate(invalid="ignore"):
         p99 = np.array([np.nanpercentile(np.where(ok_scale[i] & TRAIN, base[i], np.nan), 99)
                         if (ok_scale[i] & TRAIN).any() else np.nan for i in range(len(names))])
@@ -140,8 +145,12 @@ for (k, lvl), g in P.groupby(["variable", "level"]):
         scopes = {"V0V1V2": set.intersection(*[have.get(V, set()) for V in ("V0", "V1", "V2")])}
         if lvl == "aggregate":
             scopes["V0V2"] = set.intersection(*[have.get(V, set()) for V in ("V0", "V2")])
+        else:
+            scopes["V1V2"] = set.intersection(*[have.get(V, set()) for V in ("V1", "V2")])      # E_del_col (D47)
         for (V, seed), (names, pr) in loaded.items():
             for sc, keep in scopes.items():
+                if V not in sc:
+                    continue
                 sel = [i for i, n in enumerate(names) if n in keep]
                 if not sel:
                     continue
@@ -151,9 +160,9 @@ for (k, lvl), g in P.groupby(["variable", "level"]):
                     rows_seed.append(dict(model=mdl, variable=k, level=lvl, horizon=hz, version=V, seed=seed,
                                           scope=sc, set=st, metric="nMAE_daytime" if k == "PV" else "MASE",
                                           **summarise(vals, cells, esum)))
-                    if sc == "V0V1V2":
-                        rows_ser += [dict(model=mdl, variable=k, level=lvl, horizon=hz, version=V, seed=seed, set=st,
-                                          series=names[i], value=vals[j], cells=int(cells[j]))
+                    if sc == "V0V1V2" or (sc == "V1V2" and st == "E_del_col"):
+                        rows_ser += [dict(model=mdl, variable=k, level=lvl, horizon=hz, version=V, seed=seed, scope=sc,
+                                          set=st, series=names[i], value=vals[j], cells=int(cells[j]))
                                      for j, i in enumerate(sel) if np.isfinite(vals[j])]
 SS = pd.DataFrame(rows_seed)
 DEV.mkdir(parents=True, exist_ok=True)
@@ -165,7 +174,7 @@ S = SS.groupby(keys).agg(seeds=("seed", "nunique"), series=("series", "first"), 
                          pooled=("pooled", "mean")).reset_index()
 S.to_csv(DEV / "scores.csv", index=False)
 PS = pd.DataFrame(rows_ser)
-PS = PS.groupby(["model", "variable", "level", "horizon", "version", "set", "series"]).agg(
+PS = PS.groupby(["model", "variable", "level", "horizon", "version", "scope", "set", "series"]).agg(
     value=("value", "mean"), cells=("cells", "first"), seeds=("seed", "nunique")).reset_index()
 PS.to_csv(DEV / "per_series.csv.gz", index=False, compression="gzip")
 
@@ -199,6 +208,13 @@ SEL.to_csv(DEV / "selected.csv", index=False)
 RT = pd.DataFrame(rt_rows)
 RT.to_csv(DEV / "runtime.csv", index=False)
 fam_h = (RT.groupby("family").runtime_s.sum() / 3600).round(3).to_dict()
+# D47: V0 has no EX series: E_del_col for V0-trained models is a coverage result (dev fold, universe buildings)
+EDC = pd.read_csv(REPO / "results" / "nb4_forecast" / "edel_split_counts.csv").query("fold == 'dev'")
+COV = pd.DataFrame([dict(version="V0", variable=r.variable, level="building", set="E_del_col", eval_year=2017,
+                         status="no series, not forecastable", cells=int(r.del_col_cells_in_universe),
+                         buildings=int(r.del_col_buildings_in_universe)) for r in EDC.itertuples()])
+COV.to_csv(DEV / "coverage_V0_E_del_col.csv", index=False)
+dc = SS[(SS.set == "E_del_col") & (SS.scope == "V1V2")]
 summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not out-of-sample", fold="dev",
                python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
                units=len(units), units_with_series=int(sum(1 for u in units if u.get("n_series"))),
@@ -206,6 +222,11 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
                backend=sorted({u.get("backend") for u in units if u.get("backend")}),
                package_versions=[u.get("versions") for u in units if u.get("versions")][-1:],
                checks=dict(no_test_year_used=all(u.get("test_years_used", []) == [] for u in units),
-                           E_del_col_empty=bool((SS[SS.set == "E_del_col"].series == 0).all())))
+                           E_del_col_not_scored_for_V0=bool(not (SS[(SS.set == "E_del_col") & (SS.version == "V0")]
+                                                                .series > 0).any()),
+                           E_del_col_cells_V1V2_match_universe_counts=bool(all(
+                               dc[(dc.variable == r.variable) & (dc.series > 0)].cells.isin(
+                                   [r.del_col_cells_in_universe]).all() for r in EDC.itertuples()))),
+               V0_E_del_col_coverage=COV.to_dict("records"))
 (DEV / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
 print(json.dumps(summary, indent=1, default=str))

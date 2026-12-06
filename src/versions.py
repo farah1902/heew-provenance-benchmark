@@ -11,15 +11,18 @@ G/B (Eq. 3b), C (Eq. 3c; never at G hours, D19), EX (D20) and the truth indicato
 M = 1[m = 0](1 - Z)(1 - G)(1 - B)(1 - C) (Eq. 2, D19).
 EX (excluded member, D20) = a building whose published column is entirely -1 although its raw column has valid
 readings (whole-column deletions, F14). EX members are left out of every aggregate sum and membership check in V1-V3,
-as they are in V0 (-1 counts as 0 there); their readings stay NaN at building level and are scored as E^del.
+as they are in V0 (-1 counts as 0 there), so V0-V3 aggregates measure the same quantity. At building level V1-V3 keep
+their valid raw readings (D47); they are scored as E^del-col.
+Code 4 cells (valid raw readings that HEEW deleted to -1, F14) keep their raw value in V1-V3 (D47; until D47 they were
+NaN), as code 3 cells always did.
 
   V0  published files, exactly as released (values −1 = NI).
-  V1  raw values; NaN where v = 0, where code m = 4, and where Z = 1 for Electricity and PV. Building cells at G, B
-      and C hours keep their value (flagged). Aggregates: the sum of the non-EX members when every non-EX member is
-      PRESENT or NI; missing otherwise and at B and C hours.
-  V2  HEEW-R: raw values with R1-R8. Code-4 cells NaN (as in V1); Z, B and C cells keep their value (flagged).
-      Aggregates: R7 over the non-EX members (sum of the members with a value, completeness share); missing at B
-      and C hours.
+  V1  raw values; NaN where v = 0 and where Z = 1 for Electricity and PV. Building cells at G, B and C hours keep
+      their value (flagged). Aggregates: the sum of the non-EX members when every non-EX member is PRESENT or NI
+      (a code 4 cell with its raw value is PRESENT); missing otherwise and at B and C hours.
+  V2  HEEW-R: raw values with R1-R8 (R5 and R6 also see the code 4 readings, D47); Z, B and C cells keep their value
+      (flagged). Aggregates: R7 over the non-EX members (sum of the members with a value, completeness share);
+      missing at B and C hours.
   V3  C-BDG2 (D22, D23, D28; `src/cbdg2.py`): BDG2's released cleaning (S-H-ESD outliers only, no guard) on top
       of V1's masks. Aggregates as in V1.
 """
@@ -294,16 +297,16 @@ def build_variable(k: str, raw: np.ndarray, pub: np.ndarray, hourly: pd.DataFram
     st0 = np.where(np.isnan(pub), MISSING, np.where(pub == -1, NI, PRESENT)).astype(np.int8)
     out["V0"] = dict(value=pub.copy(), status=st0)
 
-    # V1: raw-masked
+    # V1: raw-masked; code 4 cells keep their valid raw reading (D47)
     x1 = rb.copy()
-    x1[~v | (m == 4) | zx] = np.nan
+    x1[~v | zx] = np.nan
     s1 = _status_from_nan(x1, ni)
     a1, sa1 = _aggregates_complete(x1, s1, BC, ex)
     out["V1"] = dict(value=np.vstack([a1, x1]), status=np.vstack([sa1, s1]))
 
     # V2: HEEW-R (R1-R7; R8 is the weather)
     r5, thr = r5_gross_outliers(rb)
-    miss2 = r1_missing(rb) | r3_negative(rb) | r5 | (m == 4)
+    miss2 = r1_missing(rb) | r3_negative(rb) | r5                       # D47: code 4 cells are not missing
     x2 = rb.copy()
     x2[miss2] = np.nan
     x2, S = r6_fill_short_gaps(x2, 3, fillable=~ni)

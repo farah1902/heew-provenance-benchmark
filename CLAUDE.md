@@ -99,7 +99,8 @@ docs/
 src/audit/               the P0 audit scripts, ported (a00 … a11)
 src/heew_io.py           HEEW loading (names, hierarchy, time grid, cache)
 src/provenance.py        provenance codes 0–6, flags Z/A/W/G/B/C
-src/versions.py          data versions V0–V3, HEEW-R rules R1–R8, EX members, V1 fold rule, content hashes
+src/versions.py          data versions V0–V3 (V1–V3 keep code 4 readings, D47), HEEW-R rules R1–R8, EX members,
+                         V1 fold rule, content hashes
 src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only, no guard (V3, NB3, NB6; D22, D23, D28)
 src/injection.py         NB3 gap generator, nested masks, source stretches, hard-case tags (D27, D29)
 src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (D27, D29)
@@ -144,6 +145,8 @@ python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace note
 # 6. NB2 gate: unit tests, and rebuild every version from the archive and compare hashes (≈ 5 min)
 python -E -P -X utf8 -m unittest discover -s tests -v
 python -E -P -X utf8 tools/rebuild_versions.py
+# 6b. D47 rebuild only: what changed against the pre-D47 copy in data/interim/versions_pre_D47/ (about 1 min)
+python -E -P -X utf8 tools/d47_compare.py
 # 7. BDG2 release (≈ 1 min download, MD5-checked) and the C-BDG2 gate before NB4 (≈ 6 min + 3 min)
 python -E -P -X utf8 tools/get_data.py --bdg2-only
 python -E -P -X utf8 tools/check_cbdg2.py
@@ -178,8 +181,9 @@ python -E -P -X utf8 tools/nb4_universe.py
 python -E -P -X utf8 tools/make_nb4_deep_timing.py
 python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "C:/Users/Dell/My Drive"     # Colab: MyDrive/heew-nb4-deep
 python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection
-# 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores
-python -E -P -X utf8 -W ignore tools/nb4_dev_run.py > data/interim/nb4_dev/run.log 2>&1
+# 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores.
+#     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)
+python -E -P -X utf8 -W ignore tools/nb4_dev_run.py >> data/interim/nb4_dev/run.log 2>&1
 python -E -P -X utf8 tools/nb4_dev_report.py
 ```
 
