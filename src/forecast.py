@@ -1,4 +1,4 @@
-"""NB4 forecasting helpers (guide §8, §12; D06, D34, D35; design D38, accepted with changes in D40).
+"""NB4 forecasting helpers (guide §8, §12; D06, D34, D35; design D38, accepted with D40-D46).
 
 Each training version supplies its own inputs and targets:
   V0  published values; -1 (documented placeholder) -> NaN; target = every non-NaN cell (the E^all truth set)
@@ -198,3 +198,67 @@ def mase_table(pred: np.ndarray, truth: np.ndarray, cells: np.ndarray, scale: np
                 scaled_MAE_pooled=float(e[ok].mean()) if ok.any() else np.nan,
                 series_without_scale_with_cells=int((cells.any(1) & ~np.isfinite(scale)).sum()),
                 per_series=per)
+
+
+# ------------------------------------------------------------------ NB4 development loop: seasonal naive and Ridge (D45)
+NAIVE = {"naive_daily": (24, 7), "naive_weekly": (168, 4)}     # (period, look-back periods)
+RIDGE_ALPHAS = np.logspace(-3, 3, 20)
+
+
+def seasonal_naive(x: np.ndarray, period: int, k_max: int, t_idx: np.ndarray, fallback: np.ndarray
+                   ) -> tuple[np.ndarray, np.ndarray]:
+    """x (n, NT): the version's inputs (NaN where missing). For each target hour t: the first finite value among
+    x[t - period * k], k = 1 ... k_max (the nearest first); else fallback (n,). Every source hour is <= t - 24, so at
+    or before the issue hour for h = 1 and for day-ahead (lead <= 24). Returns (forecast, used_fallback)."""
+    t_idx = np.asarray(t_idx)
+    out = np.full((x.shape[0], len(t_idx)), np.nan)
+    for k in range(k_max, 0, -1):                  # nearer periods overwrite farther ones
+        src = t_idx - period * k
+        ok = src >= 0
+        v = np.full(out.shape, np.nan)
+        v[:, ok] = x[:, src[ok]]
+        out = np.where(np.isfinite(v), v, out)
+    fb = ~np.isfinite(out)
+    return np.where(fb, np.asarray(fallback, float)[:, None], out), fb
+
+
+def tao_terms(t: np.ndarray, temp_z: np.ndarray) -> np.ndarray:
+    """Tao's vanilla benchmark terms at target hours t (292 columns): trend; month (12); hour x weekday (168); T, T^2,
+    T^3; T^p x month (36) and T^p x hour (72), p = 1..3. temp_z: (NT,) temperature, z-scored, without gaps."""
+    t = np.asarray(t)
+    n = len(t)
+    mo, hr, wd = GRID.month.values[t] - 1, GRID.hour.values[t], GRID.dayofweek.values[t]
+    M = np.zeros((n, 12)); M[np.arange(n), mo] = 1
+    HW = np.zeros((n, 168)); HW[np.arange(n), wd * 24 + hr] = 1
+    Hh = np.zeros((n, 24)); Hh[np.arange(n), hr] = 1
+    T = temp_z[t]
+    P = np.column_stack([T, T ** 2, T ** 3])
+    return np.column_stack([t / 8760.0, M, HW, P] + [P[:, [p]] * M for p in range(3)]
+                           + [P[:, [p]] * Hh for p in range(3)])
+
+
+def lead_onehot(lead: np.ndarray) -> np.ndarray:
+    L = np.zeros((len(lead), 24)); L[np.arange(len(lead)), np.asarray(lead) - 1] = 1
+    return L
+
+
+def ridge_path(X: np.ndarray, y: np.ndarray, Xv: np.ndarray, alphas: np.ndarray = RIDGE_ALPHAS) -> np.ndarray:
+    """Ridge on columns standardised on the training rows, y centred (unpenalised intercept); returns the predictions
+    on Xv for every alpha, (len(Xv), len(alphas)). One SVD per call."""
+    mu, sd = X.mean(0), X.std(0)
+    sd = np.where(sd > 0, sd, 1.0)
+    Z = (X - mu) / sd
+    ym = y.mean()
+    U, s, Vt = np.linalg.svd(Z, full_matrices=False)
+    coef = Vt.T @ ((s / (s ** 2 + np.asarray(alphas)[:, None])) * (U.T @ (y - ym))).T
+    return ((Xv - mu) / sd) @ coef + ym
+
+
+def loo_range(v: np.ndarray) -> tuple[float, float]:
+    """Leave-one-series-out range of the mean of v (finite values only): (min, max) of the n means without one."""
+    v = np.asarray(v, float)
+    v = v[np.isfinite(v)]
+    if len(v) < 2:
+        return (np.nan, np.nan)
+    m = (v.sum() - v) / (len(v) - 1)
+    return float(m.min()), float(m.max())

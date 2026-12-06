@@ -679,9 +679,13 @@ Template:
   Numbers in `docs/results_summary.md` (section "NB3 — test seeds 0–9") and F32.
 
 <a id="d38"></a>
-### D38 — NB4 design on the development fold (proposed, for the author's review) [method, evaluation, NB4, NB5]
-- **Status:** accepted with the author's changes of **D40** once R5 is settled (2026-12-06); D40 supersedes items 8
-  (seed 0), 9 (headline statistic) and 10 (Chronos-Bolt) and drops the annual season of item 7 if the author agrees.
+### D38 — NB4 design on the development fold (accepted with D40–D46) [method, evaluation, NB4, NB5]
+- **Status: accepted (author, 2026-12-06)** with the changes of D40–D45; the implementation choices are in D46.
+  - R5 is settled unchanged (D41). MSTL + AutoETS is dropped (D42).
+  - The universe is set per fold and E^del is split (D43). Aggregates search on all their series (D44).
+  - LightGBM uses seeds 0–2 and the deep models' timing check comes first (D45).
+  - D40 supersedes items 8 (seed 0), 9 (headline statistic) and 10 (Chronos-Bolt).
+- **Earlier status:** accepted with the author's changes of D40 once R5 is settled (2026-12-06).
   Originally **proposed.** The choices marked *fixed* are the author's (2026-12-06); the rest are proposals for
   review. Only the development fold (train 2014–2016, validate 2017) is used until the design is accepted; test
   folds 2018–2022 are not run (D08).
@@ -951,3 +955,85 @@ Template:
 - **Amends:** D40 b.
 - **Code:** `tools/nb4_search_subsets.py` (rewrites `results/nb4_forecast/search_subsets.csv`; the building rows are
   unchanged).
+
+### D45 — Seeds and machines; the deep-model timing check on a Colab GPU prepared [method, compute, NB4]
+- **Request or reason:** the author's decision on D40 d and open point 4 (2026-12-06).
+- **Decision:**
+  1. **Seeds.** LightGBM refits use seeds 0–2; in the smoke test the seed s.d. was ≤ 0.001. N-HiTS and PatchTST
+     keep seeds 0–4. Ridge and the seasonal naives are deterministic.
+  2. **Machine.** The seasonal naives, Ridge and LightGBM run on this machine as one resumable loop
+     (`tools/nb4_dev_run.py`, 8 threads). Finished units are skipped; LightGBM also resumes after each search
+     configuration and each refit seed. Predictions go to `data/interim/nb4_dev/` (git-ignored) and one JSON per
+     unit to `results/nb4_forecast/dev/runs/`.
+  3. **Deep models.** No grid runs before a timing check on a Colab GPU:
+     - Scope: one N-HiTS and one PatchTST configuration; Electricity buildings; development fold; both horizons; V0.
+     - Each model × horizon is fitted twice, seed 0: on the search subset (42 buildings) and on all 139 in scope.
+       The projection can then separate the per-fit cost from the per-series cost.
+     - Budget: 1,000 steps, a validation check every 100 steps, early stopping off (the worst case).
+     - The author runs the notebook. The projection for the full development-fold search and the test folds comes
+       from `tools/nb4_deep_pull.py` after the outputs are pulled.
+- **Implementation (prepared, not yet run on a GPU):**
+  - `src/deep.py`: inputs, model construction, fit and 2017 prediction.
+  - `tools/make_nb4_deep_timing.py` → `notebooks/NB4_deep_timing.ipynb`.
+  - `tools/nb4_deep_bundle.py`: writes the input bundle (Electricity, V0, 2014–2017 only, 17.6 MB) and a SHA-256
+    manifest. `--sync <Drive>` copies only the files whose hash differs. The notebook checks the hashes before it runs.
+  - `tools/nb4_deep_pull.py`: checks the bundle hash and that a GPU was used, copies the JSONs to
+    `results/nb4_forecast/deep_timing/` and the predictions to `data/interim/`, and writes the projection.
+  - The notebook skips finished runs (resumable), records the backend, GPU and package versions in `summary.json`,
+    and flushes Drive at the end.
+- **Package pins:** neuralforecast 3.0.2 and ray 2.38.0.
+  - neuralforecast 3.4.0 (the current release) needs pandas ≥ 2.3.3.
+  - neuralforecast 3.0.2 works with this machine's pandas 2.2.0 and torch 2.2.0.
+  - Newer ray versions need pyarrow ≥ 23 at import.
+  - Locally they live in the separate environment (CLAUDE.md), with pyarrow pinned to 15.0.2.
+  - neuralforecast 3.0.2 also pins torch ≤ 2.6.0. On Colab the notebook installs it with `--no-deps`, plus its
+    dependencies (coreforecast, utilsforecast, pytorch-lightning, ray 2.38.0, optuna), so Colab's own torch stays;
+    the torch version is recorded in `summary.json`.
+- **Protocol points in the deep path, for the author's review:**
+  - (a) **N-HiTS scaler "identity".** neuralforecast scales every exogenous column per window with the model's
+    scaler. Binary or slow columns (holiday, filled, month) then have an IQR or s.d. near 0 inside a window and blow
+    up. Local CPU check (6 buildings, day-ahead, 30 steps), 2017 E^meas MASE median: "robust" 10.25, "standard" 14.04,
+    "identity" 0.91; "robust" without exogenous columns 0.65. y is already divided by its own-version scale
+    (D38 item 3) and the weather is z-scored. Proposal: drop the scaler from N-HiTS's search space.
+  - (b) **PatchTST is univariate.** neuralforecast's PatchTST takes no exogenous columns: no weather, no calendar
+    and no mask channel (D06 asked for one). Its loss is still masked to the version's targets.
+  - (c) **Windows.** h = 1 uses windows ending at every hour. Day-ahead uses 24-step outputs issued at 23:00:
+    step 24, input sizes that are multiples of 24, and every series starting at 00:00.
+  - (d) **Early stopping keeps the last weights.** neuralforecast does not restore the best checkpoint.
+  - (e) **Fixed step budget.** The Auto spaces' max_steps (N-HiTS 500–1,500; PatchTST {500, 1,000, 5,000}) is
+    replaced by a fixed budget (D38 item 7). The timing check uses 1,000.
+- **Local code check (CPU; 6 buildings, 4 steps):** all 8 runs completed with finite predictions. Not a timing and not
+  a score.
+- **Amends:** D38 items 7 and 8 (seeds), D40 d (where the loop runs).
+
+### D46 — NB4 development fold: implementation choices for the seasonal naives, Ridge and the scores [method, evaluation, NB4]
+- **Request or reason:** the author's request to run the development fold (2026-12-06). These choices were not fixed
+  by D38 or D40–D45. They are the agent's, for the author's review; no test year is touched.
+- **Seasonal naive:**
+  - The forecast is the version's input value at t − 24 (daily) or t − 168 (weekly).
+  - If that value is missing, the nearest earlier period is used: up to 7 days back (daily) or 4 weeks back
+    (weekly).
+  - If none of those has a value, the series' own-version training mean is used. Each version's fallback cells are
+    counted.
+  - Every source hour is ≤ t − 24, so the daily naive is the same forecast at h = 1 and day-ahead.
+- **Ridge, per series:**
+  - Columns: Tao's terms (292: trend; month; hour × weekday; T, T², T³; their month and hour interactions); the 10
+    lag features of D38 item 3; 10 missing-share features for those lags; the lead as 24 indicators (day-ahead only).
+  - T is the version's temperature, with gaps interpolated, z-scored on 2014–2016.
+  - Lag inputs are seasonal-naive-filled (D06). Targets are only the version's target cells, scaled by its own
+    scale.
+  - Columns are standardised on the training rows; the intercept is not penalised.
+  - The 20 alphas of D38 are solved from one SVD per series. A selection at either end of the grid is flagged.
+- **Scores (guide Eq. 7):**
+  - A series is scored only with the guide's scale (M = 1 pairs, 2014–2016). On the development fold, 2 of the 85
+    Cooling buildings in scope have none, so 83 are scored.
+  - Aggregate truth for E^meas and E^rep is the sum of the non-EX members' valid raw values (as for E^rep in D30).
+  - PV: nMAE over daytime cells (D35), divided by the series' 99th percentile of M = 1 (aggregates: Magg = 1) truth in
+    2014–2016.
+  - Two scopes:
+    - "V0V1V2": the series present in all three versions.
+    - "V0V2" (aggregates only): the D26 comparison where V1 lacks an aggregate under the D20 fold rule.
+  - Each metric is reported as the median over series (headline), the series mean, the leave-one-series-out range of
+    the mean, and the pooled scaled error. The 2017 scores are the selection year, not out-of-sample.
+- **Code:** `src/forecast.py` (`seasonal_naive`, `tao_terms`, `ridge_path`, `loo_range`; 5 new unit tests),
+  `tools/nb4_dev_run.py`, `tools/nb4_dev_report.py`.

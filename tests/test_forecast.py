@@ -125,3 +125,42 @@ class Configs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NaiveRidge(unittest.TestCase):
+    def test_naive_takes_nearest_finite_period_and_falls_back(self):
+        x = np.full((1, NT), nan)
+        x[0, 1000 - 48] = 2.0; x[0, 1000 - 72] = 3.0
+        f, fb = fc.seasonal_naive(x, 24, 7, np.array([1000, 5000]), np.array([9.0]))
+        self.assertEqual(f[0, 0], 2.0)                               # t-24 missing -> t-48
+        self.assertEqual(f[0, 1], 9.0)                               # nothing within 7 days -> fallback
+        np.testing.assert_array_equal(fb[0], [False, True])
+
+    def test_naive_never_reads_after_issue_hour(self):
+        x = np.arange(NT, dtype=float)[None, :]
+        tau, lead = fc.samples(np.asarray(GRID.year == 2017), "da")
+        t = tau + lead
+        for period, k in fc.NAIVE.values():
+            f, _ = fc.seasonal_naive(x, period, k, t, np.array([nan]))
+            self.assertTrue((f[0] <= tau).all())
+
+    def test_tao_terms_shape_and_one_hots(self):
+        t = np.arange(24 * 14)
+        X = fc.tao_terms(t, np.linspace(-1, 1, NT))
+        self.assertEqual(X.shape, (len(t), 292))
+        np.testing.assert_array_equal(X[:, 1:13].sum(1), 1)          # month
+        np.testing.assert_array_equal(X[:, 13:181].sum(1), 1)        # hour x weekday
+
+    def test_ridge_path_matches_closed_form(self):
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(200, 5)); y = X @ np.arange(5) + 3 + rng.normal(size=200)
+        Xv = rng.normal(size=(10, 5))
+        P = fc.ridge_path(X, y, Xv, np.array([0.0, 10.0]))
+        Z = (X - X.mean(0)) / X.std(0); Zv = (Xv - X.mean(0)) / X.std(0)
+        for j, a in enumerate((0.0, 10.0)):
+            b = np.linalg.solve(Z.T @ Z + a * np.eye(5), Z.T @ (y - y.mean()))
+            np.testing.assert_allclose(P[:, j], Zv @ b + y.mean(), rtol=1e-8, atol=1e-8)
+
+    def test_loo_range(self):
+        lo, hi = fc.loo_range(np.array([1.0, 2.0, 3.0, nan]))
+        self.assertEqual((lo, hi), (1.5, 2.5))

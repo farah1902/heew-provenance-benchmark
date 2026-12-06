@@ -419,3 +419,30 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
 - A comparison uses the universe series present in all the compared versions.
 - **E^del-col** = code-4 cells of EX columns (D20). **E^del-cell** = code-4 cells of the other columns. Both are
   counted per evaluation year where the raw reading is valid.
+
+## NB4 — deep-model timing check on a Colab GPU (D45; prepared)
+- **Code:** `src/deep.py` (numpy helpers; neuralforecast 3.0.2 only inside `make_model` and `fit_predict`);
+  `tools/make_nb4_deep_timing.py` → `notebooks/NB4_deep_timing.ipynb`; `tools/nb4_deep_bundle.py` (bundle,
+  manifest, `--sync`); `tools/nb4_deep_pull.py` (copy back, projection).
+- **Inputs:**
+  - y = V0 value / the building's own V0 scale.
+  - Missing inputs are filled with the filled value 168 h earlier, else 24 h earlier, else 0. A `filled` channel
+    flags them (historical exogenous column; N-HiTS only).
+  - `available_mask` = V0 targets, so the training and validation losses skip other cells.
+  - Future exogenous columns (N-HiTS): sine and cosine of hour, weekday and month; the US federal holiday flag; V0
+    weather with gaps interpolated, z-scored on 2014–2016.
+- **Windows:** h = 1 uses step 1. Day-ahead uses 24 steps issued at 23:00 (step 24; input 336 h). `val_size` = 8,760
+  (2017). After the fit, `set_test_size(8,760)` and `predict(step_size)` give every 2017 hour from windows whose
+  inputs end at the issue hour.
+- **Configurations** (`deep.TIMING_CONFIGS`):
+  - N-HiTS: input 336, learning rate 1e-3, batch 32 series, 1,024 windows, scaler "identity", pooling [2, 2, 1],
+    downsampling [168, 24, 1].
+  - PatchTST: input 336, learning rate 1e-3, batch 32, 1,024 windows, hidden 128, 16 heads, patch 16, stride 8,
+    RevIN, scaler "identity".
+  - Both: MAE loss, 1,000 steps, validation every 100 steps, early stopping off.
+- **Projection** (`nb4_deep_pull.py`):
+  - fit(n) = a + b·n and predict(n) = p0 + p1·n, from the subset (n = 42) and all-series (n = 139) fits.
+  - Development fold, per variable (E, C) × level × horizon × version (V0–V2): 20 search fits on the search subset
+    plus 5 refits on all series, each with a 2017 prediction.
+  - Test folds: 5 folds × 5 seeds × (a + predict(n)) (no validation).
+  - Series counts from `universe_counts.csv`.

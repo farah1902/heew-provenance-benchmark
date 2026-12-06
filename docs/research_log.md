@@ -369,3 +369,10 @@ One entry per work session: what was asked, what was done, key numbers, what is 
     Raised with the author (options in D43).
 - **Step 4 (D44):** aggregates search on all their series; buildings keep the fixed 30 % subset. `search_subsets.csv`
   rewritten (building rows unchanged).
+- **Step 5 (D45):**
+  - LightGBM seeds 0–2, deep models 0–4. Naive, Ridge and LightGBM run here as one resumable loop.
+  - The Colab GPU timing check for N-HiTS and PatchTST is prepared: bundle, hash manifest, sync, resumable
+    notebook, pull and projection.
+  - Locally, neuralforecast 3.0.2 and ray 2.38.0 were installed in the separate environment.
+  - A CPU code check found that N-HiTS's per-window scaling of exogenous columns blows up binary columns; the
+    scaler is set to "identity" (D45 a).

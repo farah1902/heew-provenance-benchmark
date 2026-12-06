@@ -104,7 +104,9 @@ src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only, no guar
 src/injection.py         NB3 gap generator, nested masks, source stretches, hard-case tags (D27, D29)
 src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (D27, D29)
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
-src/forecast.py          NB4: version inputs/targets, h = 1 and day-ahead features, scales, LightGBM configs, MASE
+src/forecast.py          NB4: version inputs/targets, h = 1 and day-ahead features, scales, LightGBM configs, MASE,
+                         seasonal naive, Ridge (Tao terms, SVD path), leave-one-out range
+src/deep.py              NB4 deep models (neuralforecast): inputs with mask channel, windows, fit + 2017 prediction
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
 tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
@@ -118,7 +120,8 @@ results/nb3_injection/   NB3: gap model, source stretches, development seeds 100
                          post-hoc reporting (posthoc_*, D39) (D27, D29, D31-D33, D36, D37)
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
 results/nb4_forecast/    NB4: smoke test on the development fold, search subsets, compute estimate, Chronos-Bolt timing
-                         (D38, D40)
+                         (D38, D40); universe per fold (D43); dev/ development-fold loop (D45, D46); deep_timing/
+                         Colab GPU timing of N-HiTS and PatchTST (D45)
 results/gross_faults/    gross-fault candidate rules A/B vs code 3 and R5; BN139 evidence and Fig S-bn139 (F33, F34)
 paper/                   manuscript (P9)
 ```
@@ -171,6 +174,13 @@ python -E -P -X utf8 tools/nb4_universe.py
 #     <env>/Scripts/python -X utf8 tools/chronos_timing.py --days 7 --tag sample7          (≈ 6 min; also --model
 #     amazon/chronos-bolt-small --tag sample7_small, --context 512 --tag sample7_ctx512)
 #     <env>/Scripts/python -X utf8 tools/nb4_compute_estimate.py                           (≈ 5 min)
+# 14. N-HiTS / PatchTST timing check on a Colab GPU (D45): bundle + sync, the author runs the notebook, then pull
+python -E -P -X utf8 tools/make_nb4_deep_timing.py
+python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "C:/Users/Dell/My Drive"     # Colab: MyDrive/heew-nb4-deep
+python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection
+# 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores
+python -E -P -X utf8 -W ignore tools/nb4_dev_run.py > data/interim/nb4_dev/run.log 2>&1
+python -E -P -X utf8 tools/nb4_dev_report.py
 ```
 
 ## Environment notes
@@ -183,4 +193,7 @@ python -E -P -X utf8 tools/nb4_universe.py
   1.5.1, scipy 1.12.0, statsmodels 0.15.0, matplotlib 3.8.3). transformers 5 needs torch ≥ 2.6. Installing into the
   main Python would upgrade shared packages (huggingface_hub). `tools/chronos_timing.py` does not send a stored
   Hugging Face token (public model).
+- neuralforecast (D45) for the local CPU check lives in the same separate environment: `neuralforecast==3.0.2`,
+  `ray[tune]==2.38.0`, with pyarrow pinned to 15.0.2 (newer ray and pyarrow need NumPy 2). On Colab the notebook
+  installs neuralforecast 3.0.2 and ray 2.38.0 itself.
 - PowerShell 5.1 has no `&&`; use Git Bash for POSIX commands.
