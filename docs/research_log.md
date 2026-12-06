@@ -376,3 +376,24 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   - Locally, neuralforecast 3.0.2 and ray 2.38.0 were installed in the separate environment.
   - A CPU code check found that N-HiTS's per-window scaling of exogenous columns blows up binary columns; the
     scaler is set to "identity" (D45 a).
+- **Step 6 (D38 accepted with D40–D46; D46):** the development-fold loop (`tools/nb4_dev_run.py`) started: the naive
+  and Ridge units finished, then LightGBM Electricity buildings h = 1 V0 (73 min). Paused by the author's D47
+  decision (next entry).
+
+## 2026-12-06 — D47: V1–V3 keep the valid raw readings of code 4 cells (D43 open point, option a); rebuild; reruns by hash
+- **Step 1 (pause):** the loop was stopped once `lgbm_E_building_h1_V0` had finished (97 units finished; the next unit
+  had saved no progress). Each unit now carries an input-array hash. The 97 finished units (and the LightGBM
+  progress file) were stamped with the hash from the version files they ran on, before the rebuild. A copy of those
+  files is in `data/interim/versions_pre_D47/` (git-ignored).
+- **Step 2 (D47, guide deviation):** `src/versions.py`: V1 sets NaN only for invalid raw and Z (E, PV); V2 no longer
+  treats code 4 as missing. Guide v1.10 (§5, §7, §8, §12); D20, D34 and D43 amended. NB2 gains 20 D47 checks and
+  `code4_cells.csv`. The report scores E^del-col for V1 and V2 (scope V1V2) and writes V0's coverage result. EX
+  columns have no M = 1 cell, so their scale uses their valid raw readings (D47 e, the agent's choice, for review).
+- **Step 3 (rebuild and gate):** NB2 re-run: 91 of 91 checks true; 72 unit tests pass; rebuild from the archive 102
+  of 102 arrays identical. `tools/d47_compare.py`: V0, the flags, `r5_outlier` and V3's S-H-ESD arrays are
+  byte-identical, so NB3 and F29 are unaffected; the smoke test (F33) is unaffected (its 139 buildings do not include
+  BN142, the only Electricity code 4 cell up to 2017). Search subsets and E^rep counts re-run, unchanged.
+  - Counts, the fold-rule table and the E^del counts per evaluation year are in results_summary ("D47 rebuild").
+  - The fold rule changes in two cells: V1 Cooling Total 2020 and V3 Cooling CN03 2020 now pass.
+  - Rerun plan (dry run): 32 naive and Ridge units (Electricity aggregates; Cooling buildings and aggregates; Heat
+    buildings; V1 and V2 only). Electricity building inputs did not change on the development fold.

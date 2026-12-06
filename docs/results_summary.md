@@ -97,9 +97,10 @@ Source: `results/nb2_versions/` (NB2 part 1, 2026-12-05). All 3 checks in `summa
 
 ## NB2 part 2 — flag C, data versions V0–V3 (D15, D17–D23, D28)
 
-Source: `results/nb2_versions/` (NB2 re-run after D28, 2026-12-05). All 71 checks in `summary.json` are true; 47 unit
-tests pass (`unit_tests.txt`; 12 of them test the NB3 modules). Rebuild from the archive: 102 of 102 arrays identical
-(`rebuild_check.json`). Only V3 changed with D28; numbers from earlier runs are in git history, F23, F24 and F28.
+Source: `results/nb2_versions/` (NB2 re-run after D47, 2026-12-06). All 91 checks in `summary.json` are true; 72 unit
+tests pass (`unit_tests.txt`). Rebuild from the archive: 102 of 102 arrays identical (`rebuild_check.json`). D47
+changed V1–V3 (code 4 cells keep their raw reading); V0, the flags and the truth set did not change (see the D47
+section below). Numbers from earlier runs are in git history, F23, F24 and F28.
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -110,17 +111,17 @@ tests pass (`unit_tests.txt`; 12 of them test the NB3 modules). Rebuild from the
 | Truth cells with a value in V3 (C-BDG2, D23, D28) | E 10,755,130; PV 3,426,091; C 6,792,676; H 3,406,746 | `versions_counts_buildings.csv` |
 | Building cells flagged G / B / C (installed cells, V1–V3) | E 2,758 / 1,136 / 2,388; PV 874 / 368 / 782; C 1,924 / 788 / 1,655; H 1,326 / 552 / 1,173 | `versions_counts_buildings.csv` |
 | EX members (D20) | C 11; H 25; E 0; PV 0 (names in `ex_members.csv`) | `ex_members.csv` |
-| V1 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 | E 63,657 / 14,557 / 33,036 / 55,593 / 27,610; PV 59,582 / 464 / 7,747 / 41,487 / 27,898; C 31,077 / 177 / 14,188 / 23,262 / 1,936; H 2,294 / 43 / 45 / 2,294 / 0 (H CN04 not installed in every hour) | `versions_counts_aggregates.csv` |
+| V1 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 (after D47) | E 63,652 / 14,557 / 33,029 / 55,593 / 27,598; PV 59,582 / 464 / 7,747 / 41,487 / 27,898; C 26,169 / 177 / 13,486 / 19,776 / 679; H 2,294 / 43 / 45 / 2,294 / 0 (H CN04 not installed in every hour) | `versions_counts_aggregates.csv` |
 | V2 aggregate hours missing | 39 or 40 for every variable and aggregate (H CN04 not installed in every hour) | `versions_counts_aggregates.csv` |
-| V2 aggregate hours with completeness < 1 (Total) | E 23,088; PV 66; C 31,038; H 2,260 | `versions_counts_aggregates.csv` |
-| V3 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 (D23, D28) | E 68,036 / 15,150 / 38,456 / 59,992 / 31,686; PV 62,627 / 2,009 / 8,687 / 46,169 / 29,449; C 42,406 / 180 / 19,957 / 33,174 / 8,624; H 22,752 / 150 / 1,622 / 22,244 / 0 | `versions_counts_aggregates.csv` |
-| Same 50 % rule on V3, cells (variable × aggregate × fold) that differ from V1 | 9 of 120: E CN02 dev, E CN03 2018, PV CN03 2022, C CN02 dev, C CN03 2018, 2019 and 2020, C Total 2021 and 2022 (all pass in V1, fail in V3; C CN03 2020 is new with D28) | `v3_aggregate_folds.csv`, `v1_aggregate_folds.csv` |
+| V2 aggregate hours with completeness < 1 (Total; after D47) | E 23,077; PV 66; C 26,130; H 2,260 | `versions_counts_aggregates.csv` |
+| V3 aggregate hours missing, Total / CN01 / CN02 / CN03 / CN04 (D23, D28; after D47) | E 68,036 / 15,150 / 38,456 / 59,992 / 31,686; PV 62,627 / 2,009 / 8,687 / 46,169 / 29,449; C 40,398 / 180 / 19,577 / 31,201 / 7,651; H 22,752 / 150 / 1,622 / 22,244 / 0 | `versions_counts_aggregates.csv` |
+| Same 50 % rule on V3, cells (variable × aggregate × fold) that differ from V1 (after D47) | 9 of 120: E CN02 dev, E CN03 2018, PV CN03 2022, C CN02 dev, C CN03 2018 and 2019, C Total 2020, 2021 and 2022 (all pass in V1, fail in V3). With D47, C CN03 2020 passes in V3 and C Total 2020 passes in V1 | `v3_aggregate_folds.csv`, `v1_aggregate_folds.csv` |
 | Aggregate truth hours (Magg), Total / CN01 / CN02 / CN03 / CN04 | E 12,856 / 64,329 / 45,437 / 19,855 / 47,856; PV 13,118 / 78,424 / 70,308 / 37,261 / 37,100; C 30,154 / 78,711 / 50,464 / 45,187 / 69,026; H 45,630 / 56,462 / 78,740 / 45,684 / 0 | `versions_counts_aggregates.csv` |
-| V1 fold rule (D20): aggregates that pass, dev / test 2018 / 2019 / 2020 / 2021 / 2022 | E: CN01, CN02, CN04 in every fold, plus CN03 in test 2018; PV: CN01–CN03 (dev, 2018), CN01–CN04 (2019–2022); C: CN01, CN02, CN04 (dev), CN01–CN04 (2018–2020), Total + CN01–CN04 (2021, 2022); H: Total, CN02, CN03 (dev–2019), plus CN01 (2020–2022) | `v1_aggregate_folds.csv` |
+| V1 fold rule (D20): aggregates that pass, dev / test 2018 / 2019 / 2020 / 2021 / 2022 (after D47) | E: CN01, CN02, CN04 in every fold, plus CN03 in test 2018; PV: CN01–CN03 (dev, 2018), CN01–CN04 (2019–2022); C: CN01, CN02, CN04 (dev), CN01–CN04 (2018, 2019), Total + CN01–CN04 (2020–2022; Total 2020 is new with D47); H: Total, CN02, CN03 (dev–2019), plus CN01 (2020–2022) | `v1_aggregate_folds.csv` |
 | V1 present share, Electricity Total / PV Total, over the folds | 20.6–29.7 % / 26.7–33.2 % (never pass) | `v1_aggregate_folds.csv` |
-| V2 cells filled by us (R6) | E 1,118; PV 206; C 4,838; H 212 | `versions_counts_buildings.csv` |
+| V2 cells filled by us (R6; after D47) | E 1,087; PV 206; C 2,785; H 309 (before D47: 1,118; 206; 4,838; 212) | `versions_counts_buildings.csv` |
 | R5 cells removed (V2) | 7 (1 sentinel, 1 spike, 5 BN078 Heat cells; all 7 are code 3, none is truth) | `r5_outliers.csv` |
-| V3 (C-BDG2, D23, D28) cells removed: S-H-ESD (buildings) / beyond V1 / truth cells | E 51,606 (93) / 44,034 / 38,580; PV 70,732 (45) / 65,487 / 63,670; C 60,617 (67) / 42,594 / 25,046; H 67,709 (58) / 40,000 / 22,893 | `v3_removals.csv` |
+| V3 (C-BDG2, D23, D28) cells removed: S-H-ESD (buildings) / beyond V1 / truth cells (after D47) | E 51,606 (93) / 44,065 / 38,580; PV 70,732 (45) / 65,487 / 63,670; C 60,617 (67) / 60,617 / 25,046; H 67,709 (58) / 67,709 / 22,893 (the removals did not change; "beyond V1" grew because V1 now keeps the code 4 readings) | `v3_removals.csv` |
 | V3 rounding-level columns (D28) / of them at the 2 % cap, of columns with raw values | E 0 / 0 of 146; PV 1 / 1 of 46; C 14 / 13 of 102; H 42 / 32 of 70 | `v3_removals.csv` |
 | V3 cells removed in rounding-level columns (truth cells) | PV 1,577 (0); C 21,377 (1,369); H 54,517 (11,233) | `v3_removals.csv` |
 | Weather missing hours per column: V1 / V2 | 187 / 106–114 (V2 fills 81–88) | `versions_counts_weather.csv` |
@@ -1011,7 +1012,7 @@ fold's training years. Present = at least one usable training target in the vers
 fold rule).
 
 **Buildings** (universe; EX members in it; present in each of V0, V1, V2 and V3, which is the same number in every
-version and fold):
+version and fold). *Before D47; since D47 V1–V3 hold the EX members, see the D47 section below:*
 
 | Fold (training years) | Electricity | Cooling | Heat | PV |
 |---|---|---|---|---|
@@ -1037,8 +1038,8 @@ columns: 0, 11, 25, 0.
 **E^del split per evaluation year** (cells; buildings):
 - **E^del-col** (EX columns): Cooling 96,173–96,624 cells (11 buildings); Heat 218,576–219,598 (25). Electricity and
   PV: none.
-  - No version holds an EX column: V0 has −1, and V1–V3 set code-4 cells to NaN (check
-    `ex_absent_from_every_version` = true). So no training version can forecast these series (D43 open point).
+  - Before D47, no version held an EX column: V0 has −1, and V1–V3 set code-4 cells to NaN. So no training version
+    could forecast these series (D43 open point, resolved by D47; see the D47 section below).
 - **E^del-cell** (code-4 cells in other columns), inside the fold's universe:
   - Electricity: 0 (2017), 4, 2, 5, 2, 16 (2018–2022).
   - Cooling: 0 (2017), 1,591, 1,652, 1,257, 511, 597.
@@ -1064,3 +1065,93 @@ CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E
 | identity | yes | 0.908 |
 
 These are not results; they show that per-window scaling of the exogenous columns breaks N-HiTS here.
+
+## D47 rebuild — V1–V3 keep the valid raw readings of code 4 cells
+
+Source: `results/nb2_versions/code4_cells.csv`, `d47_version_change.csv`, `d47_fold_rule_change.csv`,
+`d47_checks.json` (`tools/d47_compare.py`, against a copy of the pre-D47 version files); `results/nb4_forecast/`
+`universe_counts.csv`, `edel_split_counts.csv`, `universe_summary.json` (`tools/nb4_universe.py`). NB2 re-run
+2026-12-06: 91 of 91 checks true (20 new D47 checks), 72 unit tests pass, rebuild from the archive 102 of 102 arrays
+identical.
+
+**Unchanged (checks, `d47_checks.json`, all true):** V0, every flag array (m, Z, NI, M, Magg, EX; hourly G, B, C),
+V2's `r5_outlier` and V3's S-H-ESD arrays (removals, rounding level, at cap) are byte-identical to the pre-D47 files.
+Every changed V1 and V3 building cell is a code 4 cell.
+- **NB3 is unaffected:** it read only the raw values, the flags and `r5_outlier` (`NB3_inputs_unchanged` = true).
+- **F29 is unaffected:** `tools/mostly_zero_columns.py` reads only V3's S-H-ESD arrays (`F29_V3_inputs_unchanged`).
+- **The NB4 smoke test (F33) is unaffected:** the only Electricity code 4 cell up to 2017 is BN142 (2017-12-18
+  05:00), which is not among the smoke test's 139 buildings.
+- The search subsets (`search_subsets.csv`) and the E^rep counts (`results/evaluation_sets/`) were re-run and did not
+  change.
+
+**Code 4 cells with a valid raw reading** (`code4_cells.csv`): Electricity 31 (none in EX columns); PV 0; Cooling
+873,172 (867,539 in the 11 EX columns, 5,633 in other columns); Heat 1,971,691 (all in the 25 EX columns). None is Z
+(Electricity, PV) and none is removed by R5. They keep their value in V1 and V2. In V3, S-H-ESD removes all 31
+Electricity cells, 18,023 Cooling and 27,709 Heat cells (V3 keeps 0; 855,149; 1,943,982).
+
+**Changed counts per version × variable** (building cells, 147 × 78,888 per variable; before → after;
+`d47_version_change.csv`). Not installed and the truth cells M = 1 did not change; PV did not change in any version.
+
+| Version | Electricity | Cooling | Heat |
+|---|---|---|---|
+| V1 present | 10,812,270 → 10,812,301 | 6,863,997 → 7,737,169 | 3,485,433 → 5,457,124 |
+| V1 missing | 320,188 → 320,157 | 910,623 → 37,451 | 1,975,407 → 3,716 |
+| V2 present | 11,096,845 → 11,096,876 | 6,863,997 → 7,737,169 | 3,485,428 → 5,457,119 |
+| V2 missing | unchanged (34,495) | 905,785 → 34,666 | 1,975,200 → 3,412 |
+| V2 filled by us (R6) | 1,118 → 1,087 | 4,838 → 2,785 | 212 → 309 |
+| V3 present | unchanged (10,768,236) | 6,821,403 → 7,676,552 | 3,445,433 → 5,389,415 |
+| V3 missing | unchanged (364,222) | 953,217 → 98,068 | 2,015,407 → 71,425 |
+| Not installed (V1–V3) | 464,078 | 3,821,916 | 6,135,696 |
+
+- V2: the 31 Electricity code 4 cells and 2,093 Cooling code 4 cells were R6 fills before D47 (short gaps); they now
+  hold the raw reading. R6 now fills 40 Cooling and 97 Heat cells that are not code 4 (gaps next to a code 4
+  reading); these are the only V2 cells that changed and are not code 4.
+- Aggregate hours present (V1): Electricity 199,987 → 200,011 (+24); Cooling 323,800 → 334,153 (+10,353); Heat and PV
+  unchanged. V3 Cooling: 290,099 → 295,433 (+5,334). V2 aggregate status did not change (its values did where a code
+  4 reading replaced an R6 fill).
+
+**D20 50 % fold rule** (`v1_aggregate_folds.csv`, `v3_aggregate_folds.csv`, `d47_fold_rule_change.csv`): two of 240
+cells (variable × aggregate × fold × V1/V3) change, both to pass:
+- V1, Cooling Total, test 2020: present share 46.84 % → 52.28 %.
+- V3, Cooling CN03, test 2020: 49.63 % → 52.84 %.
+- Other shares rise without crossing 50 %, e.g. V1 Cooling Total 39.82 → 43.25 % (2019), 52.18 → 58.54 % (2021);
+  V1 Electricity Total by at most 0.02 points. The V1 table after D47 is in the NB2 part 2 section above.
+
+**Universe per fold** (D43; buildings: universe; EX in it; present in V0; present in V1, V2 and V3; universe tool):
+
+| Fold (training years) | Electricity | Cooling | Heat | PV |
+|---|---|---|---|---|
+| dev (2014–2016) | 139; 0; 139; 139 | 96; 11; 85; 96 | 63; 19; 44; 63 | 46; 0; 46; 46 |
+| 2018 (2014–2017) | 143; 0; 143; 143 | 100; 11; 89; 100 | 64; 20; 44; 64 | 46; 0; 46; 46 |
+| 2019 (2014–2018) | 145; 0; 145; 145 | 102; 11; 91; 102 | 65; 20; 45; 65 | 46; 0; 46; 46 |
+| 2020–2022 | 146; 0; 146; 146 | 102; 11; 91; 102 | 65; 20; 45; 65 | 46; 0; 46; 46 |
+
+- Checks (`universe_summary.json`): `ex_absent_from_V0`, `ex_in_universe_present_in_V1_V2_V3` and
+  `universe_contains_present` are true.
+- Aggregates present in V0 / V1 / V2 / V3: unchanged except Cooling test 2020, V1 4 → 5 (Total passes the fold rule).
+- The V0–V1–V2 comparison scope is unchanged (the universe minus its EX members). The scope V1–V2 (E^del-col) has
+  every universe building.
+
+**E^del split per evaluation year** (`edel_split_counts.csv`; cells with a valid raw reading; "in universe" = buildings
+of that fold's universe):
+
+| Evaluation year | E^del-col Cooling (in universe) | E^del-col Heat (in universe) | E^del-cell Electricity (in universe) | E^del-cell Cooling (in universe) |
+|---|---|---|---|---|
+| 2017 (dev) | 96,360; 11 bld (96,360; 11) | 218,986; 25 bld (166,426; 19) | 1 (0) | 7 (0) |
+| 2018 | 96,360; 11 (96,360; 11) | 218,975; 25 (175,175; 20) | 5 (4) | 1,591 (1,591) |
+| 2019 | 96,360; 11 (96,360; 11) | 219,000; 25 (175,200; 20) | 2 (2) | 1,652 (1,652) |
+| 2020 | 96,624; 11 (96,624; 11) | 219,598; 25 (175,678; 20) | 5 (5) | 1,257 (1,257) |
+| 2021 | 96,173; 11 (96,173; 11) | 218,576; 25 (174,861; 20) | 2 (2) | 511 (511) |
+| 2022 | 96,360; 11 (96,360; 11) | 218,997; 25 (175,197; 20) | 16 (16) | 597 (597) |
+
+- Electricity and PV have no E^del-col; Heat and PV have no E^del-cell.
+- EX columns with a value in the evaluation year: V0 0; V1, V2 and V3 all (Cooling 11, Heat 25). For V0 E^del-col is
+  "no series, not forecastable": in 2017, 96,360 Cooling cells in 11 buildings and 166,426 Heat cells in 19 buildings
+  of the development universe (`results/nb4_forecast/dev/coverage_V0_E_del_col.csv`, written by the report).
+
+**Development-loop reruns (D47 g; `data/interim/nb4_dev/rerun_plan.csv`, dry run):** 32 of the 97 finished units
+have a new input hash and are rerun: naive and Ridge for Electricity aggregates (V1, V2), Cooling buildings and
+aggregates (V1, V2), Heat buildings (V1, V2). The other 65 (every V0 unit; Electricity buildings, whose development
+inputs have no code 4 cell in a universe building; Heat aggregates; PV) are kept, with LightGBM Electricity buildings
+h = 1 V0. Series per rerun unit: Cooling buildings 84 → 95, Heat buildings 44 → 63; aggregates unchanged (Electricity
+V1 3, V2 5; Cooling V1 3, V2 5).

@@ -131,8 +131,8 @@ filled by us (S). NI = the leading run before a building's first valid raw readi
 | Version | Buildings | Aggregates (Total, CN01–CN04) |
 |---|---|---|
 | V0 | published values, unchanged | published, unchanged |
-| V1 | raw; NaN where v = 0, code 4, or Z (Electricity, PV) | sum of the non-EX members when every non-EX member is present or NI; else missing; missing at B and C hours |
-| V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing), code 4 → missing, R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7 over the non-EX members: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
+| V1 | raw; NaN where v = 0 or Z (Electricity, PV); code 4 cells keep their valid raw reading (D47; before D47 they were NaN) | sum of the non-EX members when every non-EX member is present or NI; else missing; missing at B and C hours |
+| V2 | raw with R1 (empty, ≤ −0.01 → missing), R3 (−0.01 < r < 0 → missing), R5 (≥ 10⁷ or > 10 × p99.9 of the positive valid readings → missing; code 4 readings are not missing since D47), R6 (runs ≤ 3 h with values on both sides → linear interpolation, S); Z, B, C cells keep their value | R7 over the non-EX members: sum of members with a value; completeness = Σ w (measured members) / Σ w (installed members), w = mean valid raw reading of the member; missing at B and C hours |
 | V3 | V1 plus the C-BDG2 removals (below) → NaN | as V1 |
 
 **C-BDG2 (V3, NB3, NB6; D22, D23, D28; `src/cbdg2.py`).** BDG2's released cleaning (the released files match the
@@ -419,6 +419,11 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
 - A comparison uses the universe series present in all the compared versions.
 - **E^del-col** = code-4 cells of EX columns (D20). **E^del-cell** = code-4 cells of the other columns. Both are
   counted per evaluation year where the raw reading is valid.
+- **D47:** V1–V3 keep the code 4 readings, so the EX buildings of the universe are present in V1–V3 and absent from
+  V0. E^del-col is scored for V1- and V2-trained models on the series present in V1 and V2 (scope V1V2), with a
+  scale from the EX column's valid raw readings in the training years (no M = 1 cell exists there); for V0 the
+  report writes the cell and building counts ("no series, not forecastable"). Development-loop units carry an
+  input-array hash and are rerun only when it changes.
 
 ## NB4 — deep-model timing check on a Colab GPU (D45; prepared)
 - **Code:** `src/deep.py` (numpy helpers; neuralforecast 3.0.2 only inside `make_model` and `fit_predict`);
