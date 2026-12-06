@@ -362,3 +362,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Step 2 (D42, guide deviation):** MSTL + AutoETS dropped on the D40 timing evidence (about 966 h for day-ahead
   alone; the annual-season option was invalid). Ridge on Tao's vanilla benchmark terms is the classical baseline.
   Guide §8 and §15 updated.
+- **Step 3 (D43, guide deviation):** series universe per fold (`tools/nb4_universe.py`), counts per fold and variable.
+  - The guide's 89–91 / 45 counts are confirmed as published-file counts.
+  - E^del is split into E^del-col and E^del-cell; guide §7, §8 and §12 and D34 updated.
+  - Found: no version holds EX columns (V1–V3 mask code 4), so E^del-col is empty for every training version.
+    Raised with the author (options in D43).

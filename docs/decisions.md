@@ -621,6 +621,8 @@ Template:
 - **Supersedes:** the open point of D30; the E^del row of guide §7 (v1.0–v1.6).
 - **Guide changes (v1.7):** §2 (H2b), §7 (evaluation-set table), §12 (effect of training on V0).
 - **Code:** `src/forecast.py::mase_table`; `tools/make_nb4_forecast.py` (D38; first used in the NB4 smoke test).
+- **Amended by D43 (2026-12-06):** E^del is split into E^del-cell (scored for every version, as here) and E^del-col
+  (EX columns, scored for V1-, V2- and V3-trained models only).
 <a id="d35"></a>
 ### D35 — One PV daytime definition: the NB3 climatology also defines daytime for the PV nMAE (Eq. 7) [guide deviation] [evaluation, NB3, NB4, NB5]
 - **Request or reason:** author's decision (2026-12-06) on the proposal in D32.
@@ -901,3 +903,39 @@ Template:
 - **Guide changes (v1.9):** §8 (models table), §15 (baselines).
 - **Evidence:** D40 (open point 1); `results_summary.md`, "NB4 — search subsets, compute estimate and Chronos-Bolt
   timing".
+
+### D43 — Series universe per fold; the guide's building counts; E^del split into E^del-col and E^del-cell [guide deviation, evaluation, NB4, NB5]
+- **Request or reason:** the author's decision on D40 open point 2 (2026-12-06).
+- **Decision:**
+  1. **Universe per fold:** the buildings with a positive valid raw reading (v = 1, > 0) in that fold's training
+     years, plus the aggregates of guide §8. It is the same for every version.
+     - A comparison uses the series present in all the compared versions. Present means at least one usable
+       training target: in V0 a value other than −1; in V1–V3 status PRESENT. For aggregates, V1 and V3 also need
+       the D20 fold rule (≥ 50 % of training hours present).
+     - Counts are reported per fold and variable: `results/nb4_forecast/universe_counts.csv` (`tools/nb4_universe.py`).
+  2. **The guide's earlier counts came from the published files,** where HEEW's EX columns are −1:
+     - Cooling: 89 buildings with a positive published value, 91 with any value other than −1 (2014–2022).
+     - Heat: 45 buildings with a positive published value. PV: 46. Electricity: 146.
+     - The raw files have 102 Cooling and 65 Heat buildings with a positive valid reading (2014–2022); the 11
+       Cooling and 25 Heat EX columns make the difference (`guide_count_check.csv`).
+  3. **E^del is split:**
+     - **E^del-col:** EX whole columns (D20). Scored for V1-, V2- and V3-trained models only; V0 has no such series.
+     - **E^del-cell:** code-4 cells in columns that keep other readings. Scored for every version (D34).
+- **Open point for the author (found when counting, 2026-12-06): E^del-col is empty in every version.**
+  - V1, V2 and V3 set every code-4 cell to NaN (guide §7; D15), so an EX column is entirely NaN there. In V0 it is −1.
+  - Every fold confirms it: the series present in V0, V1, V2 and V3 are the universe minus its EX members (Cooling
+    11; Heat 19 on the development fold, 20 later). No version has a training target or an input for an EX series.
+  - So no training version can forecast E^del-col; NB4 reports it as empty.
+  - Options:
+    - (a) V1–V3 keep the valid raw readings of the EX columns. This changes V1, V2 and V3; the author has said V1 stays
+      unchanged.
+    - (b) Drop E^del-col and keep E^del-cell.
+  - E^del-col cells in the evaluation year: Cooling 96,173–96,624 (11 buildings); Heat 218,576–219,598 (25 buildings).
+    Electricity and PV have no EX column.
+- **E^del-cell in the universe** (`edel_split_counts.csv`):
+  - 2017 (development fold): none. The 1 Electricity and 7 Cooling code-4 cells of 2017 are in buildings with no
+    positive reading in 2014–2016.
+  - 2018–2022, Electricity: 2–16 cells per year. Cooling: 511–1,652. Heat and PV: none.
+- **Guide changes (v1.9):** §7 (evaluation-set table), §8 (scope and counts), §12 (effect of training on V0).
+- **Amends:** D34 (E^del split; scoring rule per part).
+- **Code:** `tools/nb4_universe.py`.

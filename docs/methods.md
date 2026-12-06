@@ -408,3 +408,13 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
   daily seasonal naive.
 - Environment: chronos-forecasting 1.5.3, transformers 4.49.0 and torch 2.2.0, in a separate virtual environment;
   the stored Hugging Face token is not sent (public model).
+
+## NB4 — series universe per fold and the E^del split (D43)
+- `tools/nb4_universe.py` (about 10 s).
+- **Universe** per fold (dev: 2014–2016; test fold Y: 2014 to Y − 1) and variable: the buildings with a valid raw
+  reading > 0 in the training years, and the aggregates of guide §8.
+- **Present in a version:** at least one usable training target. V0: a value other than −1. V1–V3: status PRESENT.
+  For aggregates, V1 and V3 also need the D20 rule (≥ 50 % of the training hours present).
+- A comparison uses the universe series present in all the compared versions.
+- **E^del-col** = code-4 cells of EX columns (D20). **E^del-cell** = code-4 cells of the other columns. Both are
+  counted per evaluation year where the raw reading is valid.

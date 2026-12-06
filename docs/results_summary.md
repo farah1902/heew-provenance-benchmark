@@ -999,3 +999,48 @@ Cooling, every building and aggregate; development fold; day-ahead issued 23:00;
 
 h = 1 needs one context per target hour (24 times the day-ahead contexts). The sanity MASE is on 7 days of January
 2017 (137 buildings) and is not a result. Model download and load: 125 s (base).
+
+## NB4 — series universe per fold and the E^del split (D43)
+
+Source: `results/nb4_forecast/universe_counts.csv`, `guide_count_check.csv`, `edel_split_counts.csv`,
+`universe_summary.json` (`tools/nb4_universe.py`). Universe = buildings with a positive valid raw reading in the
+fold's training years. Present = at least one usable training target in the version (aggregates in V1 and V3: the D20
+fold rule).
+
+**Buildings** (universe; EX members in it; present in each of V0, V1, V2 and V3, which is the same number in every
+version and fold):
+
+| Fold (training years) | Electricity | Cooling | Heat | PV |
+|---|---|---|---|---|
+| dev (2014–2016) | 139; 0; 139 | 96; 11; 85 | 63; 19; 44 | 46; 0; 46 |
+| 2018 (2014–2017) | 143; 0; 143 | 100; 11; 89 | 64; 20; 44 | 46; 0; 46 |
+| 2019 (2014–2018) | 145; 0; 145 | 102; 11; 91 | 65; 20; 45 | 46; 0; 46 |
+| 2020–2022 | 146; 0; 146 | 102; 11; 91 | 65; 20; 45 | 46; 0; 46 |
+
+**Aggregates** (of the guide's list: Electricity and Cooling 5, Heat 2, PV 1), present in V0 / V1 / V2 / V3:
+
+| Fold | Electricity | Cooling | Heat | PV |
+|---|---|---|---|---|
+| dev | 5 / 3 / 5 / 2 | 5 / 3 / 5 / 2 | 2 / 2 / 2 / 2 | 1 / 1 / 1 / 1 |
+| 2018 | 5 / 4 / 5 / 3 | 5 / 4 / 5 / 3 | 2 / 2 / 2 / 2 | 1 / 1 / 1 / 1 |
+| 2019–2020 | 5 / 3 / 5 / 3 | 5 / 4 / 5 / 3 | 2 / 2 / 2 / 2 | 1 / 1 / 1 / 1 |
+| 2021 | 5 / 3 / 5 / 3 | 5 / 5 / 5 / 4 | 2 / 2 / 2 / 2 | 1 / 1 / 1 / 1 |
+| 2022 | 5 / 3 / 5 / 3 | 5 / 5 / 5 / 4 | 2 / 2 / 2 / 2 | 1 / 1 / 1 / 0 |
+
+**The guide's counts** (`guide_count_check.csv`, 2014–2022): buildings with a positive published value: Electricity 146,
+Cooling 89 (91 with any value other than −1), Heat 45, PV 46. With a positive valid raw reading: 146, 102, 65, 46. EX
+columns: 0, 11, 25, 0.
+
+**E^del split per evaluation year** (cells; buildings):
+- **E^del-col** (EX columns): Cooling 96,173–96,624 cells (11 buildings); Heat 218,576–219,598 (25). Electricity and
+  PV: none.
+  - No version holds an EX column: V0 has −1, and V1–V3 set code-4 cells to NaN (check
+    `ex_absent_from_every_version` = true). So no training version can forecast these series (D43 open point).
+- **E^del-cell** (code-4 cells in other columns), inside the fold's universe:
+  - Electricity: 0 (2017), 4, 2, 5, 2, 16 (2018–2022).
+  - Cooling: 0 (2017), 1,591, 1,652, 1,257, 511, 597.
+  - Heat, PV: none.
+  - The 1 Electricity and 7 Cooling code-4 cells of 2017 are in buildings with no positive reading in 2014–2016.
+
+**Search subsets against the development-fold scope:** the fixed building subsets (D40 b) hold 1 Cooling and 4 Heat EX
+buildings, which no version has. In the run, the effective subsets are Electricity 42, Cooling 28, Heat 15, PV 14.

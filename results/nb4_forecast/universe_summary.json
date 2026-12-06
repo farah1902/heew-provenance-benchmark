@@ -1,0 +1,7 @@
+{
+ "definition": "D43: buildings with a positive valid raw reading in the fold's training years; same for every version; comparisons use the series present in all compared versions",
+ "checks": {
+  "ex_absent_from_every_version": true,
+  "universe_contains_present": true
+ }
+}
