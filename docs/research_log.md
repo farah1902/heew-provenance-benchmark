@@ -257,3 +257,13 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   every check but one: Heat CN02 at 8 % stopped short of its target in 2 of 5 seeds (redraw limit, 2014–2022
   years). Settings unchanged; the test phase reports such groups instead of failing (D36). The fill-method shares add
   up to 1 and the Wilcoxon table is filled (330 tests; with 5 seeds no p < 0.0625 is possible).
+- **Step 4 (NB3 test seeds, D37, F32):** `notebooks/NB3_test_seeds.ipynb` executed once (2026-12-06, 165 min;
+  2,045 checks true). Heat CN02 at 8 % stopped short of its target in 5 of 10 seeds (6.03–6.58 %; redraw limit, D36),
+  reported in `test_summary.json` and not repaired. D37 records the test seeds as spent. F32: the development-seed
+  pattern holds on the test seeds. C-HEEW beats the seasonal naive on gaps up to 24 h at every rate (p ≤ 0.020). It
+  is worse on gaps > 24 h in Heat and Electricity. The fill-method split traces most of that to the random draw
+  (Heat > 24 h at 8 %: 55.6 % of cells, FE 4.44 vs 1.52). A first draft of F32 overstated the dev/test agreement and
+  the ±1 h ranking in PV; both were checked against the files and corrected before the commit (7 of 216 C-snaive rows
+  and 7 of 81 C-lin rows change direction, all at small differences or test p ≥ 0.105 for C-snaive).
+  `docs/results_summary.md` has the new section "NB3 — test seeds 0–9" (built by a scratch script from the
+  `test_*` files, with a whole-result table added). Tab 5 now points to the test files.

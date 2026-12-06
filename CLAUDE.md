@@ -145,7 +145,7 @@ python -E -P -X utf8 tools/evaluation_sets.py
 # 8. NB3 injection, development seeds 100–104 (≈ 1.5 h; executed at commit 8fd13cd, do not re-run without reason)
 python -E -P -X utf8 tools/make_nb3_injection.py --phase dev
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_injection.ipynb --ExecutePreprocessor.timeout=14400
-# 9. NB3 test seeds 0–9, 2014–2022, RUN ONCE with the frozen settings (D36; spent afterwards, D37; ≈ 3 h)
+# 9. NB3 test seeds 0–9, 2014–2022, run once with the frozen settings (D36): executed 2026-12-06 (165 min); SPENT (D37), do not re-run
 python -E -P -X utf8 tools/make_nb3_injection.py --phase test
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_test_seeds.ipynb --ExecutePreprocessor.timeout=21600
 ```
