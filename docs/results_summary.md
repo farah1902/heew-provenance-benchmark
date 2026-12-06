@@ -985,6 +985,8 @@ allowed):
 `forward()` on a new window took as long as a fit, and allowing a damped trend did not change the forecasts on this
 series (AutoETS chose no trend).
 
+On this evidence MSTL + AutoETS was dropped (D42); Ridge is the classical baseline.
+
 **Chronos-Bolt timing check** (`chronos_timing_sample7*.json`, `tools/chronos_timing.py`; Tier A = Electricity and
 Cooling, every building and aggregate; development fold; day-ahead issued 23:00; V0; CPU, 8 threads, batch 256;
 7 issue days, 1,638 contexts; chronos-forecasting 1.5.3, transformers 4.49.0, torch 2.2.0):

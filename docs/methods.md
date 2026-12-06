@@ -391,7 +391,7 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
   - time per prediction = (notebook runtime − fits) / 50;
   - test folds: 5 seeds × 5 folds, fit time × training years / 3.
 - **Ridge**: the median time of one scikit-learn Ridge fit on a random 26,280 × 300 design.
-- **MSTL + AutoETS** (statsforecast 2.1.1): fit + 24-step forecast on BN002 Electricity (V0) for each season set ×
+- **MSTL + AutoETS** (statsforecast 2.1.1; the model was dropped in D42 on this evidence): fit + 24-step forecast on BN002 Electricity (V0) for each season set ×
   window × damped option of D38 item 7. One fit per series and issue time: 365 per year day-ahead, 8,760 for h = 1.
 - **Chronos-Bolt**: from the timing check below.
 - **N-HiTS and PatchTST**: fit counts only.

@@ -2,7 +2,7 @@
 
 `docs/research_guide.md` is the master spec (playbook phase P2). Every later phase follows it. Any deviation is recorded in `docs/decisions.md` and tagged `[guide deviation]`.
 
-**Status:** v1.9 (2026-12-06): v1.8 with D41 (R5 unchanged; candidate gross-fault rules rejected; BN139 sensitivity pre-stated for NB5) in §15. v1.8 (2026-12-06): v1.7 with D36 (NB3 settings 1–14 frozen before the test seeds; main result B also split by C-HEEW fill method; C-HEEW's VRR on code-3 cells is close to circular on HEEW) in §11. v1.7 (2026-12-06): v1.6 with D34 (every model, whatever its training version, is scored on $\mathcal{E}^{\text{rep}}$ and $\mathcal{E}^{\text{del}}$ against the raw value) in §2, §7 and §12, and D35 (one PV daytime definition, the NB3 climatology, also for the PV nMAE of Eq. 7) in §6, §11 and §12. v1.6 (2026-12-05): v1.5 with D30 (evaluation set $\mathcal{E}^{\text{rep}}$; H2 split into (a) top 1 % and (b) replaced readings) in §2, §7 and §12, D31 (the valid-reading removal rate VRR replaces the false-outlier rate) in §11, §12, §16 and §17, D32 (fill error as main results A and B; truth > 0; PV daytime; realised rates) in §11 and §12, and D33 (holiday tag: targeted placement rule) in §11. v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
+**Status:** v1.9 (2026-12-06): v1.8 with D41 (R5 unchanged; candidate gross-fault rules rejected; BN139 sensitivity pre-stated for NB5) in §15, and D42 (MSTL + AutoETS dropped; Ridge is the classical baseline) in §8 and §15. v1.8 (2026-12-06): v1.7 with D36 (NB3 settings 1–14 frozen before the test seeds; main result B also split by C-HEEW fill method; C-HEEW's VRR on code-3 cells is close to circular on HEEW) in §11. v1.7 (2026-12-06): v1.6 with D34 (every model, whatever its training version, is scored on $\mathcal{E}^{\text{rep}}$ and $\mathcal{E}^{\text{del}}$ against the raw value) in §2, §7 and §12, and D35 (one PV daytime definition, the NB3 climatology, also for the PV nMAE of Eq. 7) in §6, §11 and §12. v1.6 (2026-12-05): v1.5 with D30 (evaluation set $\mathcal{E}^{\text{rep}}$; H2 split into (a) top 1 % and (b) replaced readings) in §2, §7 and §12, D31 (the valid-reading removal rate VRR replaces the false-outlier rate) in §11, §12, §16 and §17, D32 (fill error as main results A and B; truth > 0; PV daytime; realised rates) in §11 and §12, and D33 (holiday tag: targeted placement rule) in §11. v1.5 (2026-12-05): v1.4 with D28 (C-BDG2 without the MAD guard; D24 superseded) in §7 and §11, and D29 (NB3: nested masks, development seeds inject in 2014–2017 only, hard cases as tags, fill error on common cells) in §11. v1.4 (2026-12-05): v1.3 with D23 (C-BDG2 and V3 = BDG2's released cleaning, S-H-ESD outliers only), D24 (MAD guard for near-constant columns), D25 (how the C-BDG2 gate is checked) and D26 (region totals: V0 vs V2 on Magg) applied in §3, §7 and the §11 cleaner table. v1.3 (2026-12-05): v1.2 with D19 (gap hours G leave the truth set; C is not assigned to G hours), D20 (excluded members EX in aggregates; aggregate truth Magg; the V1 aggregate fold rule), D21 (R5 unchanged) and D22 (V3 = BDG2's cleaning as coded, C-BDG2) applied in §5, §6 (Eq. 2, Eq. 3c) and §7. v1.2 (2026-12-05): v1.1 with the definition of an active building (D15) and the campus-dip flag C (D17) applied in §5, §6 (Eq. 2, Eq. 3c) and §7 (data-version and evaluation-set tables). v1.1 (2026-12-05): v1.0 (2026-12-04) with D15 (boundary-hour flag B) and D16 (fill-method groups, H1b) applied in §2, §5, §6 and §10. Phase P0 (audit) and P1 (topic choice) are complete. Sources: `HEEW_audit.md` (the audit), `HEEW_verdict.md` (the go/no-go decision) and the topic discussion in the project.
 
 ---
 
@@ -278,13 +278,12 @@ Excluded:
 - Calendar: hour, weekday, month, holiday flag (ASU academic calendar if obtainable, otherwise US federal holidays).
 - Observed weather, used as a perfect forecast. This is stated as a limitation and applied equally to every model.
 
-**Models** (playbook rule 8: classical + deep + the sub-field's standard tool):
+**Models** (playbook rule 8: classical + deep + the sub-field's standard tool; MSTL + AutoETS was dropped in D42, too slow per series and issue time):
 
 | Model | Family | Tool |
 |---|---|---|
 | Seasonal naive, daily and weekly | baseline | own code |
-| MSTL + AutoETS | classical statistical | `statsforecast` |
-| Ridge regression on calendar + weather + lags (Tao-style vanilla) | practitioner baseline | `scikit-learn` |
+| Ridge regression on calendar + weather + lags (Tao's vanilla benchmark) | classical baseline (D42) | `scikit-learn` |
 | LightGBM, global across series | the field's standard tool (the GEPIII winners used GBDTs) | `lightgbm` 4.6.0 (pinned) |
 | N-HiTS | deep, MLP | `neuralforecast` |
 | PatchTST | deep, Transformer | `neuralforecast` |
@@ -409,7 +408,7 @@ The purpose is to obtain **known truth** for filled cells. HEEW's real filled ce
 
 ## 15. Baselines, ablations, generalisation
 
-- **Baselines:** seasonal naive (the floor), MSTL-ETS (classical), Ridge (practitioner), LightGBM (the sub-field's standard). The deep models are N-HiTS and PatchTST.
+- **Baselines:** seasonal naive (the floor), Ridge on Tao's vanilla benchmark terms (classical; MSTL + AutoETS dropped, D42), LightGBM (the sub-field's standard). The deep models are N-HiTS and PatchTST.
 - **Ablations and controls:**
   - (a) Training-only vs evaluation-only contamination (the factorial cells in §7).
   - (b) Input-only contamination.

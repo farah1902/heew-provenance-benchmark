@@ -359,3 +359,6 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   - F29 gets rule B's IQR = 0 failure as a third instance of scale collapse.
   - F33: BN139's status is undetermined, and the V1 penalty there is evaluation contamination.
   - The BN139 sensitivity check for NB5 is pre-stated (guide v1.9, §15 (g)).
+- **Step 2 (D42, guide deviation):** MSTL + AutoETS dropped on the D40 timing evidence (about 966 h for day-ahead
+  alone; the annual-season option was invalid). Ridge on Tao's vanilla benchmark terms is the classical baseline.
+  Guide §8 and §15 updated.

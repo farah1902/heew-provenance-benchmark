@@ -884,3 +884,20 @@ Template:
   undetermined.
 - **Guide changes (v1.9):** §15 (control (g): BN139 sensitivity).
 - **Evidence:** F33 (revised), F34; `results/gross_faults/`.
+
+### D42 — MSTL + AutoETS dropped; Ridge (Tao's vanilla benchmark) is the classical baseline [guide deviation, method, NB4]
+- **Request or reason:** the author's decision on D40 open point 1 (2026-12-06).
+- **Decision:**
+  1. **MSTL + AutoETS is dropped** from NB4–NB6. The timing evidence (D40; `results/nb4_forecast/compute_estimate.json|csv`):
+     - Each series and issue time needs its own decomposition, because `forward()` costs as much as a fit.
+     - With seasons (24, 168), one fit + 24-step forecast took 0.23–3.3 s on BN002 Electricity (windows of 4–52
+       weeks). Projected: about 966 h for day-ahead alone on the development fold, and 24,154 h for both horizons.
+     - The annual-season option (24, 168, 8,766) was invalid: windows of ≤ 52 weeks hold fewer than two annual
+       periods. statsforecast ran it anyway, at 1.1–107 s per fit.
+  2. **Ridge regression on Tao's vanilla benchmark terms is the classical baseline** (playbook rule 8: classical +
+     deep + the sub-field's standard tool). It is fitted per series. Its terms and search follow D38 item 7.
+- **Alternatives considered:** MSTL + AutoETS day-ahead only, with the search on a subsample of issue days. Not
+  taken: still about 966 h for one horizon, and h = 1 would have no classical model.
+- **Guide changes (v1.9):** §8 (models table), §15 (baselines).
+- **Evidence:** D40 (open point 1); `results_summary.md`, "NB4 — search subsets, compute estimate and Chronos-Bolt
+  timing".
