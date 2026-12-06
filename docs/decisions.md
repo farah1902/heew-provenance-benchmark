@@ -516,7 +516,8 @@ Template:
     C. Truth = the sum of the members' raw values.
   - **H2** (guide §2): models trained on V0 under-predict, compared with models trained on V1 or V2, (a) the top 1 %
     of M = 1 cells and (b) the E^rep cells. Both are tested; (b) is the direct test of the replaced peaks.
-- **Open point for the author (not settled here):** H2(b) needs V0-trained models scored on E^rep, but E^rep is
+- **Open point for the author (settled by [D34](#d34), 2026-12-06: every training version is scored on E^rep and E^del
+  against raw values):** H2(b) needs V0-trained models scored on E^rep, but E^rep is
   "scored only for models trained on V1 or V2, like E^del". The guide keeps both statements; NB4/NB5 need one rule
   before any model is scored. (The same tension exists for E^del: "scored only for models trained on V1 or V2" in
   §7, "MAE on E^del" under the effect of training on V0 in §12.)
@@ -610,3 +611,13 @@ Template:
   H 192 / 554 / 2,893. **Targeted placement at 0.5 % for all four variables; none at 2 % and 8 %.** After targeting,
   pooled holiday gaps at 0.5 %: E 200, PV 263, C 237, H 257 (each seed ≥ 40); the targeted matrices are at
   0.503–0.854 % of the eligible cells. The mask-only count made before the run gave the same pooled numbers.
+<a id="d34"></a>
+### D34 — Every model is scored on E^rep and E^del against the raw value, whatever its training version [guide deviation] [evaluation, NB4, NB5]
+- **Request or reason:** author's decision (2026-12-06) on the open point of D30.
+- **Change:** every model, whatever its training version (V0, V1, V2, V3), is scored on E^rep and on E^del against the
+  raw value, never against published values. The guide's "scored only for models trained on V1 or V2" is removed
+  (§7 table, rows E^del and E^rep; §12; H2(b)). H2(b) therefore compares V0- with V1/V2-trained models on the same
+  E^rep cells and raw truth.
+- **Supersedes:** the open point of D30; the E^del row of guide §7 (v1.0–v1.6).
+- **Guide changes (v1.7):** §2 (H2b), §7 (evaluation-set table), §12 (effect of training on V0).
+- **Code:** none yet (NB4 scores models; `tools/make_nb4_forecast.py` from D38).

@@ -236,3 +236,9 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   Frozen-settings list in `docs/methods.md`. Test seeds 0–9 not run.
 - **Stopped:** for the author's review. Open: H2(b) vs "E^rep scored only for V1/V2" (D30); confirm the frozen NB3
   settings; PV daytime definition for Eq. 7 (D32, proposed).
+## 2026-12-06 — D34–D36 (scoring rule, PV daytime, NB3 settings frozen); NB3 test seeds 0–9; NB4 design and smoke test
+- **Asked:** score every training version on E^rep and E^del against raw values; one PV daytime definition; confirm
+  the NB3 settings 1–13 plus 14 (result B split by C-HEEW fill method); run the NB3 test seeds 0–9 once and record
+  them spent; start NB4 on the development fold (design as a proposed decision; LightGBM smoke test). Test folds
+  2018–2022 not run.
+- **Step 1 (D34):** guide v1.7: H2(b), §7 E^del and E^rep rows, §12. D30's open point marked settled.

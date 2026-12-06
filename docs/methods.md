@@ -258,3 +258,5 @@ seeds 0–9, D08).**
     years and the injection years (D31).
 12. Reporting: per seed FE mean and median, coverage, VRR, realised rate; pooled as mean ± s.d. over seeds (test
     seeds: also the Wilcoxon test across seeds, guide §11).
+**Scoring of E^rep and E^del (D34).** Every model, whatever its training version (V0–V3), is scored on E^rep and
+E^del against the raw value; never against published values.
