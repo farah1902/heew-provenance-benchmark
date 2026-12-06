@@ -3,8 +3,9 @@
 (Tier A/B), building and aggregate level, h = 1 and day-ahead, trained on V0, V1 and V2. Test folds are never run.
 
 A unit = (model family, variable, level, horizon, version). Units run cheapest first (naive, Ridge, LightGBM) and are
-skipped when finished (resumable); LightGBM also resumes inside a unit (each search configuration and each refit
-seed is saved). Every array is cut at 2017-12-31 23:00, so no value of 2018-2022 can enter (checked).
+skipped when finished with the same settings hash and the same input hash (D47: a hash of the unit's input arrays;
+resumable); LightGBM also resumes inside a unit (each search configuration and each refit seed is saved, with the
+input hash; progress made on other inputs is set aside as *.stale.json). Every array is cut at 2017-12-31 23:00, so no value of 2018-2022 can enter (checked).
 
 Series (D43): the fold's universe present in the version (universe_series.csv.gz) with an own-version scale.
 Search (D40 b, D44): buildings on the fixed 30 % subset, aggregates on all series; the selected configuration is the
@@ -23,6 +24,8 @@ all series with seeds 0-2; Ridge and the naives are deterministic.
 Outputs: predictions (kW etc., 2017) in data/interim/nb4_dev/pred/ (git-ignored); one JSON per unit in
 results/nb4_forecast/dev/runs/. Scores: tools/nb4_dev_report.py.
 Run from the repo root: python -E -P -X utf8 tools/nb4_dev_run.py [--families naive,ridge,lgbm] [--quick]
+[--stamp-input-hashes] (writes the input hash into finished units that lack one, from the current version files,
+and runs nothing; used once, before the D47 rebuild, on the files the units were run on)
 (--quick: PV aggregate, 2 configurations, 50 rounds, seed 0, into data/interim/nb4_dev_quick/; a code check.)
 """
 import argparse
@@ -48,6 +51,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,ridge,lgbm")
 ap.add_argument("--vars", default="E,C,H,PV")
 ap.add_argument("--quick", action="store_true")
+ap.add_argument("--stamp-input-hashes", action="store_true",
+                help="D47: write the input hash into finished units (and LightGBM progress) without running anything")
+ap.add_argument("--dry-run", action="store_true",
+                help="D47: list the units that would run (new, or settings / input hash changed) and write "
+                     "WORK/rerun_plan.csv; runs nothing")
 args = ap.parse_args()
 
 FAMILIES = args.families.split(",")
@@ -105,6 +113,17 @@ def unit_data(k: str, level: str, V: str) -> dict:
 
 def key_of(fam, k, level, hz, V):
     return f"{fam}_{k}_{level}_{hz}_{V}"
+
+
+def input_hash(D) -> str:
+    """D47: hash of a unit's input arrays (series names, search names, values, target mask, weather, own scale), cut at
+    2017-12-31 23:00. A finished unit is rerun only when this hash (or the settings hash) changes."""
+    h = hashlib.sha256(json.dumps([list(D["names"]), list(D["sub"])]).encode())
+    for a in (D["x"], D["ok"], D["w"], D["own"]):
+        a = np.ascontiguousarray(a)
+        h.update(f"{a.dtype.str}|{a.shape}|".encode())
+        h.update(a.tobytes())
+    return h.hexdigest()[:16]
 
 
 def settings_hash(d) -> str:
@@ -208,7 +227,11 @@ def run_lgbm(k, level, hz, V, D, key):
                 num_threads=THREADS)
     CONFIGS = fc.lgbm_configs(N_CONFIGS, seed=38)
     prog_path = PROG / f"{key}.progress.json"
-    prog = json.loads(prog_path.read_text()) if prog_path.exists() else dict(search={}, refits={})
+    prog = json.loads(prog_path.read_text()) if prog_path.exists() else {}
+    if prog.get("input_hash") != D["input_hash"]:                       # D47: progress of other inputs is discarded
+        if prog_path.exists():
+            prog_path.replace(prog_path.with_suffix(".stale.json"))
+        prog = dict(search={}, refits={}, input_hash=D["input_hash"])
 
     def build(idx):
         out = {}
@@ -280,6 +303,7 @@ def run_lgbm(k, level, hz, V, D, key):
 # ---------------------------------------------------------------------------------------------------- loop
 VERSIONS_INFO = dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__)
 T_START = time.perf_counter()
+PLAN = []
 for fam in FAMILIES:
     for k in VARS:
         for V in VERSIONS:
@@ -291,12 +315,36 @@ for fam in FAMILIES:
                                     archive=ARCHIVE_SHA256[:16])
                     h = settings_hash(settings)
                     js = RUNS / f"{key}.json"
-                    if js.exists() and json.loads(js.read_text()).get("settings_hash") == h:
-                        continue
+                    old = json.loads(js.read_text()) if js.exists() else {}
                     D = unit_data(k, level, V)
+                    D["input_hash"] = ih = input_hash(D)
+                    if args.stamp_input_hashes:                                 # D47: record, run nothing
+                        if old.get("settings_hash") == h and "input_hash" not in old:
+                            old.update(input_hash=ih, input_hash_stamped_after_run=True)
+                            js.write_text(json.dumps(old, indent=1, default=float))
+                            print(f"{key}: stamped {ih}", flush=True)
+                        pp = PROG / f"{key}.progress.json"
+                        if fam == "lgbm" and pp.exists():
+                            pg = json.loads(pp.read_text())
+                            if "input_hash" not in pg:
+                                pg["input_hash"] = ih
+                                pp.write_text(json.dumps(pg, indent=1))
+                                print(f"{key}: progress stamped {ih}", flush=True)
+                        continue
+                    if old.get("settings_hash") == h and old.get("input_hash") == ih:
+                        PLAN.append(dict(unit=key, family=fam, variable=k, level=level, horizon=hz, version=V,
+                                         status="keep", input_hash_old=old.get("input_hash"), input_hash_new=ih))
+                        continue
+                    PLAN.append(dict(unit=key, family=fam, variable=k, level=level, horizon=hz, version=V,
+                                     status="rerun" if old else "new", input_hash_old=old.get("input_hash"),
+                                     input_hash_new=ih, n_series_old=old.get("n_series"), n_series_new=len(D["names"])))
+                    if args.dry_run:
+                        continue
+                    if old:
+                        print(f"{key}: rerun (input hash {old.get('input_hash')} -> {ih})", flush=True)
                     if not D["names"]:
-                        js.write_text(json.dumps(dict(key=key, settings=settings, settings_hash=h, n_series=0,
-                                                      dropped=D["dropped"]), indent=1))
+                        js.write_text(json.dumps(dict(key=key, settings=settings, settings_hash=h, input_hash=ih,
+                                                      n_series=0, dropped=D["dropped"]), indent=1))
                         continue
                     t0 = time.perf_counter()
                     print(f"{key}: {len(D['names'])} series, search {len(D['sub'])}", flush=True)
@@ -309,11 +357,16 @@ for fam in FAMILIES:
                         VERSIONS_INFO["lightgbm"] = lgb.__version__
                         res = run_lgbm(k, level, hz, V, D, key)
                     rt = time.perf_counter() - t0
-                    js.write_text(json.dumps(dict(key=key, settings=settings, settings_hash=h,
+                    js.write_text(json.dumps(dict(key=key, settings=settings, settings_hash=h, input_hash=ih,
                                                   n_series=len(D["names"]), n_search=len(D["sub"]),
                                                   names=D["names"], search_names=D["sub"], dropped=D["dropped"],
                                                   runtime_s=rt, backend=f"local CPU ({platform.processor()}), "
                                                   f"{THREADS} threads", versions=VERSIONS_INFO,
                                                   test_years_used=[], **res), indent=1, default=float))
                     print(f"{key}: done in {rt:.0f} s", flush=True)
+if args.dry_run:
+    pl = pd.DataFrame(PLAN)
+    pl.to_csv(WORK / "rerun_plan.csv", index=False)
+    print(pl.groupby(["family", "status"]).size().to_string())
+    print(pl[pl.status != "keep"].unit.tolist())
 print(f"loop finished in {time.perf_counter() - T_START:.0f} s")
