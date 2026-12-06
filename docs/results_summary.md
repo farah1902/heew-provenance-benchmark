@@ -334,7 +334,7 @@ VRR in 2014–2017 at 8 % (mean over seeds): E C-HEEW 0.170 % (M = 1 0.000 %, co
 
 ## NB3 — test seeds 0–9, run once (D36, D37)
 
-Source: `results/nb3_injection/test_*` (NB3 test-seed run 2026-12-06; 2045 checks true; runtime 165 min). Seeds 0–9, injection years 2014–2022, frozen settings 1–14 (D36). Pooled = mean ± sample s.d. over the 10 seeds of the per-seed value. Wilcoxon: paired signed-rank test across seeds on the per-seed FE mean, two-sided; cell = p (seeds where C-HEEW is lower / seeds); no multiplicity correction (594 tests in `test_wilcoxon.csv`, FE mean and FE median). **The test seeds are spent (D37).**
+Source: `results/nb3_injection/test_*` (NB3 test-seed run 2026-12-06; 2045 checks true; runtime 165 min). Seeds 0–9, injection years 2014–2022, frozen settings 1–14 (D36). Pooled = mean ± sample s.d. over the 10 seeds of the per-seed value. Wilcoxon: paired signed-rank test across seeds on the per-seed FE mean, two-sided; cell = p (seeds where C-HEEW is lower / seeds); no multiplicity correction (594 tests in `test_wilcoxon.csv`, FE mean and FE median; Holm-adjusted p in the post-hoc subsection at the end of this section, D39). **The test seeds are spent (D37).**
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -692,6 +692,93 @@ Source: `results/nb3_injection/test_*` (NB3 test-seed run 2026-12-06; 2045 check
 | Electricity | 0.5 % | 61 | 0.558 ± 0.561 | 1.650 ± 0.622 | 0.803 ± 0.693 | 1.272 ± 0.353 | 2.000 ± 0.400 |
 | Heat | 0.5 % | 53 | 0.457 ± 0.226 | 1.904 ± 1.706 | 0.485 ± 0.267 | 2.046 ± 1.573 | 3.642 ± 1.596 |
 | PV | 0.5 % | 74 | 1.116 ± 0.916 | 1.388 ± 1.915 | 1.093 ± 1.026 | 1.307 ± 1.131 | 0.785 ± 0.649 |
+
+### NB3 test seeds — post-hoc reporting (D39; NB3 settings unchanged, D37)
+
+Source: `tools/nb3_posthoc.py` (2026-12-06; 14 of 14 checks true; reads the saved `test_*` files and NB1's per-cell labels; no mask re-drawn). **Post-hoc reporting.**
+
+**1. Holm-adjusted p-values** (`posthoc_wilcoxon_holm.csv`: every test-seed Wilcoxon with p and p_holm side by side). Family = comparison × rate × result, across variables, bins (including the pooled bin) and cell subsets; FE-mean and FE-median tests are separate families; tests with p = NaN (all differences 0) are not counted. With 10 seeds the smallest possible two-sided p is 2/1024 = 0.00195, so a family of m tests cannot reach Holm-adjusted p < 0.05 when m ≥ 26.
+
+| Family (comparison, rate, result) | Statistic | Tests | Raw p < 0.05 | Holm p < 0.05 | Smallest Holm p |
+|---|---|---|---|---|---|
+| C-HEEW vs C-snaive, 0.5 %, A | FE mean | 27 | 27 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 0.5 %, A | FE median | 27 | 20 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 2 %, A | FE mean | 27 | 27 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 2 %, A | FE median | 27 | 22 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 8 %, A | FE mean | 27 | 27 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 8 %, A | FE median | 27 | 25 | 0 | 0.053 |
+| C-HEEW vs C-snaive, 0.5 %, B | FE mean | 45 | 41 | 0 | 0.088 |
+| C-HEEW vs C-snaive, 0.5 %, B | FE median | 45 | 32 | 0 | 0.088 |
+| C-HEEW vs C-snaive, 2 %, B | FE mean | 45 | 38 | 0 | 0.088 |
+| C-HEEW vs C-snaive, 2 %, B | FE median | 44 | 37 | 0 | 0.086 |
+| C-HEEW vs C-snaive, 8 %, B | FE mean | 45 | 43 | 0 | 0.088 |
+| C-HEEW vs C-snaive, 8 %, B | FE median | 44 | 42 | 0 | 0.086 |
+| C-HEEW vs C-lin, 0.5 %, A | FE mean | 27 | 16 | 0 | 0.053 |
+| C-HEEW vs C-lin, 0.5 %, A | FE median | 26 | 17 | 0 | 0.051 |
+| C-HEEW vs C-lin, 2 %, A | FE mean | 27 | 23 | 0 | 0.053 |
+| C-HEEW vs C-lin, 2 %, A | FE median | 26 | 19 | 0 | 0.051 |
+| C-HEEW vs C-lin, 8 %, A | FE mean | 27 | 25 | 0 | 0.053 |
+| C-HEEW vs C-lin, 8 %, A | FE median | 24 | 20 | 18 | 0.047 |
+
+Every test with Holm p < 0.05 (18) is in the family C-HEEW vs C-lin, 8 %, result A, FE median (24 tests with a p; floor 24 × 0.00195 = 0.047). Rows: Cooling all cells, 2–3 h (C-HEEW higher, 0/10); Cooling all cells, 1–3 h pooled (C-HEEW higher, 0/10); Cooling truth > 0, 2–3 h (C-HEEW higher, 0/10); Cooling truth > 0, 1–3 h pooled (C-HEEW higher, 0/10); Electricity all cells, 2–3 h (C-HEEW higher, 0/10); Electricity all cells, 1–3 h pooled (C-HEEW higher, 0/10); Electricity truth > 0, 2–3 h (C-HEEW higher, 0/10); Electricity truth > 0, 1–3 h pooled (C-HEEW higher, 0/10); Heat all cells, 2–3 h (C-HEEW higher, 0/10); Heat truth > 0, 2–3 h (C-HEEW higher, 0/10); Heat truth > 0, 1–3 h pooled (C-HEEW higher, 0/10); PV all cells, 1 h (C-HEEW lower, 10/10); PV all cells, 2–3 h (C-HEEW lower, 10/10); PV all cells, 1–3 h pooled (C-HEEW lower, 10/10); PV daytime, 2–3 h (C-HEEW lower, 10/10); PV daytime, 1–3 h pooled (C-HEEW lower, 10/10); PV truth > 0, 2–3 h (C-HEEW lower, 10/10); PV truth > 0, 1–3 h pooled (C-HEEW lower, 10/10).
+
+**2. Counterfactual decomposition of result B** (all cells; FE mean ± s.d. over seeds 0–9; `posthoc_decomposition_pooled.csv`, per seed in `posthoc_decomposition.csv`). C-HEEW* = C-HEEW with its random-draw cells replaced by C-snaive's values on the same cells; C-HEEW** = with its ±24/168/720 h interpolated cells replaced; C-HEEW*** = both replaced. Share closed = (C-HEEW − C-HEEW*) / (C-HEEW − C-snaive), from the seed means; the group contributions add up exactly to the gap (the remainder is the ±1 h group). Exact: the per-seed FE of C-HEEW and C-snaive are rebuilt from the method groups to < 1e-9.
+
+| Variable | Bin | Rate | C-snaive | C-HEEW | C-HEEW* (random draw replaced) | Share closed | C-HEEW** (±24/168/720 h replaced) | Share closed | C-HEEW*** (both) | Share closed | Random-draw cells | Seeds with C-HEEW > C-snaive |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Electricity | > 24 h | 0.5 % | 1.177 ± 0.187 | 1.585 ± 0.288 | 1.263 ± 0.124 | 79 % | 1.496 ± 0.267 | 22 % | – | – | 14.8 % ± 8.0 % | 10/10 |
+| Electricity | > 24 h | 2 % | 1.362 ± 0.351 | 1.612 ± 0.212 | 1.296 ± 0.150 | 126 % | 1.674 ± 0.354 | -25 % | – | – | 14.6 % ± 3.5 % | 8/10 |
+| Electricity | > 24 h | 8 % | 1.337 ± 0.135 | 1.464 ± 0.049 | 1.267 ± 0.054 | 155 % | 1.529 ± 0.101 | -51 % | – | – | 9.6 % ± 1.7 % | 8/10 |
+| Heat | > 24 h | 0.5 % | 1.965 ± 1.270 | 3.560 ± 1.383 | 2.037 ± 1.068 | 95 % | 3.485 ± 1.404 | 5 % | 1.962 ± 1.266 | 100 % | 63.3 % ± 4.7 % | 10/10 |
+| Heat | > 24 h | 2 % | 1.600 ± 0.928 | 3.368 ± 0.778 | 1.644 ± 0.641 | 98 % | 3.321 ± 0.836 | 3 % | 1.597 ± 0.924 | 100 % | 62.2 % ± 9.9 % | 9/10 |
+| Heat | > 24 h | 8 % | 1.221 ± 0.445 | 2.958 ± 0.621 | 1.301 ± 0.301 | 95 % | 2.874 ± 0.514 | 5 % | 1.217 ± 0.442 | 100 % | 55.7 % ± 13.9 % | 9/10 |
+| Heat | all bins | 0.5 % | 1.451 ± 0.446 | 2.348 ± 1.033 | 1.346 ± 0.581 | 112 % | 2.390 ± 0.809 | -5 % | 1.388 ± 0.442 | 107 % | 39.8 % ± 12.3 % | 8/10 |
+| Heat | all bins | 2 % | 1.228 ± 0.311 | 2.134 ± 0.699 | 1.084 ± 0.363 | 116 % | 2.205 ± 0.600 | -8 % | 1.155 ± 0.323 | 108 % | 38.3 % ± 12.9 % | 9/10 |
+| Heat | all bins | 8 % | 0.991 ± 0.083 | 1.304 ± 0.401 | 0.719 ± 0.126 | 187 % | 1.468 ± 0.350 | -53 % | 0.883 ± 0.086 | 135 % | 19.7 % ± 8.0 % | 8/10 |
+
+A share above 100 % means C-HEEW* is below C-snaive; a negative share means that group's C-HEEW fills are better than C-snaive's on the same cells.
+
+**3. Random-draw share: real HEEW fills vs the injection** (`posthoc_random_draw_share.csv`). Real: building columns, published codes 1–3 (NB1 per-cell TCCA labels); a real gap is a contiguous run of codes 1–3 in one column; bin = the run's length. Injection: 8 %, test seeds, buildings with an NB3 scale, share of the injected cells (mean ± s.d. over seeds; −1 cells ≤ 0.2 % of the denominator). Cell share = the bin's share of the variable's filled (real) or injected cells.
+
+| Variable | Bin | Real: random-draw share | Real: cell share | Injection 8 %: random-draw share | Injection 8 %: cell share |
+|---|---|---|---|---|---|
+| Electricity | 1 | 1.07 % (1,496 cells) | 3.0 % | 0.00 % ± 0.00 % | 1.8 % |
+| Electricity | 2-3 | 10.32 % (3,420 cells) | 6.8 % | 0.24 % ± 0.38 % | 1.8 % |
+| Electricity | 4-24 | 42.35 % (26,369 cells) | 52.8 % | 0.20 % ± 0.03 % | 56.4 % |
+| Electricity | >24 | 66.39 % (18,647 cells) | 37.3 % | 9.56 % ± 1.70 % | 40.0 % |
+| Electricity | all bins | 47.90 % (49,932 cells) | 100.0 % | 3.95 % ± 0.75 % | 100.0 % |
+| PV | 1 | 0.00 % (673 cells) | 4.1 % | 0.01 % ± 0.00 % | 10.2 % |
+| PV | 2-3 | 11.65 % (1,596 cells) | 9.8 % | 0.16 % ± 0.24 % | 9.8 % |
+| PV | 4-24 | 42.41 % (13,168 cells) | 81.1 % | 0.23 % ± 0.26 % | 71.9 % |
+| PV | >24 | 26.93 % (791 cells) | 4.9 % | 0.21 % ± 0.17 % | 8.1 % |
+| PV | all bins | 36.87 % (16,228 cells) | 100.0 % | 0.20 % ± 0.17 % | 100.0 % |
+| Cooling | 1 | 7.90 % (3,836 cells) | 4.7 % | 0.01 % ± 0.01 % | 3.1 % |
+| Cooling | 2-3 | 22.20 % (6,509 cells) | 8.0 % | 0.10 % ± 0.03 % | 6.1 % |
+| Cooling | 4-24 | 38.57 % (47,847 cells) | 59.0 % | 0.16 % ± 0.02 % | 54.2 % |
+| Cooling | >24 | 42.83 % (22,876 cells) | 28.2 % | 4.45 % ± 2.09 % | 36.6 % |
+| Cooling | all bins | 37.01 % (81,068 cells) | 100.0 % | 1.74 % ± 0.84 % | 100.0 % |
+| Heat | 1 | 0.03 % (3,273 cells) | 5.7 % | 0.02 % ± 0.04 % | 8.0 % |
+| Heat | 2-3 | 8.02 % (4,501 cells) | 7.8 % | 0.04 % ± 0.03 % | 7.1 % |
+| Heat | 4-24 | 31.09 % (33,601 cells) | 58.0 % | 0.06 % ± 0.03 % | 51.7 % |
+| Heat | >24 | 62.10 % (16,522 cells) | 28.5 % | 55.62 % ± 13.80 % | 33.2 % |
+| Heat | all bins | 36.39 % (57,897 cells) | 100.0 % | 19.65 % ± 8.00 % | 100.0 % |
+
+Counts for the candidate explanations (`posthoc_random_draw_checks.csv`; real fills unless stated):
+
+| Count | Electricity | PV | Cooling | Heat |
+|---|---|---|---|---|
+| Filled cells in runs > 720 h (real) | 24.5 % | 0.0 % | 6.8 % | 12.4 % |
+| Injected cells (8 %) in events > 720 h | 7.3 % | 0.0 % | 2.7 % | 28.7 % |
+| Random-draw cells: t + 720 h in the same run (gap ≥ 720 h ahead) | 36.3 % | 0.0 % | 18.7 % | 16.9 % |
+| Random-draw cells: t + 720 h another removed or missing cell | 58.5 % | 100.0 % | 77.2 % | 70.1 % |
+| Random-draw cells: t + 720 h beyond the series end | 5.0 % | 0.0 % | 1.3 % | 7.1 % |
+| Random-draw cells: t − 720 h before the series start | 0.2 % | 0.0 % | 2.8 % | 6.0 % |
+| Random-draw cells that are code 3 | 12.5 % | 100.0 % | 43.1 % | 92.9 % |
+| θ = 0 columns | 0 | 0 | 13 | 25 |
+| Random-draw cells in θ = 0 columns | 0.0 % | 0.0 % | 11.5 % | 0.0 % |
+| Random-draw cells (codes 1–3) | 23,915 | 5,983 | 30,001 | 21,069 |
+
+Random-draw share by code (all bins; cells): Electricity code 1 24.6 % (6,100), code 2 67.6 % (28,734), code 3 19.8 % (15,098); PV code 1 0.0 % (1,072), code 2 0.0 % (13), code 3 39.5 % (15,143); Cooling code 1 31.1 % (4,795), code 2 48.4 % (32,186), code 3 29.3 % (44,087); Heat code 1 47.0 % (3,205), code 2 0.0 % (2), code 3 35.8 % (54,690).
 
 ## VRR reference cells on HEEW (D31)
 

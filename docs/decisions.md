@@ -675,3 +675,27 @@ Template:
 - **Alternatives considered:** none; the run is the one D08 and D36 allow.
 - **Evidence:** `results/nb3_injection/test_summary.json` (`checks`, `targets_not_reached`), `test_injection.csv`.
   Numbers in `docs/results_summary.md` (section "NB3 — test seeds 0–9") and F32.
+
+### D39 — NB3 test seeds: post-hoc reporting (Holm, counterfactual decomposition, real random-draw share) [evaluation, NB3]
+- **Request or reason:** author's instruction (2026-12-06): three post-hoc additions to F32, labelled "post-hoc
+  reporting". They change no NB3 setting and re-draw no mask (D37 stands).
+- **Change:**
+  1. **Holm.** Every test-seed Wilcoxon gets a Holm-adjusted p-value within its family. A family is one comparison
+     (C-HEEW vs C-snaive, C-HEEW vs C-lin) × one rate × one result (A or B), across variables, length bins (including
+     the pooled bin) and cell subsets. Our reading: the FE-mean and FE-median tests are separate families, and tests
+     with p = NaN (all differences 0) are not counted. Raw and adjusted p are reported side by side. A claim of a
+     difference in F32 needs Holm p < 0.05.
+  2. **Counterfactual decomposition.** C-HEEW* is C-HEEW with its random-draw cells replaced by C-snaive's values on
+     the same cells, everything else unchanged. C-HEEW** replaces the ±24/168/720 h interpolated cells instead (Heat),
+     and C-HEEW*** replaces both. FE is a cell-pooled mean and the method groups split a bin's result-B cells, so
+     C-HEEW* follows exactly from the saved per-seed group means and cell counts (`test_fill_error_by_method.csv`).
+     Share closed = (C-HEEW − C-HEEW*) / (C-HEEW − C-snaive), computed from the seed means.
+  3. **Random-draw share, real vs injection.** Published HEEW codes 1–3 in building columns, with NB1's per-cell TCCA
+     labels. A real gap is a contiguous run of codes 1–3 in one column, binned 1 / 2–3 / 4–24 / > 24 h. It is put next
+     to the injection's share at 8 % (test seeds), with counts for the candidate explanations: gap length, removed
+     neighbours (codes 2–3), θ = 0 columns, and series edges.
+- **Alternatives considered:** one family across both statistics. It would double the family sizes and changes no
+  conclusion: no FE-mean test reaches Holm p < 0.05 either way.
+- **Evidence:** `results/nb3_injection/posthoc_*` (`tools/nb3_posthoc.py`, 14 checks true; Holm cross-checked against
+  statsmodels 0.15.0 to 1e-16). Finding F32 (revised).
+- **Code:** `tools/nb3_posthoc.py`.

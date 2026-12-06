@@ -112,8 +112,8 @@ results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
 results/nb2_versions/    NB2 outputs: flags G/B/C, drop check, version counts, EX, V1 folds, manifest, rebuild check
 results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D25 gate; D28 residual)
-results/nb3_injection/   NB3: gap model, source stretches, development seeds 100-104 (dev_*), test seeds 0-9 (test_*)
-                         (D27, D29, D31-D33, D36)
+results/nb3_injection/   NB3: gap model, source stretches, development seeds 100-104 (dev_*), test seeds 0-9 (test_*),
+                         post-hoc reporting (posthoc_*, D39) (D27, D29, D31-D33, D36, D37)
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
 paper/                   manuscript (P9)
 ```
@@ -148,6 +148,8 @@ python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace note
 # 9. NB3 test seeds 0–9, 2014–2022, run once with the frozen settings (D36): executed 2026-12-06 (165 min); SPENT (D37), do not re-run
 python -E -P -X utf8 tools/make_nb3_injection.py --phase test
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_test_seeds.ipynb --ExecutePreprocessor.timeout=21600
+# 9b. NB3 post-hoc reporting from the saved test files (D39; Holm, decomposition, real random-draw share; about 30 s)
+python -E -P -X utf8 tools/nb3_posthoc.py
 ```
 
 ## Environment notes

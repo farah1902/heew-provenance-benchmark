@@ -284,3 +284,28 @@ E^del against the raw value; never against published values.
 **PV daytime (D35).** One definition everywhere: the (month, hour) pairs where ≥ 50 % of the 2014–2016 M = 1 PV cells
 are > 0 (`results/nb3_injection/pv_daytime.csv`). Used for NB3's PV daytime fill error and for the PV daytime nMAE
 (Eq. 7) in NB4 and NB5.
+
+## NB3 test seeds — post-hoc reporting (D39; `tools/nb3_posthoc.py`)
+
+These additions read the saved test files only. No mask is re-drawn and no NB3 setting changes (D37).
+
+- **Holm.** For each family, sort its m non-NaN p-values in ascending order and set
+  p_holm(i) = max over j ≤ i of min(1, (m − j + 1) · p(j)). A family is one comparison × one rate × one result, across
+  variables, bins and subsets; FE-mean and FE-median tests form separate families. With 10 seeds the exact two-sided
+  Wilcoxon p is at least 2/2^10 = 0.00195, so p_holm ≥ m · 0.00195 for the smallest p, which is above 0.05 when
+  m ≥ 26.
+- **Counterfactual decomposition.** In a bin with result-B cells N = Σ n_g over the method groups g (±1 h;
+  ±24/168/720 h; random draw; −1 cells have no C-HEEW fill and are not result-B cells):
+  - FE_HEEW = Σ (n_g / N) · FE_HEEW,g and FE_snaive = Σ (n_g / N) · FE_snaive,g.
+  - Replacing group g's C-HEEW values by C-snaive's values gives FE* = FE_HEEW − (n_g / N)(FE_HEEW,g − FE_snaive,g).
+  - The contributions (n_g / N)(FE_HEEW,g − FE_snaive,g) add up to FE_HEEW − FE_snaive.
+  - The script rebuilds the saved per-seed FE of both cleaners from the groups (< 1e-9).
+- **Real random-draw share.** The share of label 5 (random draw) among published codes 1–3 in the 147 building columns,
+  per run-length bin of the run of codes 1–3. Random draws that produced −1 (codes 4–6) are outside codes 1–3 and
+  are counted separately.
+- **Classifying a real random draw.** TCCA fills in time order, so t − k is always present unless it falls before
+  the series start; a random draw means that for every k in (1, 24, 168, 720), t + k is still NaN or beyond the end.
+  Each random-draw cell is classified by t + 720 h:
+  - in the same run of TCCA-NaN cells (labels 1–5): the gap continues ≥ 720 h ahead;
+  - another TCCA-NaN cell: a removed or missing reading in another gap;
+  - beyond the series end, or (for t − 720) before the series start.

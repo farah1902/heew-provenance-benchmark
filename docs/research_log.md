@@ -267,3 +267,16 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   and 7 of 81 C-lin rows change direction, all at small differences or test p ≥ 0.105 for C-snaive).
   `docs/results_summary.md` has the new section "NB3 — test seeds 0–9" (built by a scratch script from the
   `test_*` files, with a whole-result table added). Tab 5 now points to the test files.
+- **NB3 post-hoc reporting (D39; F32 revised):** the author asked for three additions after the test seeds:
+  - **Holm.** No FE-mean test reaches Holm p < 0.05 (smallest 0.053 in result A, 0.088 in result B). With 10 seeds
+    the exact Wilcoxon floor is 0.00195, so this cannot happen in families of ≥ 26 tests. Only 18 FE-median tests
+    (C-HEEW vs C-lin, 8 %, result A) reach 0.047. F32 now states differences as seed counts and lists the 7 claims of
+    its first version that no longer hold.
+  - **Counterfactual.** Replacing C-HEEW's random draws by C-snaive closes 79–155 % of the Electricity > 24 h gap and
+    95–98 % of the Heat > 24 h gap. With the ±24/168/720 h fills also replaced, Heat equals C-snaive within 0.004.
+  - **Real vs injection.** The random draw makes 36–48 % of real fills against 0.2–19.7 % of injected cells, and the
+    real share is higher within every bin of ≥ 2 h. In 59–100 % of real random draws, the cell 720 h later was also
+    removed or missing (error codes in E and C, readings above θ in PV and H); the injection likely understates
+    C-HEEW's error on real fills.
+  - **Checks and timing.** `tools/nb3_posthoc.py` takes about 25 s, uses no mask and has 14 checks true. It ran while
+    the NB4 smoke test was executing, which adds a little load to the NB4 runtime measurement.

@@ -569,91 +569,120 @@ in `results/audit/` (see the research log, 2026-12-04).
     large s.d. across seeds.
 - **Paper:** §5 Results (RQ5), Tab 5 candidate; Discussion (F29 mechanism).
 
-### F32 — NB3 test seeds (0–9, 2014–2022): the development-seed pattern holds. C-HEEW fills gaps up to 24 h better than the weekly seasonal naive; it matches linear interpolation at 1 h and is worse at 2–3 h (except PV); it is worse than the seasonal naive on gaps > 24 h in Heat and Electricity. Its random draw explains most of that deficit — *strong* (fill errors and VRR, test seeds); *provisional* (mechanism readings)
-- **Evidence (`results/nb3_injection/test_*`, NB3 test run 2026-12-06, 2,045 checks true; seeds 0–9; mean ± s.d.
-  over seeds; paired Wilcoxon across seeds on the per-seed FE mean, two-sided, no multiplicity correction; with 10
-  seeds the smallest possible p is 0.002; tables in `docs/results_summary.md`):**
+### F32 — NB3 test seeds (0–9, 2014–2022): the development-seed pattern repeats in nearly every seed, but no FE-mean difference survives Holm correction. C-HEEW's excess error on gaps > 24 h in Heat and Electricity comes from its random draw, which real HEEW fills use far more often than the injected gaps — *strong* (directions across seeds; the decomposition is exact; counts); *provisional* (significance; readings)
+- **Revised 2026-12-06 (post-hoc reporting, D39):** Holm-adjusted p-values, the counterfactual decomposition and the
+  real-data random-draw share were added. Each difference is now stated as a count of seeds, and a difference is
+  called significant only at Holm-adjusted p < 0.05. The claims of the first version that no longer hold are listed
+  below. The NB3 settings and test files are unchanged (D37).
+- **Evidence (`results/nb3_injection/test_*`, NB3 test run 2026-12-06, 2,045 checks true; `posthoc_*`,
+  `tools/nb3_posthoc.py`, 14 checks true; seeds 0–9; mean ± s.d. over seeds; tables in `docs/results_summary.md`):**
   - **Realised rates:** 8 %: 7.985–8.014 % (mean per variable); 2 %: 2.004–2.074 %; 0.5 %: 0.515–0.599 % (max
     0.734 %, Heat). Heat CN02 at 8 % stopped short in 5 of 10 seeds (6.03–6.58 %; D37).
-  - **Main result A (gaps ≤ 3 h), 8 %, all cells, C-lin / C-snaive / C-HEEW:**
+  - **Statistics (post-hoc reporting):**
+    - Paired Wilcoxon across seeds, with Holm adjustment within each family (comparison × rate × result; across
+      variables, bins and subsets; FE-mean and FE-median tests in separate families).
+    - With 10 seeds the smallest possible p is 2/1024 = 0.00195, and the families have 24–45 tests. Holm-adjusted
+      p < 0.05 is therefore reachable only in a family of ≤ 25 tests.
+    - **No FE-mean test reaches Holm p < 0.05.** The smallest Holm p is 0.053 in the result-A families and 0.088
+      in the result-B families. Raw p < 0.05 held in 16–43 tests per family.
+    - **FE median:** 18 tests reach Holm p = 0.047, all in the family C-HEEW vs C-lin, 8 %, result A (24 tests with
+      a p). The C-HEEW median is above C-lin's at 2–3 h in Electricity, Cooling and Heat (0/10 seeds lower). It is
+      below at 1 h (all cells) and 2–3 h in PV (10/10).
+  - **Main result A (gaps ≤ 3 h), 8 %, all cells, FE mean C-lin / C-snaive / C-HEEW:**
     - **1 h:** E 0.436 / 1.173 / 0.382; PV 0.569 / 1.012 / 0.559; C 0.278 / 1.030 / 0.281; H 0.356 / 1.153 /
       0.333.
     - **2–3 h:** E 0.608 / 1.118 / 0.793; PV 0.901 / 1.018 / 0.724; C 0.362 / 0.993 / 0.519; H 0.395 / 1.123 /
       0.507.
-    - **C-HEEW vs C-snaive:** C-HEEW is lower in every result-A cell at every rate, p ≤ 0.014.
-    - **C-HEEW vs C-lin at 2–3 h:** C-HEEW is higher in E, C and H at every rate (0–1 of 10 seeds lower,
-      p ≤ 0.006). It is lower in PV (8–10 of 10, p ≤ 0.014).
-    - **C-HEEW vs C-lin at 1 h:** the difference is small. At 8 %: E 8/10 seeds lower, p = 0.020; PV 10/10,
-      p = 0.002; C 2/10, p = 0.064; H 9/10, p = 0.037. At 0.5 % no variable has p < 0.05.
-  - **Main result B (all gaps), 8 %, all cells, C-snaive / C-HEEW:**
-    - **4–24 h:** E 1.196 / 0.857; PV 0.993 / 0.685; C 0.951 / 0.541; H 0.853 / 0.463. C-HEEW is lower at every
-      rate and subset (p ≤ 0.020).
-    - **> 24 h:**
-      - E 1.337 / 1.464 (C-HEEW lower in 2/10 seeds, p = 0.027).
-      - H 1.221 / 2.958 (1/10, p = 0.004).
-      - PV 1.004 / 0.652 (10/10, p = 0.002).
-      - C 0.857 / 0.826 (9/10, p = 0.084; truth > 0: 0.976 / 0.890, p = 0.002).
-      - The same direction holds at 0.5 % and 2 % for E and H; at 2 % E has p = 0.084.
-    - **All bins pooled:**
-      - C-HEEW is lower for PV and C at every rate (p ≤ 0.010).
-      - For E it is lower only at 8 % (1.250 / 1.090, p = 0.002; at 0.5 % and 2 %, p = 0.375 and 0.105).
-      - For H it is higher at every rate (8 %: 0.991 / 1.304, p = 0.037; 2 %: 1.228 / 2.134, p = 0.006).
-  - **Result B by C-HEEW fill method, 8 % (D36 setting 14):**
-    - **Random draw, all bins:** 3.95 % ± 0.75 % of E cells, 0.20 % of PV, 1.74 % of C and 19.65 % ± 8.00 % of H.
-      On these cells C-HEEW's FE is 3.33–4.47 (E 3.830, PV 4.465, C 3.332, H 4.453), against C-snaive's 0.94–3.35
-      on the same cells.
-    - **> 24 h:** the random draw fills 55.6 % ± 13.8 % of Heat cells (FE 4.441 vs C-snaive 1.524) and 9.56 % of
-      Electricity cells (3.835 vs 1.725).
-    - **Interpolation from ±24/168/720 h, > 24 h:** these fills are close to C-snaive in Electricity (1.222 vs
-      1.295, 89.3 % of cells) and worse in Heat (1.588 vs 1.317, 43.4 %).
-    - **Interpolation ±1 h:** in E, C and H these fills have the lowest C-HEEW error in every bin (pooled over bins:
-      E 0.568, C 0.370, H 0.348). In PV the two interpolations are close (0.651–0.735 for ±1 h, 0.646–0.711 for
-      ±24/168/720 h, bins 2–3 h and longer).
-    - **−1 (deleted):** 0.00–0.10 % of the injected cells (≤ 0.20 % in the > 24 h bins).
-  - **Coverage (8 %):**
-    - C-snaive: 100 %.
-    - C-HEEW: 99.90 % (E), 100.00 % (PV), 99.93 % (C), 99.92 % (H).
-    - C-lin: 3.6–20.0 %, because it fills gaps ≤ 3 h only.
-  - **VRR (2014–2022), total / M = 1 / code 3:**
-    - C-HEEW at 0.5 %: E 0.140 % / 0.000 % / 99.7 %; PV 0.432 % / 0.000 % / 99.7 %; C 0.644 % / 0.002 % / 99.7 %;
-      H 1.569 % / 0.001 % / 99.6 %.
-    - C-HEEW at 8 %: the code-3 VRR falls to 82.0–94.0 % and the M = 1 VRR rises to at most 0.040 % (Cooling).
-    - C-BDG2 at every rate: total 0.38–1.52 %; M = 1 0.33–1.46 %; code 3 16.7–39.7 %.
-    - C0, C-lin and C-snaive: 0.
-  - **Hard-case tags, 8 %, result B, C-snaive / C-HEEW:**
-    - Holiday: E 1.588 / 1.929; H 1.397 / 3.235; C 0.907 / 1.003; PV 0.906 / 0.763.
-    - Heat peak: 0.926 / 1.442.
-    - With the D33 targeted placement at 0.5 %, holiday gaps in result B: E 1.272 / 2.000; H 2.046 / 3.642.
-- **Compared with the development seeds (F31, 2014–2017; sign of the C-HEEW minus other FE mean,
-  `dev_pooled_fill_error.csv` vs `test_pooled_fill_error.csv`):**
-  - **C-HEEW vs C-snaive:** 209 of 216 rows keep their direction. All 7 that change have test p ≥ 0.105:
-    - Cooling > 24 h, all cells, at 0.5 % and 2 %: lower in development, higher in test (p = 0.922 and 0.695).
-    - Electricity result B pooled over bins, at 0.5 % and 2 % (all cells and truth > 0): higher in development,
-      lower in test (p = 0.105–0.432).
-    - Heat result B pooled over bins, truth > 0, 8 %: difference 0.021, p = 0.846.
-    - Against C-snaive, every per-bin direction for E, PV and H is the same.
+    - **C-HEEW vs C-snaive:** C-HEEW lower in 8–10 of 10 seeds in every result-A row at every rate.
+    - **C-HEEW vs C-lin at 2–3 h:** C-HEEW higher in E, C and H in 9–10 of 10 seeds at every rate. In PV it is
+      lower in 8–10 of 10.
+  - **Main result B (all gaps), 8 %, all cells, FE mean C-snaive / C-HEEW:**
+    - **4–24 h:** E 1.196 / 0.857; PV 0.993 / 0.685; C 0.951 / 0.541; H 0.853 / 0.463. C-HEEW lower in 8–10 of
+      10 seeds at every rate and subset.
+    - **> 24 h:** E 1.337 / 1.464 (C-HEEW higher in 8 of 10 seeds); H 1.221 / 2.958 (9 of 10); PV 1.004 / 0.652
+      (lower in 10 of 10); C 0.857 / 0.826 (lower in 9 of 10). At 0.5 % E and H are higher in 10 of 10 seeds.
+  - **Decomposition of result B (post-hoc, exact; all cells):**
+    - **Method.** C-HEEW* is C-HEEW with its random-draw cells replaced by C-snaive's values on the same cells.
+      The method groups split the gap C-HEEW − C-snaive into additive parts. The FE of both cleaners is rebuilt from
+      the groups to < 1e-9.
+    - **Electricity > 24 h.** C-HEEW* is 1.263 / 1.296 / 1.267 at 0.5 / 2 / 8 %, against C-snaive 1.177 / 1.362 /
+      1.337 and C-HEEW 1.585 / 1.612 / 1.464. Replacing the random draw closes 79 %, 126 % and 155 % of the mean gap.
+      Above 100 %, C-HEEW* is below C-snaive. Random-draw cells are 9.6–14.8 % of the bin. C-HEEW's ±24/168/720 h
+      fills add 22 % at 0.5 %; at 2 % and 8 % they reduce the gap (−25 % and −51 %).
+    - **Heat > 24 h.** Replacing the random draw closes 95–98 % of the gap. C-HEEW* is 2.037 / 1.644 / 1.301,
+      against C-snaive 1.965 / 1.600 / 1.221 and C-HEEW 3.560 / 3.368 / 2.958. Random-draw cells are 56–63 % of the
+      bin.
+      - Replacing the ±24/168/720 h fills closes 3–5 %.
+      - With both groups replaced, C-HEEW equals C-snaive within 0.004.
+    - **Heat, all bins pooled.** Replacing the random draw closes 112–187 % of the gap. C-HEEW* is 1.346 / 1.084 /
+      0.719, against C-snaive 1.451 / 1.228 / 0.991. Replacing the ±24/168/720 h fills changes the gap by −5 to
+      −53 %, because those fills are better than C-snaive's on the same cells.
+    - **Seeds.** Shares come from the seed means. The gap is positive in 8–10 of 10 seeds in these rows.
+  - **Fill-method split, 8 % (D36 setting 14):** random draws are 3.95 % of E, 0.20 % of PV, 1.74 % of C and
+    19.65 % of H injected cells (all bins); 55.6 % of Heat > 24 h. On those cells C-HEEW's FE is 3.33–4.47, against
+    C-snaive's 0.94–3.35 on the same cells.
+  - **Real fills vs the injection (post-hoc; `posthoc_random_draw_share.csv`):**
+    - **Shares.** The random draw makes 47.9 % (E), 36.9 % (PV), 37.0 % (C) and 36.4 % (H) of real fills (published
+      codes 1–3, building columns), against 3.95 %, 0.20 %, 1.74 % and 19.65 % of injected cells at 8 %.
+    - **Within the same length bin** the real share is higher in every variable and bin, except the 1-h bins of Heat
+      and PV, where both are ≤ 0.03 %. For example, at 4–24 h it is 31–42 % real against ≤ 0.23 % injected; at > 24 h,
+      E 66.4 % against 9.6 % and H 62.1 % against 55.6 %.
+    - **Why no pair (TCCA tries ±1, 24, 168, 720 h in time order).** For 58.5 % (E), 100 % (PV), 77.2 % (C) and
+      70.1 % (H) of real random-draw cells, the cell 720 h later was itself removed or missing in another gap. A run
+      reaching ≥ 720 h ahead explains 36.3 / 0 / 18.7 / 16.9 %, and the series start or end 5.2 / 0 / 4.1 / 13.1 %.
+    - **The removed neighbours** are error codes (code 2: 81.2 % of E and 51.9 % of C random-draw cells) or readings
+      above θ (code 3: 100 % of PV and 92.9 % of H).
+    - **θ = 0 columns** hold 11.5 % of Cooling's random-draw cells. Heat's 25 θ = 0 columns hold no code 1–3 cell.
+      E and PV have none.
+    - **Gap length.** Filled cells in runs > 720 h: real 24.5 / 0 / 6.8 / 12.4 % against injected events 7.3 / 0 /
+      2.7 / 28.7 %.
+  - **Coverage, VRR, hard-case tags:** unchanged from the first version.
+    - **Coverage, 8 %:** C-snaive 100 %; C-HEEW 99.90–100.00 %; C-lin 3.6–20.0 %.
+    - **VRR, C-HEEW, total / M = 1 / code 3:** at 0.5 %, 0.140–1.569 % / 0.000–0.002 % / 99.6–99.7 %. At 8 % the
+      code-3 VRR is 82.0–94.0 % and the M = 1 VRR at most 0.040 %.
+    - **VRR, C-BDG2:** total 0.38–1.52 %, M = 1 0.33–1.46 %, code 3 16.7–39.7 %.
+    - **Holiday tag, 8 %, result B, C-snaive / C-HEEW:** E 1.588 / 1.929; H 1.397 / 3.235.
+- **Claims of the first version (commit 0d09220) that no longer hold at Holm-adjusted p < 0.05 (FE mean):**
+  1. "C-HEEW is lower than C-snaive in every result-A cell at every rate, p ≤ 0.014." It is still lower in 8–10 of 10
+     seeds in every row, but no row is significant after Holm (smallest Holm p 0.053).
+  2. "C-HEEW vs C-lin at 2–3 h: higher in E, C and H (p ≤ 0.006), lower in PV (p ≤ 0.014)." This does not hold on
+     the FE mean. It holds on the FE median at 8 % only (Holm p = 0.047).
+  3. "1 h C-HEEW vs C-lin at 8 %: E lower (p = 0.020), PV lower (p = 0.002), H lower (p = 0.037)." This does not
+     hold. PV 1 h, all cells, holds on the FE median at 8 % (Holm p = 0.047).
+  4. "4–24 h: C-HEEW lower than C-snaive at every rate and subset, p ≤ 0.020." Not significant after Holm (Holm
+     p ≥ 0.088).
+  5. "> 24 h: E higher (p = 0.027), H higher (p = 0.004), PV lower (p = 0.002), C on truth > 0 lower (p = 0.002)."
+     Not significant after Holm.
+  6. "All bins pooled: PV and C lower at every rate; E lower at 8 % (p = 0.002); H higher at every rate."
+     Not significant after Holm.
+  7. "Development vs test: Cooling 8 % truth > 0 1 h, C-HEEW higher (p = 0.037); PV 8 % truth > 0 1 h, C-HEEW lower
+     (p = 0.002)." Not significant after Holm.
+- **Compared with the development seeds (F31, 2014–2017; sign of the FE-mean difference):**
+  - **C-HEEW vs C-snaive:** 209 of 216 rows keep their direction. The 7 that change have raw p ≥ 0.105: Cooling
+    > 24 h at 0.5 % and 2 %; Electricity pooled over bins at 0.5 % and 2 %; Heat pooled, truth > 0, 8 %.
   - **C-HEEW vs C-lin:** 74 of 81 rows keep their direction. The 7 that change are all 1-h rows with an absolute
-    difference ≤ 0.013 in both phases: Cooling at 2 % and 8 %, Heat at 0.5 % (all cells and truth > 0), and PV at
-    8 % (truth > 0). Two of them have test p < 0.05, both with small differences: Cooling 8 % truth > 0 (C-HEEW
-    higher, 0.315 vs 0.311, p = 0.037) and PV 8 % truth > 0 (C-HEEW lower, 0.908 vs 0.918, p = 0.002). Every 2–3 h
-    direction is the same.
-  - **> 24 h at 8 %:** the ranking per variable is the same in both phases: C-HEEW worse in E and H, better in PV,
-    close in C.
+    difference ≤ 0.013.
 - **Reading:**
-  - C-HEEW's advantage over the seasonal naive comes from its ±1 h and ±24/168/720 h interpolations.
-  - Its disadvantage on long Heat and Electricity gaps comes mainly from the random draw (Eq. 6, label 5). For Heat,
-    the ±24/168/720 h fills add to it. A random draw is an imputation; it is not built to follow the hour-by-hour
-    load, so a high pointwise error is what it should give. It replaces a large share of the cells only in long
-    Heat gaps.
-  - The fall of C-HEEW's code-3 VRR with the injection rate (99.6–99.7 % at 0.5 % to 82–94 % at 8 %) is observed,
-    not explained. A likely cause is that more injected gaps change the neighbourhood that TCCA's detection sees;
-    this is not tested. The code-3 VRR is close to circular on HEEW (D36). The informative comparison is C-HEEW
-    against C-BDG2: C-BDG2 removes 0.33–1.46 % of the M = 1 readings, against C-HEEW's 0.000–0.040 %.
+  - **Where C-HEEW gains.** Its advantage over the seasonal naive comes from its ±1 h and ±24/168/720 h
+    interpolations.
+  - **Where it loses.** Its excess error on gaps > 24 h comes from the random draw (Eq. 6, label 5).
+    - Without the random draw, C-HEEW* is close to the seasonal naive on Heat > 24 h. On Electricity > 24 h at 2 %
+      and 8 % it is below the naive.
+    - In Heat the ±24/168/720 h fills add 3–5 % of the gap.
+    - A random draw is an imputation, not an hour-by-hour estimate, so its pointwise error is expected to be high.
+  - **Real fills.** They use the random draw 1.9 (H) to 184 (PV) times as often as the injected gaps at 8 % (by variable, all bins).
+    The cause is mostly where real gaps sit, not how long they are: next to other removed or missing readings, such as
+    recurring error codes in E and C and recurring readings above θ in PV and H. Injected gaps sit in stretches where
+    every community member is measured.
+  - **Caveat.** The random draw has C-HEEW's highest error in the injection, so the injection likely understates
+    C-HEEW's error on real fills. That error cannot be measured for codes 1–2, which have no truth. Code 3 is E^rep,
+    scored in NB4/NB5.
+  - **Statistics.** With 10 seeds, the exact Wilcoxon test and families of 24–45 tests, no FE-mean difference can
+    reach Holm p < 0.05. The consistency across seeds (8–10 of 10 in most rows) is descriptive.
   - **Limits:**
     - FE is scaled by one weekly-naive MAE per building (Eq. 7).
-    - The 594 Wilcoxon tests are not corrected for multiplicity. With 10 seeds the minimum p is 0.002; treat
-      p < 0.05 as descriptive.
     - Heat CN02 at 8 % is below target in 5 seeds.
     - The holiday and > 24 h rows have large s.d. across seeds.
-    - HEEW only. The C-HEEW vs C-BDG2 comparison on BDG2 is NB6.
-- **Paper:** §5 Results (RQ5), Tab 5 (test seeds); Discussion (random-draw mechanism; F29 for C-BDG2).
+    - The study covers HEEW only; the C-HEEW vs C-BDG2 comparison on BDG2 is NB6.
+- **Paper:** §5 Results (RQ5), Tab 5 (test seeds), Tab S-rd (random-draw share, real vs injection); Discussion
+  (random-draw mechanism; F29 for C-BDG2; statistical power of 10 seeds).
