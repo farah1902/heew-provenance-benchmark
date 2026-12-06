@@ -686,3 +686,34 @@ in `results/audit/` (see the research log, 2026-12-04).
     - The study covers HEEW only; the C-HEEW vs C-BDG2 comparison on BDG2 is NB6.
 - **Paper:** §5 Results (RQ5), Tab 5 (test seeds), Tab S-rd (random-draw share, real vs injection); Discussion
   (random-draw mechanism; F29 for C-BDG2; statistical power of 10 seeds).
+
+### F33 — NB4 smoke test (development fold, Electricity buildings, h = 1): V1 keeps the raw readings that HEEW replaced, and one building's spikes dominate V1's 2017 series-mean MASE — *solid* (counts); *provisional* (scores: one variable, one horizon, the selection year)
+- **Source:** `results/nb4_forecast/smoke_*` (`notebooks/NB4_smoke.ipynb`, 2026-12-06) and `smoke_diagnostics.json`
+  (`tools/nb4_smoke_diag.py`); numbers in `docs/results_summary.md` (NB4 smoke test). Design D38 (proposed).
+- **Scores on 2017** (139 buildings, LightGBM, seeds 0–4; guide scale):
+  - E^all (published truth): 0.412 (V0) vs 0.619 (V1) series mean; medians 0.393 vs 0.394.
+  - E^meas (raw truth): 0.408 vs 0.419; medians 0.391 vs 0.387.
+  - E^rep (raw truth, 7 buildings, 1,572 cells): pooled 167.6 (V0) vs 44.1 (V1); V1 is lower in all 7 buildings.
+  - E^del: no cell to score in 2017.
+  - Seed s.d. ≤ 0.001 on E^all and E^meas, so the version gaps are not seed noise. Both versions selected the same
+    configuration.
+- **One building drives the V1 − V0 gaps.** BN139 carries 91.5 % of the per-building V1 − V0 sum on E^all (seed 0).
+  - In 2017 it has 635 code-3 cells whose raw readings are 47–664 times its scoring scale (median 388).
+  - V1 and V2 keep all of them as targets and inputs: V1 masks only v = 0, code 4 and Z, and R5 flags none of
+    BN139's 2017 cells.
+  - 2,737 of its 8,119 measured cells in 2017 lie within 24 h after one of these readings.
+  - Without BN139 (seed 0): E^meas 0.408 (V0) vs 0.404 (V1), and V1 is lower in 91 of 139 buildings; E^all 0.412 vs
+    0.429.
+- **Reading (provisional).**
+  - At h = 1, a model trained on V1 follows the raw spikes through its lag inputs.
+  - Scored against published values (E^all), it is penalised on the hours HEEW replaced and on the hours after them.
+  - Scored against raw values (E^rep), it is closer than V0, partly because runs of code-3 cells put the spike in the
+    previous hour's input. This is mechanical at h = 1, and day-ahead may differ.
+  - The series mean is sensitive to a single building; D38 open point 3 proposes reporting the median and the
+    leave-one-building-out range next to it.
+- **Limits:**
+  - 2017 is the selection and early-stopping year, so these are not out-of-sample scores.
+  - One variable, one level and one horizon.
+  - The per-building values are seed 0 only.
+  - Whether BN139's readings are real load or meter faults is not established here.
+- **Paper:** none yet; input to D38 (NB4 design) and to the discussion of V1/V2 as "raw" training versions.

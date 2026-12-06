@@ -280,3 +280,26 @@ One entry per work session: what was asked, what was done, key numbers, what is 
     C-HEEW's error on real fills.
   - **Checks and timing.** `tools/nb3_posthoc.py` takes about 25 s, uses no mask and has 14 checks true. It ran while
     the NB4 smoke test was executing, which adds a little load to the NB4 runtime measurement.
+- **Step 5 (NB4 on the development fold; D38 proposed, F33):**
+  - **Code.** `src/forecast.py` holds the version inputs and targets, the h = 1 and day-ahead samples and features,
+    the own-version and guide scales, the 20 LightGBM configurations (seed 38) and the MASE table. It has 10 unit
+    tests, including the no-look-ahead test; all 65 repo tests pass.
+  - **Notebook.** `tools/make_nb4_forecast.py --stage smoke` generates `notebooks/NB4_smoke.ipynb`.
+  - **Smoke run.** LightGBM, Electricity buildings, h = 1, V0 and V1, development fold, full protocol (20
+    configurations, seeds 0–4).
+    - It took 23,525 s (6.5 h) on 8 threads, with 6 checks true and no test year used.
+    - The NB3 post-hoc script ran concurrently for about 25 s.
+  - **Scores.** E^all 0.412 (V0) vs 0.619 (V1); E^meas 0.408 vs 0.419; E^rep pooled 167.6 vs 44.1; E^del has no 2017
+    cell with a scoring scale.
+  - **Diagnostics.** `tools/nb4_smoke_diag.py` reads only the saved files. BN139 carries 91.5 % of V1's E^all excess:
+    it has 635 raw readings of 47–664 times its scale, which TCCA replaced and V1 keeps (F33).
+  - **Correction.** `smoke_per_series.csv.gz` holds seed 0 only. The diagnostics were first labelled "mean over
+    seeds", then corrected, with a check that their seed-0 mean equals `smoke_scores.csv`.
+  - **D38's open points** (for the author):
+    - the 3,000-round cap binds for 16–17 of 20 configurations;
+    - compute: about 3.3 h per version, which projects to about 46 h for the LightGBM development fold of Tier A/B
+      buildings;
+    - the series mean is sensitive to one building;
+    - E^del is empty on the development fold;
+    - 2017 is not out-of-sample.
+  - **Stopped for the author's review.** Test folds 2018–2022 were not run.

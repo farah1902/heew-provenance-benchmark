@@ -1,0 +1,113 @@
+"""Unit tests for src/forecast.py (NB4 features, samples, scales, MASE; D38 proposed)."""
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import forecast as fc  # noqa: E402
+from heew_io import GRID, NT, WVARS  # noqa: E402
+
+nan = np.nan
+
+
+class Samples(unittest.TestCase):
+    def test_h1_issue_is_previous_hour(self):
+        period = np.zeros(NT, bool); period[100:110] = True
+        tau, lead = fc.samples(period, "h1")
+        np.testing.assert_array_equal(tau + lead, np.arange(100, 110))
+        self.assertTrue((lead == 1).all())
+
+    def test_day_ahead_issued_at_23_for_next_day(self):
+        period = np.asarray(GRID.year == 2017)
+        tau, lead = fc.samples(period, "da")
+        t = tau + lead
+        self.assertTrue((np.asarray(GRID.hour)[tau] == 23).all())
+        self.assertEqual(len(t), period.sum())                      # every 2017 hour exactly once
+        self.assertEqual(len(np.unique(t)), len(t))
+        np.testing.assert_array_equal(np.asarray(GRID.hour)[t], lead - 1)   # lead 1 = 00:00 ... lead 24 = 23:00
+        self.assertTrue(((GRID[t].normalize() - GRID[tau].normalize()).days == 1).all())
+
+
+class Design(unittest.TestCase):
+    def setUp(self):
+        self.y = np.arange(NT, dtype=float)[None, :].repeat(2, 0)
+        self.y[1] *= 2
+        self.w = np.zeros((NT, len(WVARS)))
+        self.cal = fc.calendar(np.zeros(NT, bool))
+
+    def test_no_value_after_issue_hour(self):
+        """Every y-based feature uses hours <= tau (the arange series makes the hour visible in the value)."""
+        period = np.asarray(GRID.year == 2017)
+        tau, lead = fc.samples(period, "da")
+        X, t = fc.design(self.y, np.array([0]), tau, lead, self.w, self.cal, "da")
+        names = fc.feature_names("da")
+        ycols = [i for i, n in enumerate(names) if n.startswith(("y_", "mean"))]
+        self.assertTrue((X[:, ycols] <= tau[:, None] + 1e-3).all())
+        self.assertTrue(np.allclose(X[:, names.index("y_tau_m0")], tau))
+        self.assertTrue(np.allclose(X[:, names.index("y_t_m24")], t - 24))
+        self.assertTrue(np.allclose(X[:, names.index("mean24_tau")], tau - 11.5))
+        np.testing.assert_array_equal(X[:, names.index("lead")], lead)
+        np.testing.assert_array_equal(X[:, names.index("hour")], np.asarray(GRID.hour)[t])
+
+    def test_h1_lags_and_series_code(self):
+        period = np.zeros(NT, bool); period[1000:1003] = True
+        tau, lead = fc.samples(period, "h1")
+        X, t = fc.design(self.y, np.array([0, 1]), tau, lead, self.w, self.cal, "h1", series_codes=np.array([7, 9]))
+        names = fc.feature_names("h1")
+        self.assertEqual(X.shape, (6, len(names)))
+        np.testing.assert_array_equal(X[:, names.index("y_tau_m0")], [999, 1000, 1001, 1998, 2000, 2002])
+        np.testing.assert_array_equal(X[:, names.index("y_t_m168")], [832, 833, 834, 1664, 1666, 1668])
+        np.testing.assert_array_equal(X[:, names.index("series")], [7, 7, 7, 9, 9, 9])
+        np.testing.assert_array_equal(t, [1000, 1001, 1002] * 2)
+
+    def test_lags_before_start_are_nan(self):
+        period = np.zeros(NT, bool); period[5] = True
+        tau, lead = fc.samples(period, "h1")
+        X, _ = fc.design(self.y, np.array([0]), tau, lead, self.w, self.cal, "h1")
+        names = fc.feature_names("h1")
+        self.assertTrue(np.isnan(X[0, names.index("y_t_m24")]))
+        self.assertEqual(X[0, names.index("y_tau_m3")], 1.0)
+
+    def test_rolling_mean_ignores_nan(self):
+        y = np.array([[1.0, nan, 3.0, nan, nan]])
+        np.testing.assert_allclose(fc._rolling_mean_upto(y, 2), [[1.0, 1.0, 3.0, 3.0, nan]])
+
+
+class ScalesAndMase(unittest.TestCase):
+    def test_weekly_scale_uses_only_ok_pairs_in_selection(self):
+        y = np.zeros((1, 400)); y[0, 168:] = 2.0; y[0, 200] = 100.0
+        ok = np.ones_like(y, bool); ok[0, 200] = False
+        sel = np.zeros(400, bool); sel[168:300] = True
+        sc = fc.weekly_scale(np.pad(y, ((0, 0), (0, NT - 400))), np.pad(ok, ((0, 0), (0, NT - 400))),
+                             np.pad(sel, (0, NT - 400)))
+        self.assertAlmostEqual(sc[0], 2.0)
+
+    def test_mase_series_mean_and_pooled(self):
+        truth = np.array([[1.0, 1.0, 1.0], [0.0, 0.0, 0.0]])
+        pred = np.array([[2.0, 1.0, 1.0], [1.0, 1.0, nan]])
+        cells = np.ones_like(truth, bool)
+        r = fc.mase_table(pred, truth, cells, np.array([1.0, 2.0]))
+        self.assertEqual(r["cells"], 5)
+        self.assertAlmostEqual(r["MASE_series_mean"], (1 / 3 + 0.5) / 2)
+        self.assertAlmostEqual(r["scaled_MAE_pooled"], (1 + 0.5 + 0.5) / 5)
+
+    def test_series_without_scale_not_scored(self):
+        r = fc.mase_table(np.ones((2, 2)), np.zeros((2, 2)), np.ones((2, 2), bool), np.array([1.0, nan]))
+        self.assertEqual(r["series"], 1); self.assertEqual(r["series_without_scale_with_cells"], 1)
+
+
+class Configs(unittest.TestCase):
+    def test_twenty_fixed_configurations_inside_the_space(self):
+        a, b = fc.lgbm_configs(20, 38), fc.lgbm_configs(20, 38)
+        self.assertEqual(a, b); self.assertEqual(len(a), 20); self.assertEqual(a[0], fc.LGBM_REFERENCE)
+        s = fc.LGBM_SPACE
+        for c in a[1:]:
+            self.assertTrue(s["learning_rate"][0] <= c["learning_rate"] <= s["learning_rate"][1])
+            self.assertIn(c["num_leaves"], s["num_leaves"]); self.assertIn(c["objective"], s["objective"])
+            self.assertTrue(0.5 <= c["feature_fraction"] <= 1 and 0.5 <= c["bagging_fraction"] <= 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

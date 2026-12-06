@@ -791,3 +791,56 @@ M = 1 or code 3, minus R5 cells, minus G/B/C hours (before injection).
 | PV | 3,504,903 (3,489,761 / 15,142) | 1,570,743 (1,564,773 / 5,970) |
 | Cooling | 6,861,806 (6,817,722 / 44,084) | 2,895,340 (2,876,164 / 19,176) |
 | Heat | 3,484,322 (3,429,639 / 54,683) | 1,517,306 (1,500,236 / 17,070) |
+
+## NB4 — smoke test, development fold (D38 proposed; F33)
+
+Source: `results/nb4_forecast/` (`notebooks/NB4_smoke.ipynb`, executed 2026-12-06; diagnostics
+`tools/nb4_smoke_diag.py` → `smoke_diagnostics.json`). LightGBM 4.6.0, Electricity, building level, h = 1,
+training versions V0 and V1. Train 2014–2016; early stopping and selection on each version's own 2017 targets; scores
+on 2017 with the guide's scale (Eq. 7; E^rep and E^del against raw values for both versions, D34). **Not
+out-of-sample:** 2017 is the selection year. No test year (2018–2022) used (`test_folds_used` empty; 6 checks true).
+
+**Scope.** 139 buildings in both versions' scope; out: BN018, BN043, BN068, BN075, BN122, BN123, BN124, BN142
+(no target or own scale in 2014–2016, or no scoring scale).
+
+**Selected configuration** (both versions): 9 (learning rate 0.0337, 127 leaves, min_data_in_leaf 50, feature
+fraction 0.60, bagging fraction 0.86, lambda_l2 0.0017, L1 loss); own-scale MASE on own 2017 targets 0.4016 (V0),
+0.4023 (V1).
+
+MASE on 2017, mean ± s.d. over seeds 0–4. Median = mean over seeds of the median over buildings. Pooled = cell-pooled
+scaled MAE (the primary value for the sparse E^rep and E^del, D38 item 9).
+
+| Set (truth) | Buildings | Cells | V0 series mean | V1 series mean | V0 median | V1 median | V0 pooled | V1 pooled |
+|---|---|---|---|---|---|---|---|---|
+| E^all (published) | 139 | 1,217,640 | 0.4124 ± 0.0007 | 0.6186 ± 0.0006 | 0.3932 | 0.3937 | 0.4124 ± 0.0007 | 0.6186 ± 0.0006 |
+| E^meas (raw) | 139 | 1,209,881 | 0.4084 ± 0.0008 | 0.4188 ± 0.0002 | 0.3910 | 0.3874 | 0.4075 ± 0.0008 | 0.4168 ± 0.0002 |
+| E^rep (raw) | 7 | 1,572 | 71.24 ± 0.19 | 22.65 ± 0.21 | 20.33 | 7.56 | 167.56 ± 0.04 | 44.10 ± 0.42 |
+| E^del (raw) | 0 | 0 | — | — | — | — | — | — |
+
+E^del: 2017 has one code-4 cell, in a building without a scoring scale, so no E^del score on the development fold.
+
+**Diagnostics (seed 0; `smoke_diagnostics.json`).**
+
+| Set | V0 | V1 | V0 without BN139 | V1 without BN139 | Buildings with V1 < V0 |
+|---|---|---|---|---|---|
+| E^all (published) | 0.4127 | 0.6184 | 0.4115 | 0.4292 | 76 of 139 |
+| E^meas (raw) | 0.4088 | 0.4186 | 0.4079 | 0.4036 | 91 of 139 |
+| E^rep (raw) | 71.0419 | 22.6580 | 16.4095 | 8.7861 | 7 of 7 |
+
+- BN139 carries 91.5 % of the per-building V1 − V0 sum on E^all (28.59); its E^all MASE is 0.584 (V0) and 26.729
+  (V1).
+- BN139 in 2017: 635 code-3 (E^rep) cells; raw value / scoring scale 46.9–663.7 (median 388.0); all are V1 and V2
+  targets (V1 masks only v = 0, code 4 and Z; E^rep excludes R5 cells, and R5 flags 0 of BN139's 2017 cells).
+  2,737 of its 8,119 E^meas cells in 2017 lie within 24 h after one of them.
+
+**Runtime and search** (8 threads; seed 0 of the selected configuration is the search fit).
+
+| Version | Search, 20 configurations (s) | Per configuration (s) | Refits, seeds 1–4 (s; total) | Configurations at ≥ 2,900 of 3,000 rounds | Selected: best iteration, seeds 0–4 | Own-target MASE range in the search |
+|---|---|---|---|---|---|---|
+| V0 | 6,562.4 | 69.9–496.3 | 480.3–494.0 (1,953.9) | 17 of 20 | 2,999–3,000 | 0.4016–0.4355 |
+| V1 | 6,818.4 | 63.8–512.6 | 481.4–489.0 (1,936.6) | 16 of 20 | 3,000 | 0.4023–0.4404 |
+
+Whole notebook: 23,525 s (6.5 h). Dataset binning 1.4 s (V0) and 1.2 s (V1). The remaining 6,254 s (both versions)
+is mostly the 2017 predictions and scoring, outside the per-fit timer. Of the configurations with a learning rate
+≥ 0.08, 6 of 9 (V0) and 5 of 9 (V1) also ran ≥ 2,900 rounds. The NB3 post-hoc script (about 25 s) ran during the
+search.

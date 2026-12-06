@@ -104,9 +104,11 @@ src/cbdg2.py             C-BDG2: BDG2's released cleaning, S-H-ESD only, no guar
 src/injection.py         NB3 gap generator, nested masks, source stretches, hard-case tags (D27, D29)
 src/cleaners.py          NB3 cleaners C0, C-lin, C-snaive, C-HEEW, C-BDG2 (D27, D29)
 src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW cleaner)
+src/forecast.py          NB4: version inputs/targets, h = 1 and day-ahead features, scales, LightGBM configs, MASE
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
-tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners
+tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
+                         NB4 features (no look-ahead), scales, MASE
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
@@ -115,6 +117,7 @@ results/cbdg2_check/     C-BDG2 vs BDG2's released cleaned meters (D25 gate; D28
 results/nb3_injection/   NB3: gap model, source stretches, development seeds 100-104 (dev_*), test seeds 0-9 (test_*),
                          post-hoc reporting (posthoc_*, D39) (D27, D29, D31-D33, D36, D37)
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
+results/nb4_forecast/    NB4: smoke test on the development fold (D38, proposed)
 paper/                   manuscript (P9)
 ```
 
@@ -150,6 +153,12 @@ python -E -P -X utf8 tools/make_nb3_injection.py --phase test
 python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB3_test_seeds.ipynb --ExecutePreprocessor.timeout=21600
 # 9b. NB3 post-hoc reporting from the saved test files (D39; Holm, decomposition, real random-draw share; about 30 s)
 python -E -P -X utf8 tools/nb3_posthoc.py
+# 10. NB4 smoke test: LightGBM, Electricity buildings, h = 1, V0 and V1, development fold only (D38 proposed;
+#     executed 2026-12-06, 6.5 h on 8 threads; the timeout is per cell)
+python -E -P -X utf8 tools/make_nb4_forecast.py --stage smoke
+python -E -P -X utf8 -m jupyter nbconvert --to notebook --execute --inplace notebooks/NB4_smoke.ipynb --ExecutePreprocessor.timeout=21600
+# 10b. NB4 smoke diagnostics from the saved files (F33; per-building contributions, BN139, round cap; a few seconds)
+python -E -P -X utf8 tools/nb4_smoke_diag.py
 ```
 
 ## Environment notes

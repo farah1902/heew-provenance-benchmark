@@ -309,3 +309,30 @@ These additions read the saved test files only. No mask is re-drawn and no NB3 s
   - in the same run of TCCA-NaN cells (labels 1–5): the gap continues ≥ 720 h ahead;
   - another TCCA-NaN cell: a removed or missing reading in another gap;
   - beyond the series end, or (for t − 720) before the series start.
+
+## NB4 — forecasting (guide §8; design D38, proposed; `src/forecast.py`, `tools/make_nb4_forecast.py`)
+
+**Versions as a user would see them.** For training version V, inputs and targets are V's own values
+(`forecast.version_series`): V0 published with −1 → NaN, every non-NaN cell a target; V1 and V3 PRESENT cells as
+targets; V2 PRESENT cells as targets, its R6 fills as inputs only. Weather is V's weather (V2: R8), at the target
+hour (perfect forecast). Calendar: hour, weekday, month, US federal holiday (`injection.holiday_hours`).
+
+**Samples and features** (`forecast.samples`, `forecast.design`). A sample is (series, issue hour τ, lead L), target
+hour t = τ + L. h = 1: τ = t − 1. Day-ahead: τ = 23:00 of day D, L = 1…24 (00:00–23:00 of day D + 1). Features: y at
+τ, τ − 1, τ − 2, τ − 3; y at t − 24, t − 48, t − 168, t − 336; NaN-aware means of y over the 24 h and 168 h ending
+at τ; the 7 weather columns at t; the 4 calendar columns at t; the lead (day-ahead); the series index (categorical).
+y and the target are divided by the series' own-version scale: mean |y_t − y_{t−168}| over pairs where both are
+version targets and t is in the training years (`forecast.weekly_scale`). A series is in a version's scope when it
+has a training target and an own scale.
+
+**LightGBM** (4.6.0). One global model per variable × level. Datasets are binned once per version (max_bin 255,
+row-wise, deterministic, 8 threads) and reused for every configuration and seed. 20 configurations
+(`forecast.lgbm_configs`, seed 38; D38 item 7), each trained with up to 3,000 rounds and early stopping after 100
+rounds on the version's own 2017 targets (validation L1 on the scaled target). Selection: the lowest series-mean
+own-scale MASE on the version's own 2017 targets. The selected configuration is refitted with bagging and
+feature-fraction seeds 1–4 (seed 0 = the search fit).
+
+**Scores** (`forecast.mase_table`; guide Eq. 7). MASE scale = mean |r_t − r_{t−168}| over the series' M = 1 pairs with
+t in the training years (identical for every version; series without it are not scored). Per evaluation set
+(E^all: published truth; E^meas, E^rep, E^del: raw truth, D34): the series-mean MASE over series with ≥ 1 cell, the
+median over series, and the cell-pooled scaled MAE; on the series in both versions' scope; mean ± s.d. over seeds.

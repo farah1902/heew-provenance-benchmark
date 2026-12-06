@@ -620,7 +620,7 @@ Template:
   E^rep cells and raw truth.
 - **Supersedes:** the open point of D30; the E^del row of guide §7 (v1.0–v1.6).
 - **Guide changes (v1.7):** §2 (H2b), §7 (evaluation-set table), §12 (effect of training on V0).
-- **Code:** none yet (NB4 scores models; `tools/make_nb4_forecast.py` from D38).
+- **Code:** `src/forecast.py::mase_table`; `tools/make_nb4_forecast.py` (D38; first used in the NB4 smoke test).
 <a id="d35"></a>
 ### D35 — One PV daytime definition: the NB3 climatology also defines daytime for the PV nMAE (Eq. 7) [guide deviation] [evaluation, NB3, NB4, NB5]
 - **Request or reason:** author's decision (2026-12-06) on the proposal in D32.
@@ -675,6 +675,103 @@ Template:
 - **Alternatives considered:** none; the run is the one D08 and D36 allow.
 - **Evidence:** `results/nb3_injection/test_summary.json` (`checks`, `targets_not_reached`), `test_injection.csv`.
   Numbers in `docs/results_summary.md` (section "NB3 — test seeds 0–9") and F32.
+
+<a id="d38"></a>
+### D38 — NB4 design on the development fold (proposed, for the author's review) [method, evaluation, NB4, NB5]
+- **Status:** **proposed.** The choices marked *fixed* are the author's (2026-12-06); the rest are proposals for
+  review. Only the development fold (train 2014–2016, validate 2017) is used until the design is accepted; test
+  folds 2018–2022 are not run (D08).
+- **Fixed by the author (2026-12-06):**
+  1. Scope: Tier A/B as in guide §8. Horizons: h = 1, and day-ahead issued at 23:00 for hours 00–23 of the next day
+     with only the information available at 23:00.
+  2. Each training version uses its own values for inputs and targets: V0 published; V1 and V2 with NaN targets
+     masked; inputs per D06. Observed weather from the same version, used as a perfect forecast.
+  3. Calendar features include US federal holidays (the NB3 list, `injection.holiday_hours`).
+  4. 20 hyperparameter configurations per model, the same budget for every model, selected on that version's own
+     2017 validation targets (what a user of that version could do). Selection metric: MASE.
+  5. Seeds 0–4 for stochastic models.
+  6. Chronos-Bolt only if it runs within the compute budget; otherwise recorded as deferred.
+- **Proposed:**
+  1. **Information at the issue hour.** The reading stamped τ is known at τ. h = 1: the forecast of hour t is issued
+     at t − 1. Day-ahead: issued at 23:00 of day D (τ); leads L = 1…24 are hours 00:00…23:00 of day D + 1; no value
+     after τ enters any feature (unit test `test_no_value_after_issue_hour`).
+  2. **Targets per version.** V0: every published cell that is not NaN and not −1 (−1 is HEEW's documented
+     placeholder, as in E^all). V1, V3: PRESENT cells. V2: PRESENT cells only; the R6 fills (status S) are inputs,
+     never targets (guide §7: targets are never filled). The same rule defines each version's validation targets.
+  3. **Features** (LightGBM; Ridge uses the same lags plus its Tao-style terms): y at τ, τ − 1, τ − 2, τ − 3; y at
+     t − 24, t − 48, t − 168, t − 336 (all ≤ τ since L ≤ 24); the means of y over the 24 h and 168 h ending at τ
+     (NaN-aware); the version's weather at t (7 columns: temperature, dew point, humidity, wind speed, wind gust,
+     pressure, precipitation); hour, weekday, month, holiday at t; the lead L (day-ahead); the series index
+     (categorical). y and the target are divided by the series' **own-version scale** (mean |y_t − y_{t−168}| over the
+     version's target pairs in the training years), so one model serves series of different size and the scale
+     never uses provenance information. h = 1 is the day-ahead feature set with L = 1 and τ = t − 1.
+  4. **Global vs per-series.** LightGBM, N-HiTS and PatchTST: one global model per variable × level (buildings;
+     aggregates). Ridge, MSTL + AutoETS and the seasonal naives: per series. A series enters a version when it has a
+     target and an own scale in the training years; every comparison is on the series in all compared versions
+     (counts reported; Electricity buildings on the development fold: 139 of 147; 7 start in 2017–2019 and 1 is never
+     installed).
+  5. **Aggregates** (Total, CN01–CN04 where Tier A/B lists them) are modelled directly as their own series from the
+     version's aggregate values: V0 published aggregates; V1 and V3 aggregates under the D20 fold rule; V2 R7
+     aggregates; region Electricity and PV: V0 vs V2 (D26). Scored on Magg (E^meas), published (E^all) and the
+     E^rep aggregate hours (D30). Bottom-up sums of building forecasts only as a later sensitivity check.
+  6. **Day-ahead strategy.** LightGBM and Ridge: one direct model with the lead as a feature (24 rows per series
+     and issue day). N-HiTS and PatchTST: a 24-step output from 23:00. MSTL + AutoETS: a 24-step forecast from
+     23:00. Seasonal naive: y at t − 24 (daily) or t − 168 (weekly).
+  7. **Hyperparameter spaces (20 configurations each; the same list for every version; drawn once with a fixed
+     seed):**
+     - LightGBM: configuration 0 = reference (learning rate 0.05, 63 leaves, min_data_in_leaf 100, feature and
+       bagging fractions 0.8, lambda_l2 0.1, L2 loss); 1–19 drawn (NumPy seed 38): learning rate log-uniform
+       [0.02, 0.2]; num_leaves {31, 63, 127, 255}; min_data_in_leaf {20, 50, 100, 200, 500}; feature_fraction and
+       bagging_fraction U[0.5, 1]; lambda_l2 log-uniform [1e-3, 10]; objective {L2, L1}. Up to 3,000 rounds, early
+       stopping after 100 rounds on the version's own 2017 targets (validation L1). Test folds (after acceptance):
+       refit on 2014 to Y − 1 with the selected configuration and the development fold's best iteration count (no
+       early stopping on test data).
+     - Ridge (Tao-style vanilla): per series; features = trend, month, hour × weekday, temperature polynomial
+       (T, T², T³) × month and × hour, plus the lag features of item 3; 20 values of alpha, log-spaced 1e-3 … 1e3.
+     - MSTL + AutoETS (`statsforecast`, not yet installed): seasonal periods {(24, 168), (24, 168, 8766)} × training
+       window {4, 8, 13, 26, 52} weeks × damped trend {allowed, not allowed} = 20.
+     - N-HiTS, PatchTST (`neuralforecast`, not yet installed; run on Colab GPU): 20 random configurations from the
+       library's Auto spaces restricted to input size {168, 336, 504} and learning rate log-uniform [1e-4, 1e-2];
+       a fixed maximum of steps with early stopping on the version's own 2017 targets; seasonal-naive-filled inputs
+       with a mask channel and a loss masked to the version's targets (D06).
+     - Seasonal naive daily and weekly: no hyperparameters.
+  8. **Selection metric.** Series-mean MASE on the version's own 2017 targets with the version's own scale (the
+     guide's MASE scale needs M, which a user of V0 does not have). Seed 0 for the search; the selected
+     configuration is refitted with seeds 1–4 (LightGBM: bagging and feature-fraction seeds).
+  9. **Scores** (every version; guide Eq. 7): MASE with the guide's scale (M = 1 pairs in the training years; the
+     same for every version; series without it not scored) on E^all (published truth), E^meas, E^rep and E^del (raw
+     truth, D34), as the series mean, the median over series and the cell-pooled scaled MAE (E^rep and E^del are
+     sparse: the pooled value is the primary one there); PV daytime nMAE (D35); mean ± s.d. over seeds 0–4.
+  10. **Chronos-Bolt.** Not installed (PyTorch 2.2.0, CPU only, on this machine). Proposed budget: ≤ 4 h CPU for
+      the development fold, Tier A, both horizons; otherwise deferred. Status: deferred until a timing check.
+  11. **Controls after the main grid:** V3 as a fourth training version for LightGBM; the input-only contamination
+      control of §7 (train on V1, predict with V0 inputs) for LightGBM.
+- **Smoke test (2026-12-06):** LightGBM, Electricity buildings, h = 1, V0 and V1, development fold, with the full
+  protocol (20 configurations, seeds 0–4): 23,525 s (6.5 h) on 8 threads, 6 checks true, no test year touched.
+  Numbers in `docs/results_summary.md` (NB4 smoke test); diagnostics `tools/nb4_smoke_diag.py`; F33.
+- **Open points for the author's review (from the smoke test):**
+  1. **The 3,000-round cap binds.** 17 of 20 configurations (V0) and 16 of 20 (V1) did not stop before round 2,900,
+     and 6 (V0) and 5 (V1) of the 9 configurations with a learning rate ≥ 0.08 also reached it; the selected
+     configuration 9 (learning rate 0.034, L1, 127 leaves) ran 2,999–3,000 rounds in every seed. The cap is the same
+     for every version, so the version comparison stays like for like, but no model is trained to convergence.
+     Options: (a) keep 3,000 rounds as part of the equal budget and report the best iteration; (b) raise the cap
+     (cost grows about linearly with rounds). Narrowing the learning rate would not make early stopping act (see the
+     count above). Proposal: (a).
+  2. **Compute.** Per version (Electricity buildings, h = 1): search 6,562–6,818 s, four refits about 1,940 s, and
+     about 3,130 s of 2017 prediction and scoring outside the per-fit timer: about 3.3 h. Projection (not
+     measured; linear in training rows): Tier A/B buildings are about 2.4 times as many series (146 + 91 + 45 + 46
+     against 139), so V0–V2 × two horizons ≈ 46 h for the LightGBM development fold alone, before aggregates and
+     test folds. Proposal: run NB4 as the resumable Colab loop the guide plans (§18, row "Compute").
+  3. **One building dominates V1's series-mean MASE** (F33). The pre-specified statistic stays; proposal: report
+     the median over series and the leave-one-building-out range next to the series mean in NB4 and NB5.
+  4. **E^del is empty on the development fold** for Electricity buildings (one code-4 cell in 2017, in a building
+     without a scoring scale). E^del is scored on the test folds only; counts per test year will be reported.
+  5. **2017 scores are not out-of-sample:** early stopping and selection use each version's own 2017 targets. They
+     check the pipeline; they are not results for H1–H3.
+- **Guide changes:** none until accepted.
+- **Code:** `src/forecast.py` (`version_series`, `version_weather`, `calendar`, `weekly_scale`, `samples`, `design`,
+  `feature_names`, `lgbm_configs`, `mase_table`), `tests/test_forecast.py` (10 tests), `tools/make_nb4_forecast.py`
+  (`--stage smoke`), `notebooks/NB4_smoke.ipynb`, `results/nb4_forecast/`.
 
 ### D39 — NB3 test seeds: post-hoc reporting (Holm, counterfactual decomposition, real random-draw share) [evaluation, NB3]
 - **Request or reason:** author's instruction (2026-12-06): three post-hoc additions to F32, labelled "post-hoc
