@@ -6,9 +6,9 @@ Evaluation sets (guide §7, Eq. 7; D30, D34, D43, D47, D48), cells of 2017:
              in EX columns, truth raw.
   aggregates E_all: published aggregate present and not -1; E_meas: Magg = 1; E_rep: the aggregate E^rep hours (D30);
              truth for E_meas and E_rep: the sum of the non-EX members' valid raw values.
-Rows (D48): headline = MASE, median over series, all cells of the set. Secondary rows: Heat and Cooling, E_all, E_meas
-and E_rep on the cells with truth > 0; PV, the daytime nMAE (D35; divided by the series' p99 of M = 1 (Magg) truth in
-2014-2016). E_del_col (D48): coverage first (coverage_E_del_col.csv: buildings and cells per version; V0: "no series,
+Rows (D48): headline = MASE, median over series, all cells of the set; PV: the daytime nMAE (D35; divided by the
+series' p99 of M = 1 (Magg) truth in 2014-2016). Secondary rows: Heat and Cooling, E_all, E_meas and E_rep on the
+cells with truth > 0; PV, MASE on all cells (subset "all, includes night zeros"; D48 amended). E_del_col (D48): coverage first (coverage_E_del_col.csv: buildings and cells per version; V0: "no series,
 not forecastable"); accuracy second, only on the cells with a positive raw reading, for V1- and V2-trained models
 (scope "V1V2"), with the cell count; "no positive cells" where there is none (Cooling).
 Scale: the guide's (mean |r_t - r_{t-168}| over M = 1 (aggregates: Magg = 1) pairs in 2014-2016). EX columns have no
@@ -47,12 +47,14 @@ SETS = ["E_all", "E_meas", "E_rep", "E_del_cell", "E_del_col"]
 
 
 def row_specs(k: str) -> list:
-    """(set, subset, metric, role) rows per variable (D48)."""
-    spec = [(st, "all", "MASE", "headline") for st in SETS[:4]]
+    """(set, subset, metric, role) rows per variable (D48; PV labels amended: daytime nMAE is PV's headline)."""
+    if k == "PV":
+        spec = [(st, "daytime", "nMAE", "headline") for st in SETS[:4]]
+        spec += [(st, "all, includes night zeros", "MASE", "secondary") for st in SETS[:4]]
+    else:
+        spec = [(st, "all", "MASE", "headline") for st in SETS[:4]]
     if k in ("C", "H"):
         spec += [(st, "truth>0", "MASE", "secondary") for st in ("E_all", "E_meas", "E_rep")]
-    if k == "PV":
-        spec += [(st, "daytime", "nMAE", "secondary") for st in SETS[:4]]
     return spec + [("E_del_col", "truth>0", "MASE", "secondary")]             # D48: coverage is the headline
 AGG = {"E": ["Total", "CN01", "CN02", "CN03", "CN04"], "C": ["Total", "CN01", "CN02", "CN03", "CN04"],
        "H": ["CN03", "Total"], "PV": ["CN03"]}
@@ -295,8 +297,9 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
                runtime_h_per_family=fam_h,
                backend=sorted({u.get("backend") for u in units if u.get("backend")}),
                package_versions=[u.get("versions") for u in units if u.get("versions")][-1:],
-               rows="D48: headline = MASE, median over series, all cells; secondary: C and H truth > 0 (E_all, "
-                    "E_meas, E_rep), PV daytime nMAE, E_del_col raw > 0 (V1, V2)",
+               rows="D48: headline = MASE, median over series, all cells (PV: daytime nMAE, D35); secondary: C "
+                    "and H truth > 0 (E_all, E_meas, E_rep), PV MASE on all cells (includes night zeros), E_del_col "
+                    "raw > 0 (V1, V2)",
                checks=dict(no_test_year_used=all(u.get("test_years_used", []) == [] for u in units),
                            E_del_col_not_scored_for_V0=bool(not (SS[(SS.set == "E_del_col") & (SS.version == "V0")]
                                                                 .series > 0).any()),

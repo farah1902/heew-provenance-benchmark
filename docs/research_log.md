@@ -424,3 +424,6 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Loop:** the development-fold loop kept running in the background (LightGBM; it does not read the changed files'
   new functions, and its settings and input hashes are unchanged). The report runs when it finishes; test folds are
   not run.
+- **PV labels (author, same day; D48 amended):** the daytime nMAE (D35) stays PV's headline; MASE on all cells (night
+  included) is PV's secondary row, labelled "includes night zeros". Only the labels changed
+  (`tools/nb4_dev_report.py::row_specs`); guide §12 and Eq. 7 (v1.11) say the same; D35 note and D48 item c updated.

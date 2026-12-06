@@ -435,8 +435,9 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
     V1 and V2 (scope V1V2), with the cell count; status "no positive cells" where there is none.
   - *Rows:* every score row carries `set`, `subset` (`all`, `truth>0`, `daytime`), `metric` (MASE, nMAE), `role`
     (`headline`, `secondary`) and `status` (`scored`, `no cells`, `no positive cells`). Headline: MASE, all cells, for
-    E^all, E^meas, E^rep and E^del-cell. Secondary: Heat and Cooling truth > 0 for E^all, E^meas and E^rep (truth =
-    the set's truth: published for E^all, raw otherwise); PV daytime nMAE (D35) for the four sets; E^del-col raw > 0.
+    E^all, E^meas, E^rep and E^del-cell; PV: daytime nMAE (D35). Secondary: Heat and Cooling truth > 0 for E^all,
+    E^meas and E^rep (truth = the set's truth: published for E^all, raw otherwise); PV MASE on all cells (subset
+    `all, includes night zeros`) for the four sets; E^del-col raw > 0.
   - *EX-column years:* `ex_column_positive_years.csv`: first and last year with a positive valid raw reading, positive
     hours per year, maximum and Q75 of the valid raw readings (2014–2022).
 

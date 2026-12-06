@@ -1199,7 +1199,8 @@ the V1 and V2 development units, whose own-version training scale is 0 (`tools/n
   BN047, BN058, BN074, BN088, BN147 to 2022; BN133 2017–2022 only); 5 with none.
 - Q75 of each EX column's valid raw readings over 2014–2022 is 0 (11 Cooling, 25 Heat; column `q75_valid_raw`).
 
-**Report rows (D48 c, applied in `tools/nb4_dev_report.py`):** headline MASE, median over series, all cells;
-secondary rows Heat and Cooling truth > 0 (E^all, E^meas, E^rep), PV daytime nMAE, E^del-col raw > 0 (V1, V2). A code
+**Report rows (D48 c, applied in `tools/nb4_dev_report.py`):** headline MASE, median over series, all cells (PV:
+daytime nMAE, D35); secondary rows Heat and Cooling truth > 0 (E^all, E^meas, E^rep), PV MASE on all cells ("includes
+night zeros"), E^del-col raw > 0 (V1, V2). A code
 check of the report on the units finished so far passed its checks; its outputs were deleted, not committed, and no
 score from it is cited.

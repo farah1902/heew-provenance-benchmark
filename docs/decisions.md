@@ -639,8 +639,8 @@ Template:
   13, 11, 11 daytime hours per day for January … December). It uses training years of the development fold only.
 - **Guide changes (v1.7):** §6 (Eq. 7), §11 (measurements), §12 (point accuracy).
 - **Code:** NB3 §3 (`pv_daytime.csv`); NB4 reads the same file.
-- **Amended by D48 (2026-12-06):** the PV daytime nMAE is the secondary row; the headline row is MASE on all cells,
-  as for the other variables (D48 c, the agent's reading, for review).
+- **Amended by D48 (2026-12-06):** the daytime nMAE stays PV's headline row; MASE on all cells (night included) is
+  PV's secondary row, labelled "includes night zeros" (D48 c, as amended by the author).
 <a id="d36"></a>
 ### D36 — NB3 settings 1–14 frozen before the test seeds; result B split by C-HEEW fill method [guide deviation] [method, evaluation, NB3]
 - **Request or reason:** author's decision (2026-12-06) on the settings listed after the development seeds (13 items,
@@ -1114,12 +1114,11 @@ Template:
   c. **Zero-heavy series in every evaluation set.**
      - Heat and Cooling: E^meas, E^all and E^rep MASE are also reported on the cells with truth > 0, as a secondary
        row next to all cells.
-     - PV: the daytime nMAE (D35) stays the secondary row.
      - The headline stays as defined: MASE, median over series, all cells of the set.
-     - *Reading of the PV rule (the agent's, for review):* the headline row for PV is MASE on all cells (night hours
-       included), like the other variables, and the daytime nMAE is the secondary row. Until v1.10 the guide gave
-       PV only the daytime nMAE (Eq. 7). Both rows are computed; if PV's headline should stay the daytime nMAE, only
-       the labels change.
+     - PV (amended by the author, 2026-12-06): the headline row stays the daytime nMAE (D35). MASE on all cells
+       (night included) is PV's secondary row, labelled "includes night zeros". The first version of D48 read it the
+       other way round (the agent's reading); only the labels changed (`row_specs` in `tools/nb4_dev_report.py`:
+       subset `all, includes night zeros`).
   d. **Applied in the development-fold report** (`tools/nb4_dev_report.py`); the loop continues unchanged, and stops
      before the test folds.
 - **Implementation:**
@@ -1137,5 +1136,6 @@ Template:
   positive raw reading: Cooling 0 in every evaluation year; Heat 7,198–21,683 (results_summary, D48).
 - **Guide changes (v1.11):** Eq. 7 (zero-scale guard; PV rows), §7 (E^del-col row), §12 (effect of training on V0;
   point accuracy).
-- **Amends:** D34 (E^del-col scoring), D35 (PV daytime nMAE as the secondary row), D47 (item e).
+- **Amends:** D34 (E^del-col scoring), D35 (PV gains a secondary row, MASE on all cells; the daytime nMAE stays the
+  headline), D47 (item e).
 - **Code:** `src/forecast.py`; `tools/nb4_universe.py`; `tools/nb4_dev_report.py`; `tests/test_forecast.py`.
