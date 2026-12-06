@@ -378,6 +378,7 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
 ## NB4 — search subset, compute estimate and Chronos-Bolt timing (D40)
 
 **Search subset** (`forecast.search_subset`; `tools/nb4_search_subsets.py`):
+- Since D44: the fixed 30 % subset applies to buildings only; the aggregates search on every aggregate series of the variable.
 - ceil(0.3 n) series are drawn without replacement with NumPy `default_rng(38)` from the sorted universe of a
   variable × level, and returned sorted.
 - Universe: buildings with ≥ 1 positive valid raw reading in 2014–2016, and the aggregates of guide §8. It is

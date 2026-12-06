@@ -948,12 +948,15 @@ Hours are the files' time stamps.
 **Search subsets** (`results/nb4_forecast/search_subsets.csv`; `forecast.search_subset`, ceil(0.3 n), NumPy seed 38;
 universe: buildings with ≥ 1 positive valid raw reading in 2014–2016, aggregates of guide §8):
 
+Since D44 the aggregates search on every aggregate series of the variable (the file is rewritten; the
+struck numbers are D40's).
+
 | Variable | Buildings: universe → subset | Aggregates: universe → subset |
 |---|---|---|
-| Electricity | 139 → 42 | 5 → 2 |
-| Cooling | 96 → 29 | 5 → 2 |
-| Heat | 63 → 19 | 2 → 1 |
-| PV | 46 → 14 | 1 → 1 |
+| Electricity | 139 → 42 | 5 → ~~2~~ 5 (D44) |
+| Cooling | 96 → 29 | 5 → ~~2~~ 5 (D44) |
+| Heat | 63 → 19 | 2 → ~~1~~ 2 (D44) |
+| PV | 46 → 14 | 1 → 1 (D44) |
 
 Guide §8 lists 89–91 Cooling and 45 Heat buildings; the raw files have 96 and 63 with a positive reading in 2014–2016
 (D40 open point 2).

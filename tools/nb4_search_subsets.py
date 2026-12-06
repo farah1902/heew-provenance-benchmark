@@ -1,4 +1,5 @@
-"""D40 b: the fixed 30 % search subsets per variable x level (NumPy seed 38), written once before the NB4 grid.
+"""D40 b, D44: the fixed search subsets, written once before the NB4 grid. Buildings: a fixed 30 % subset per variable
+(NumPy seed 38). Aggregates: every aggregate series of the variable (D44).
 
 Universe per variable (guide §8, Tier A/B): buildings with at least one positive valid raw reading (v = 1, > 0) in the
 development training years 2014-2016 (a series without one cannot be trained on the development fold; a column of
@@ -32,7 +33,7 @@ for k, aggs in AGG.items():
         pos = valid_raw(rb) & (rb > 0) & TRAIN[None, :]
     bld = [b for b, ok in zip(BN, pos.any(1)) if ok]
     for lvl, names in (("building", bld), ("aggregate", aggs)):
-        sub = set(fc.search_subset(names))
+        sub = set(fc.search_subset(names)) if lvl == "building" else set(names)   # D44: aggregates use all
         rows += [dict(variable=k, level=lvl, universe=len(names), subset_size=len(sub), series=s, in_subset=s in sub)
                  for s in sorted(names)]
 out = pd.DataFrame(rows)

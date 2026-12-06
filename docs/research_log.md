@@ -367,3 +367,5 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   - E^del is split into E^del-col and E^del-cell; guide §7, §8 and §12 and D34 updated.
   - Found: no version holds EX columns (V1–V3 mask code 4), so E^del-col is empty for every training version.
     Raised with the author (options in D43).
+- **Step 4 (D44):** aggregates search on all their series; buildings keep the fixed 30 % subset. `search_subsets.csv`
+  rewritten (building rows unchanged).

@@ -939,3 +939,15 @@ Template:
 - **Guide changes (v1.9):** §7 (evaluation-set table), §8 (scope and counts), §12 (effect of training on V0).
 - **Amends:** D34 (E^del split; scoring rule per part).
 - **Code:** `tools/nb4_universe.py`.
+
+### D44 — Search subsets: buildings a fixed 30 % subset; aggregates every aggregate series [method, NB4]
+- **Request or reason:** the author's decision on D40 open point 3 (2026-12-06).
+- **Decision:**
+  - Buildings: the fixed 30 % subset of D40 b, unchanged (NumPy seed 38; the same for every version).
+  - Aggregates: the search runs on all aggregate series of the variable: Electricity and Cooling 5, Heat 2, PV 1.
+  - As in D40 b, the subset is intersected with each comparison's scope at run time. On the development fold the
+    building subsets hold 1 Cooling and 4 Heat EX buildings, which no version has. The effective subsets are
+    therefore Electricity 42, Cooling 28, Heat 15 and PV 14 (D43).
+- **Amends:** D40 b.
+- **Code:** `tools/nb4_search_subsets.py` (rewrites `results/nb4_forecast/search_subsets.csv`; the building rows are
+  unchanged).
