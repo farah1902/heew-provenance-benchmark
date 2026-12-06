@@ -13,6 +13,7 @@
   "archive": "6e206eec75566888"
  },
  "settings_hash": "f0075d467848ba63",
+ "input_hash": "2036f1ef7d75731e",
  "n_series": 3,
  "n_search": 3,
  "names": [
@@ -26,7 +27,7 @@
   "CN04"
  ],
  "dropped": [],
- "runtime_s": 0.024789100047200918,
+ "runtime_s": 0.014387100003659725,
  "backend": "local CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel), 8 threads",
  "versions": {
   "python": "3.12.1",
@@ -36,12 +37,10 @@
  "test_years_used": [],
  "naive_daily": {
   "fallback_cells": 279,
-  "own_val_MASE": 1.3548899579153773
+  "own_val_MASE": 1.355064577768853
  },
  "naive_weekly": {
   "fallback_cells": 423,
-  "own_val_MASE": 1.091699606511107
- },
- "input_hash": "6866a2c6825c49e4",
- "input_hash_stamped_after_run": true
+  "own_val_MASE": 1.0916654868815303
+ }
 }

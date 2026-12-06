@@ -397,3 +397,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   - The fold rule changes in two cells: V1 Cooling Total 2020 and V3 Cooling CN03 2020 now pass.
   - Rerun plan (dry run): 32 naive and Ridge units (Electricity aggregates; Cooling buildings and aggregates; Heat
     buildings; V1 and V2 only). Electricity building inputs did not change on the development fold.
+- **Step 4 (resume):** the loop was resumed; the 32 changed naive and Ridge units were rerun (Ridge: 86–92 s per
+  Cooling building unit, 59–63 s per Heat building unit), then LightGBM continued. A code-check run of the report
+  (naive and Ridge) showed zero naive error on the Cooling E^del-col series: every Cooling EX cell in the evaluation
+  years is a raw 0, and most Heat EX cells are (F35, options for the author). `edel_split_counts.csv` now counts zero
+  cells; the gzip outputs of the universe tool and the report are byte-stable on re-run.

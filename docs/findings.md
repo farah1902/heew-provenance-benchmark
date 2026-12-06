@@ -793,3 +793,25 @@ in `results/audit/` (see the research log, 2026-12-04).
   - BN121 was not examined beyond its counts.
 - **Paper:** §3 Data (what can and cannot be said about gross faults); §4 Methods (R5); Fig S-bn139.
 - **Decision (2026-12-06, D41):** both rules are rejected and R5 stays unchanged.
+
+### F35 — E^del-col on HEEW is almost all zero readings: in every evaluation year, HEEW's whole-column deletions (EX) read 0 in Cooling and mostly 0 in Heat — *solid* (counts); *provisional* (reading)
+- **Source:** `results/nb4_forecast/edel_split_counts.csv` (`tools/nb4_universe.py`, run after the D47 rebuild,
+  2026-12-06); numbers in `docs/results_summary.md` (D47 rebuild). Found by a code-check run of the development-fold
+  report (naive and Ridge only), in which the seasonal naives had no error on the Cooling E^del-col series.
+- **Cooling:** the 11 EX columns of the universe read 0 in every hour of every evaluation year, 2017–2022
+  (96,173–96,624 cells per year, all 0). They are in the universe because they have positive readings in the
+  training years, e.g. BN037 (maximum 1,307) and BN106 (F14: 10,012 positive hours deleted).
+- **Heat:** 19 (2017) or 20 (2018–2022) EX columns in the universe. 83–96 % of the E^del-col cells are 0 (2017:
+  144,743 of 166,426; 2022: 167,999 of 175,197). 10–13 columns read 0 all year. The largest reading per year is
+  0.43–4.24.
+- **E^del-cell** (Electricity, Cooling, 2018–2022): no cell is 0.
+- **Consequence:** in the evaluation years, E^del-col mostly asks whether a model trained on V1–V3 forecasts 0 for a
+  meter that reads 0. A forecast of 0 is exact there, and the MASE scale of these columns comes from their earlier,
+  non-zero readings (D47 e). So E^del-col says little about forecasting the readings HEEW deleted while the meters
+  were active. Those readings are in the training years, where they now enter V1–V3 as training data (D47).
+- **Reading (provisional):** the zero runs look like idle or disconnected meters. The data cannot say why HEEW deleted
+  the columns.
+- **Options for the author (not decided):** (a) keep E^del-col and report its zero share next to it; (b) score
+  E^del-col only on cells with a positive raw reading, or only on columns not all zero in the evaluation year;
+  (c) report E^del-col for V1–V3 as a coverage check only, like V0's.
+- **Paper:** §5 Results (E^del), §6 Limitations.

@@ -13,8 +13,9 @@
   "archive": "6e206eec75566888"
  },
  "settings_hash": "f13c3dcea3da8b52",
- "n_series": 84,
- "n_search": 28,
+ "input_hash": "baa3fafe65146123",
+ "n_series": 95,
+ "n_search": 29,
  "names": [
   "BN001",
   "BN002",
@@ -30,6 +31,7 @@
   "BN033",
   "BN034",
   "BN036",
+  "BN037",
   "BN038",
   "BN040",
   "BN041",
@@ -38,6 +40,7 @@
   "BN045",
   "BN046",
   "BN047",
+  "BN050",
   "BN051",
   "BN052",
   "BN054",
@@ -62,6 +65,7 @@
   "BN079",
   "BN080",
   "BN081",
+  "BN082",
   "BN083",
   "BN084",
   "BN085",
@@ -81,6 +85,14 @@
   "BN103",
   "BN104",
   "BN105",
+  "BN106",
+  "BN107",
+  "BN108",
+  "BN109",
+  "BN110",
+  "BN111",
+  "BN112",
+  "BN113",
   "BN114",
   "BN115",
   "BN116",
@@ -125,6 +137,7 @@
   "BN100",
   "BN104",
   "BN105",
+  "BN108",
   "BN114",
   "BN128",
   "BN137",
@@ -134,7 +147,7 @@
  "dropped": [
   "BN055"
  ],
- "runtime_s": 0.5993735999800265,
+ "runtime_s": 0.49702599993906915,
  "backend": "local CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel), 8 threads",
  "versions": {
   "python": "3.12.1",
@@ -144,12 +157,10 @@
  "test_years_used": [],
  "naive_daily": {
   "fallback_cells": 2320,
-  "own_val_MASE": 0.7747822768170181
+  "own_val_MASE": 0.6850655201687295
  },
  "naive_weekly": {
   "fallback_cells": 2826,
-  "own_val_MASE": 1.0006265020930307
- },
- "input_hash": "1ca24c8d294dd8e9",
- "input_hash_stamped_after_run": true
+  "own_val_MASE": 0.8847542936171932
+ }
 }

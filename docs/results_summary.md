@@ -1145,6 +1145,11 @@ of that fold's universe):
 | 2022 | 96,360; 11 (96,360; 11) | 218,997; 25 (175,197; 20) | 16 (16) | 597 (597) |
 
 - Electricity and PV have no E^del-col; Heat and PV have no E^del-cell.
+- **Zero readings (F35):** every Cooling E^del-col cell in the universe is 0 in every evaluation year (all 11
+  columns read 0 all year). Heat E^del-col cells that are 0: 144,743 (2017), 153,702, 160,822, 167,562, 167,466,
+  167,999 (2018–2022); columns that read 0 all year: 10, 10, 11, 12, 13, 13; the largest reading 1.87, 4.24, 3.02,
+  1.06, 0.43, 0.87. No E^del-cell cell is 0 (`edel_split_counts.csv`, columns `*_zero`, `*_all_zero`,
+  `del_col_max_in_universe`).
 - EX columns with a value in the evaluation year: V0 0; V1, V2 and V3 all (Cooling 11, Heat 25). For V0 E^del-col is
   "no series, not forecastable": in 2017, 96,360 Cooling cells in 11 buildings and 166,426 Heat cells in 19 buildings
   of the development universe (`results/nb4_forecast/dev/coverage_V0_E_del_col.csv`, written by the report).

@@ -13,6 +13,7 @@
   "archive": "6e206eec75566888"
  },
  "settings_hash": "cb72ea51aaabc8ec",
+ "input_hash": "164a91f430ec33eb",
  "n_series": 5,
  "n_search": 5,
  "names": [
@@ -30,7 +31,7 @@
   "Total"
  ],
  "dropped": [],
- "runtime_s": 0.031576700042933226,
+ "runtime_s": 0.028783499961718917,
  "backend": "local CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel), 8 threads",
  "versions": {
   "python": "3.12.1",
@@ -40,12 +41,10 @@
  "test_years_used": [],
  "naive_daily": {
   "fallback_cells": 0,
-  "own_val_MASE": 1.1171950757496443
+  "own_val_MASE": 1.1172029856549965
  },
  "naive_weekly": {
   "fallback_cells": 0,
-  "own_val_MASE": 1.0331257972472523
- },
- "input_hash": "d6564930ce7768d8",
- "input_hash_stamped_after_run": true
+  "own_val_MASE": 1.0331274121041907
+ }
 }

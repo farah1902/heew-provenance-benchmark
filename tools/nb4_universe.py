@@ -6,7 +6,8 @@ compared version (at least one usable training target: V0 not -1 / NaN; V1-V3 st
 the valid raw readings of code 4 cells, so the EX buildings of the universe are present in V1-V3 and absent from V0.
 Aggregates: the guide's list (§8); V1 and V3 use the D20 fold rule (>= 50 % of training hours present).
 Also: the guide's 89-91 / 45 / 46 counts against the published and raw files, and E^del-col (EX columns) and
-E^del-cell (code 4 cells in columns that keep other readings) per evaluation year.
+E^del-cell (code 4 cells in columns that keep other readings) per evaluation year, with the cells whose raw reading is
+0 and the EX columns that read 0 in the whole evaluation year (D47).
 Run from the repo root: python -E -P -X utf8 tools/nb4_universe.py   (about 1 min)
 Writes results/nb4_forecast/universe_counts.csv, universe_series.csv.gz, guide_count_check.csv,
 edel_split_counts.csv and universe_summary.json.
@@ -103,15 +104,22 @@ for k in AGG:
                               del_col_cells=int(col.sum()), del_col_buildings=int(col.any(1).sum()),
                               del_col_cells_in_universe=int((col & uni[:, None]).sum()),
                               del_col_buildings_in_universe=int((col & uni[:, None]).any(1).sum()),
+                              del_col_cells_in_universe_zero=int((col & uni[:, None] & (rb == 0)).sum()),
+                              del_col_buildings_in_universe_all_zero=int(
+                                  ((col & uni[:, None]).any(1) & ~(col & uni[:, None] & (rb != 0)).any(1)).sum()),
+                              del_col_max_in_universe=float(np.nanmax(np.where(col & uni[:, None], rb, np.nan)))
+                              if (col & uni[:, None]).any() else np.nan,
                               del_cell_cells=int(cell.sum()), del_cell_buildings=int(cell.any(1).sum()),
                               del_cell_in_universe=int((cell & uni[:, None]).sum()),
                               del_cell_buildings_in_universe=int((cell & uni[:, None]).any(1).sum()),
+                              del_cell_in_universe_zero=int((cell & uni[:, None] & (rb == 0)).sum()),
                               **{f"ex_columns_with_value_{V}": int((ok[V][N_AGG:][ex_b] & ev).any(1).sum())
                                  for V in VERS}))
 
 U = pd.DataFrame(rows)
 U.to_csv(OUT / "universe_counts.csv", index=False)
-pd.DataFrame(series_rows).to_csv(OUT / "universe_series.csv.gz", index=False)
+pd.DataFrame(series_rows).to_csv(OUT / "universe_series.csv.gz", index=False,
+                                    compression={"method": "gzip", "mtime": 0})   # same bytes on re-run
 GC = pd.DataFrame(guide_rows)
 GC.to_csv(OUT / "guide_count_check.csv", index=False)
 ED = pd.DataFrame(edel_rows)

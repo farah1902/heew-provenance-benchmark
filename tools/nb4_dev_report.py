@@ -176,7 +176,7 @@ S.to_csv(DEV / "scores.csv", index=False)
 PS = pd.DataFrame(rows_ser)
 PS = PS.groupby(["model", "variable", "level", "horizon", "version", "scope", "set", "series"]).agg(
     value=("value", "mean"), cells=("cells", "first"), seeds=("seed", "nunique")).reset_index()
-PS.to_csv(DEV / "per_series.csv.gz", index=False, compression="gzip")
+PS.to_csv(DEV / "per_series.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
 
 sel_rows, rt_rows = [], []
 for u in units:
