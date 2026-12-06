@@ -260,3 +260,6 @@ seeds 0–9, D08).**
     seeds: also the Wilcoxon test across seeds, guide §11).
 **Scoring of E^rep and E^del (D34).** Every model, whatever its training version (V0–V3), is scored on E^rep and
 E^del against the raw value; never against published values.
+**PV daytime (D35).** One definition everywhere: the (month, hour) pairs where ≥ 50 % of the 2014–2016 M = 1 PV cells
+are > 0 (`results/nb3_injection/pv_daytime.csv`). Used for NB3's PV daytime fill error and for the PV daytime nMAE
+(Eq. 7) in NB4 and NB5.

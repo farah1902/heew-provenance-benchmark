@@ -242,3 +242,4 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   them spent; start NB4 on the development fold (design as a proposed decision; LightGBM smoke test). Test folds
   2018–2022 not run.
 - **Step 1 (D34):** guide v1.7: H2(b), §7 E^del and E^rep rows, §12. D30's open point marked settled.
+- **Step 2 (D35):** the NB3 PV daytime climatology also defines daytime for Eq. 7; guide §6, §11, §12.

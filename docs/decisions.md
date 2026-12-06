@@ -576,7 +576,7 @@ Template:
   November–December to 05–19 in May–July. A fixed 06–18 window would include 06:00 in November–February, when fewer
   than half the readings are > 0, and leave out 19:00 in April–August, when more than half are. Only training years of
   the development fold are used. Written to `results/nb3_injection/pv_daytime.csv`. The guide's PV daytime nMAE
-  (Eq. 7) does not define daytime either; using the same climatology there is proposed, not decided.
+  (Eq. 7) does not define daytime either; using the same climatology there is proposed, not decided (decided by [D35](#d35), 2026-12-06).
 - **Guide changes (v1.6):** §11 (measurements), §12 (fill quality).
 - **Code:** `tools/make_nb3_injection.py` (§3 PV daytime, §6 `score`, §7 pooling); outputs `dev_fill_error.csv`,
   `dev_pooled_fill_error.csv`, `dev_fill_error_by_tag.csv`, `dev_pooled_fill_error_by_tag.csv`,
@@ -621,3 +621,12 @@ Template:
 - **Supersedes:** the open point of D30; the E^del row of guide §7 (v1.0–v1.6).
 - **Guide changes (v1.7):** §2 (H2b), §7 (evaluation-set table), §12 (effect of training on V0).
 - **Code:** none yet (NB4 scores models; `tools/make_nb4_forecast.py` from D38).
+<a id="d35"></a>
+### D35 — One PV daytime definition: the NB3 climatology also defines daytime for the PV nMAE (Eq. 7) [guide deviation] [evaluation, NB3, NB4, NB5]
+- **Request or reason:** author's decision (2026-12-06) on the proposal in D32.
+- **Change:** daytime = the (month, hour) pairs where ≥ 50 % of the 2014–2016 M = 1 PV cells are > 0. This one
+  definition is used for the NB3 fill error on PV daytime cells (D32) and for the PV daytime nMAE of Eq. 7 (NB4,
+  NB5). The table is `results/nb3_injection/pv_daytime.csv` (written by NB3 §3; 12, 12, 13, 14, 15, 15, 15, 14, 13,
+  13, 11, 11 daytime hours per day for January … December). It uses training years of the development fold only.
+- **Guide changes (v1.7):** §6 (Eq. 7), §11 (measurements), §12 (point accuracy).
+- **Code:** NB3 §3 (`pv_daytime.csv`); NB4 reads the same file.
