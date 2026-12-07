@@ -900,3 +900,7 @@ in `results/audit/` (see the research log, 2026-12-04).
   in 6 of 8 runs the validation loss was still falling at 1,000 steps; more steps raise the training part of a
   about in proportion; (c) the projection rests on one configuration per model; other configurations of the search
   cost more or less.
+- **Update (D49, 2026-12-07):** the author decided the scope (N-HiTS both horizons, PatchTST day-ahead only;
+  aggregates reuse the building configuration; 1,000 steps). Re-projection: 37.51 GPU-hours (development 16.13, test
+  folds 21.38), above D49's 35; 32.37 with 10 configurations. Over the last 100 steps the validation loss fell in 7
+  of the 8 timing fits (`timing_budget.csv`).

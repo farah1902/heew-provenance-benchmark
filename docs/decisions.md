@@ -1149,3 +1149,38 @@ Template:
 - **Amends:** D34 (E^del-col scoring), D35 (PV gains a secondary row, MASE on all cells; the daytime nMAE stays the
   headline), D47 (item e).
 - **Code:** `src/forecast.py`; `tools/nb4_universe.py`; `tools/nb4_dev_report.py`; `tests/test_forecast.py`.
+
+### D49 — Deep models in NB4: N-HiTS both horizons, PatchTST day-ahead only; aggregates reuse the building configuration; a fixed 1,000-step budget; re-projection [guide deviation] [method, compute, NB4]
+- **Request or reason:** the author's decisions on F37 (2026-12-07).
+- **Decision:**
+  1. **Scope of the deep models.**
+     - N-HiTS: Tier A (Electricity and Cooling; buildings and aggregates), h = 1 and day-ahead, versions V0–V2,
+       20 configurations, seeds 0–4.
+     - PatchTST: the same, day-ahead only; no PatchTST at h = 1. Reason: compute (PatchTST h = 1 was 38.7 of the 85
+       projected GPU-hours, F37), and transformers are mainly used for multi-step forecasting.
+  2. **Deep aggregates reuse the building-level configuration.** For N-HiTS and PatchTST the hyperparameter search
+     runs at building level only, on the fixed 30 % subset (D40 b, D44). The configuration chosen per (model,
+     variable, horizon, version) is refitted on that variable's aggregates with seeds 0–4; there is no aggregate
+     search. LightGBM and Ridge keep their own aggregate search (D44). The asymmetry is a limitation (guide §18).
+  3. **Step budget.** Every deep fit keeps the 1,000-step cap, the same in every version. Per fit, the step with the
+     lowest validation loss and the validation-loss slope over the last 100 steps are recorded
+     (`deep.budget_stats`); the reports give how many fits were still improving (slope < 0), and deep-model results
+     carry the label "budget-capped" in results_summary.
+  4. **Projection and run plan.** Re-project the GPU hours with items 1–3, development fold and test folds separately,
+     per model and horizon. If the total is ≤ 35 GPU-hours, prepare the Colab resumable loop for the development fold
+     (sync by hash, skip finished units, strip Colab's user metadata on pull, pull the outputs after each session).
+     If it is above 35, stop and report it with the effect of cutting both deep models to 10 configurations. The deep
+     development-fold report joins the LightGBM/Ridge report (same tables and headline rules). No test folds.
+- **Outcome of item 4 (2026-12-07; `tools/nb4_deep_projection.py`, `results/nb4_forecast/deep_timing/`
+  `projection_d49.json`):** 37.51 GPU-hours (development fold 16.13, test folds 21.38) > 35. **Stopped: the Colab
+  loop is not prepared.** With 10 configurations for both deep models: 32.37 GPU-hours (development 10.99, test folds
+  21.38 unchanged). "Total" is read as development + test folds, as in F37's 85 GPU-hours; the development fold alone
+  is 16.13. Waiting for the author.
+- **Budget statistics of the 8 timing fits (item 3, `timing_budget.csv`):** the validation loss fell over the last
+  100 steps in 7 of 8; the lowest loss was at the last check (1,000) in 6 of 8.
+- **Guide changes (v1.12):** §8 (models table, deep-model scope, search and budget), §15 (deep models), §18 (two
+  limitation rows; compute row).
+- **Amends:** D44 (the deep models' aggregates have no search), D45 (scope of the deep models; protocol point e: the
+  budget is 1,000 steps for every deep fit).
+- **Code:** `src/deep.py::budget_stats` (tests in `tests/test_deep_lowmem.py::BudgetStats`, numpy only);
+  `tools/nb4_deep_projection.py`.

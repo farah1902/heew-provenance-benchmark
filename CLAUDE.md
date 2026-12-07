@@ -184,6 +184,7 @@ python -E -P -X utf8 tools/nb4_universe.py
 python -E -P -X utf8 tools/make_nb4_deep_timing.py
 python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "G:/My Drive"                # Colab: MyDrive/heew-nb4-deep
 python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection
+python -E -P -X utf8 tools/nb4_deep_projection.py                                   # D49 re-projection, budget stats (seconds)
 # 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores.
 #     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)
 python -E -P -X utf8 -W ignore tools/nb4_dev_run.py >> data/interim/nb4_dev/run.log 2>&1

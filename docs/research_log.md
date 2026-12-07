@@ -525,3 +525,21 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   0.946 for the daily seasonal naive. Three open points for the author (deep-model scope, step budget, one
   configuration per model).
 - **Not done:** no deep-model grid run; no test fold run.
+
+## 2026-12-07 — D49: deep-model scope, aggregates reuse the building configuration, 1,000-step budget; re-projection above 35 GPU-hours, stopped
+
+- **Decision (author, on F37):** D49 (guide deviation): N-HiTS Tier A at both horizons, PatchTST Tier A day-ahead
+  only; the deep search runs at building level and the aggregates reuse the chosen configuration (refits, seeds 0–4);
+  1,000 steps for every deep fit with the best step and the last-100-step slope recorded, results labelled
+  "budget-capped"; re-project, and prepare the Colab development-fold loop only if the total is ≤ 35 GPU-hours.
+- **Code:** `src/deep.py::budget_stats` (3 unit tests, numpy only; main suite 76 tests OK, 5 skipped without
+  neuralforecast); `tools/nb4_deep_projection.py` (timing model of `tools/nb4_deep_pull.py`; check: its building rows
+  for the D49 scope equal F37's, development 13.99 h and test folds 10.97 h).
+- **Result (results_summary, "NB4 — N-HiTS and PatchTST timing check"):** 37.51 GPU-hours (development 16.13, test
+  folds 21.38) > 35, so the loop was **not** prepared. With 10 configurations: 32.37 (development 10.99; the test folds
+  do not change). The test folds are 57 % of the total; their aggregates alone are 10.42 h. "Total" read as
+  development + test folds (as F37's 85 GPU-hours); the development fold alone is 16.13.
+- **Budget statistics of the 8 timing fits:** loss still falling over the last 100 steps in 7 of 8; lowest at step
+  1,000 in 6 of 8.
+- **Guide v1.12:** §8 (models table; "Deep models (D49)"), §15, §18 (two limitation rows; compute row).
+- **Not done:** no deep-model grid run; no Colab loop; no test fold run. Waiting for the author.

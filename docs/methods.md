@@ -468,7 +468,13 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
   - PatchTST: input 336, learning rate 1e-3, batch 32, 1,024 windows, hidden 128, 16 heads, patch 16, stride 8,
     RevIN, scaler "identity".
   - Both: MAE loss, 1,000 steps, validation every 100 steps, early stopping off.
-- **Projection** (`nb4_deep_pull.py`):
+- **Scope and budget (D49):** N-HiTS at h = 1 and day-ahead, PatchTST day-ahead only; Electricity and Cooling,
+  buildings and aggregates, V0–V2. The search runs on the building subset only; the aggregates are refitted (seeds
+  0–4) with the configuration chosen for the buildings of the same model, variable, horizon and version. Every fit
+  runs 1,000 steps. `deep.budget_stats(valid_traj)` gives the step with the lowest validation loss, the slope of the
+  loss over the last 100 steps (per step) and `improving` = slope < 0.
+- **Projection** (`nb4_deep_pull.py`, the D45 plan; `nb4_deep_projection.py`, the D49 plan and its 10-configuration
+  variant):
   - fit(n) = a + b·n and predict(n) = p0 + p1·n, from the subset (n = 42) and all-series (n = 139) fits.
   - Development fold, per variable (E, C) × level × horizon × version (V0–V2): 20 search fits on the search subset
     plus 5 refits on all series, each with a 2017 prediction.

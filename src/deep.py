@@ -220,6 +220,21 @@ def fit_predict(model_obj, df: pd.DataFrame, names: list[str], val_size: int, pr
                 valid_traj=va)
 
 
+def budget_stats(valid_traj: list, window: int = 100) -> dict:
+    """D49 item 3: per fit, from the validation trajectory [(step, loss), ...]: the step with the lowest loss, the
+    slope of the loss over the last `window` steps (loss per step, from the check `window` steps before the last), and
+    `improving` = slope < 0 (the loss still fell over the last window). Without two checks `window` apart: NaN, None."""
+    if not valid_traj:
+        return dict(best_step=None, best_loss=np.nan, last_step=None, slope_last=np.nan, improving=None)
+    steps = np.array([s for s, _ in valid_traj], float)
+    loss = np.array([v for _, v in valid_traj], float)
+    i = int(np.nanargmin(loss))
+    j = np.flatnonzero(steps == steps[-1] - window)
+    slope = float((loss[-1] - loss[j[-1]]) / window) if len(j) else np.nan
+    return dict(best_step=int(steps[i]), best_loss=float(loss[i]), last_step=int(steps[-1]), slope_last=slope,
+                improving=bool(slope < 0) if np.isfinite(slope) else None)
+
+
 def mase(pred: np.ndarray, truth: np.ndarray, cells: np.ndarray, scale: np.ndarray) -> np.ndarray:
     """Per series: mean |pred - truth| / scale over the cells (NaN without a cell or a scale)."""
     ok = cells & np.isfinite(truth) & np.isfinite(pred) & np.isfinite(scale)[:, None]

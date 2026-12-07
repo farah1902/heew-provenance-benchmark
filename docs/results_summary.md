@@ -1059,7 +1059,7 @@ code). The bundle holds 139 Electricity buildings in scope (search subset 42) an
 2017-12-31 23:00); V0; seed 0; one configuration per model (`deep.TIMING_CONFIGS`); 1,000 steps, a validation check
 every 100 steps on 2017, early stopping off. Finding F37.
 
-| model | horizon | fit, 42 series (s) | fit, 139 (s) | predict, 42 (s) | predict, 139 (s) | a (s) | b (s/series) | 2017 E^meas MASE median, 139 (mean) | best validation check |
+| model | horizon | fit, 42 series (s) | fit, 139 (s) | predict, 42 (s) | predict, 139 (s) | a (s) | b (s/series) | 2017 E^meas MASE median, 139 (mean); budget-capped | best validation check |
 |---|---|---|---|---|---|---|---|---|---|
 | NHITS | h1 | 112.4 | 221.9 | 3.6 | 12.3 | 65.0 | 1.13 | 0.443 (0.467) | step 1000 of 1000 |
 | NHITS | da | 60.7 | 85.8 | 0.3 | 0.9 | 49.8 | 0.26 | 0.780 (0.807) | step 1000 of 1000 |
@@ -1091,6 +1091,25 @@ Cooling buildings 13.81, 9.49; Cooling aggregates 8.99, 8.47. Per version about 
 PatchTST is 72.8 % of the total. Assumptions (`projection.json`): fixed 1,000 steps; a linear fit through two points;
 the test folds cost a per fit (no validation); aggregates and Cooling use the Electricity-building timing with their
 own series counts; one configuration per model (other configurations of the search cost more or less).
+
+**Re-projection under D49** (`projection_d49.csv`, `projection_d49.json`; `tools/nb4_deep_projection.py`): N-HiTS at
+h = 1 and day-ahead, PatchTST day-ahead only; development fold: buildings 20 (or 10) search fits on the subset and 5
+refits on all buildings, aggregates 5 refits with the building configuration (no search); test folds as above; 1,000
+steps. GPU-hours on one T4:
+
+| model | horizon | development, 20 configurations | development, 10 configurations | test folds |
+|---|---|---|---|---|
+| NHITS | h1 | 5.88 | 4.09 | 5.87 |
+| NHITS | da | 3.07 | 2.08 | 4.19 |
+| PatchTST | da | 7.18 | 4.81 | 11.32 |
+| all | | 16.13 | 10.99 | 21.38 |
+
+Total (development + test folds): **37.51** with 20 configurations, above the 35 GPU-hour limit of D49
+item 4; **32.37** with 10. The development fold alone: search 10.28 and refits 5.84 (20
+configurations). Test folds by level: buildings 10.97, aggregates 10.42 (with few series the per-fit cost a
+dominates). Budget statistics of the 8 timing fits (`timing_budget.csv`, D49 item 3): the validation loss fell over
+the last 100 steps in 7 of 8; the lowest loss was at step 1,000 in 6 of 8. Deep-model results are labelled
+"budget-capped" (D49).
 
 N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
 CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:

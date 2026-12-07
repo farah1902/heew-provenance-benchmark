@@ -1,6 +1,7 @@
-"""src/deep.py: the low-memory windows give the same fit and predictions as neuralforecast's own window code.
+"""src/deep.py: the low-memory windows give the same fit and predictions as neuralforecast's own window code; the
+D49 budget statistics (BudgetStats, numpy only, runs everywhere).
 
-Needs neuralforecast 3.0.2 (the separate environment, CLAUDE.md); skipped without it. CPU, synthetic series:
+The window tests need neuralforecast 3.0.2 (the separate environment, CLAUDE.md); skipped without it. CPU, synthetic series:
 3 series (2 per batch, so a fit sees several batches), a block with no target cell (the training-window filter drops
 windows), N-HiTS with future and historical exogenous columns, PatchTST univariate, h = 1 (step 1) and day-ahead
 (step 24), validation and prediction in several window chunks.
@@ -66,6 +67,22 @@ class LowMemSameAsLibrary(unittest.TestCase):
 
     def test_patchtst_day_ahead(self):
         self.run_pair("PatchTST", "da")
+
+
+class BudgetStats(unittest.TestCase):                       # numpy only: runs in every environment
+    def test_still_improving(self):
+        r = deep.budget_stats([(0, 2.0), (100, 1.0), (200, 0.9), (300, 0.8)])
+        self.assertEqual((r["best_step"], r["last_step"], r["improving"]), (300, 300, True))
+        self.assertAlmostEqual(r["slope_last"], -0.001)
+
+    def test_best_before_the_end(self):
+        r = deep.budget_stats([(0, 2.0), (100, 0.7), (200, 0.75)])
+        self.assertEqual((r["best_step"], r["improving"]), (100, False))
+        self.assertAlmostEqual(r["slope_last"], 0.0005)
+
+    def test_no_window(self):
+        self.assertIsNone(deep.budget_stats([(0, 1.0)])["improving"])
+        self.assertIsNone(deep.budget_stats([])["best_step"])
 
 
 @unittest.skipUnless(HAS_NF, "neuralforecast not installed (separate environment)")
