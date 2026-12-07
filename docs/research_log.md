@@ -507,3 +507,21 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   all finite.
 - **Drive:** `deep.py` and `manifest.json` synced to `G:\My Drive\heew-nb4-deep\` (hashes checked); the notebook and
   bundle files unchanged.
+
+## 2026-12-07 — NB4 deep timing on a Colab T4: finished; outputs pulled; projection (F37)
+
+- **Run:** the author ran `NB4_deep_timing.ipynb` on a Colab T4 after the two fixes above (session restarted, Run
+  all). All 8 runs finished: N-HiTS and PatchTST × h = 1, day-ahead × 42 and 139 buildings; 1,000 steps each.
+  `summary.json`: Python 3.13.16, torch 2.14.1+cu130, CUDA 13.0, neuralforecast 3.0.2, pytorch-lightning 2.6.6,
+  ray 2.45.0.
+- **Pull:** `tools/nb4_deep_pull.py` checked the bundle hash and the GPU, copied the 8 run JSONs and `summary.json`
+  to `results/nb4_forecast/deep_timing/`, the predictions to `data/interim/nb4_deep/pulled/` (git-ignored) and the
+  executed notebook to `notebooks/`, and wrote `timing_fits.csv`, `projection.csv` and `projection.json`.
+- **Privacy fix (`tools/nb4_deep_pull.py`):** Colab writes per-cell metadata with the account's display name and
+  user id into the notebook. The pull now drops Colab's cell metadata (`executionInfo`, `outputId`, `colab`) and
+  asserts that no such field is left; the outputs are kept. The first pull's copy was overwritten before any commit.
+- **Result:** F37 and results_summary ("NB4 — N-HiTS and PatchTST timing check"). Projection on one T4: 48.32 h
+  (development fold) and 36.44 h (test folds); PatchTST 72.8 %. Sanity: 2017 E^meas MASE median 0.401–0.780 against
+  0.946 for the daily seasonal naive. Three open points for the author (deep-model scope, step budget, one
+  configuration per model).
+- **Not done:** no deep-model grid run; no test fold run.

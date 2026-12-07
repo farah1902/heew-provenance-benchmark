@@ -54,7 +54,15 @@ if not args.smoke:
         shutil.copyfile(p, pulled / p.name)
     nb = src.parent / "NB4_deep_timing.ipynb"
     if nb.exists():
-        shutil.copyfile(nb, REPO / "notebooks" / nb.name)
+        # Colab adds per-cell metadata with the account's display name and user id (personal data, CLAUDE.md rule
+        # 10): keep the outputs, drop Colab's cell metadata
+        nbj = json.loads(nb.read_text(encoding="utf-8"))
+        for c in nbj["cells"]:
+            for k in ("executionInfo", "outputId", "colab"):
+                c.get("metadata", {}).pop(k, None)
+        txt = json.dumps(nbj, indent=1, ensure_ascii=False) + "\n"
+        assert not any(s in txt for s in ("displayName", "userId", "@gmail", "user_tz")), "personal metadata left"
+        (REPO / "notebooks" / nb.name).write_bytes(txt.encode("utf-8"))
 
 runs = {json.loads(p.read_text(encoding="utf-8"))["key"]: json.loads(p.read_text(encoding="utf-8"))
         for p in sorted(src.glob("run_*.json"))}

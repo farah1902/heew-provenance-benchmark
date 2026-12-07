@@ -875,3 +875,28 @@ in `results/audit/` (see the research log, 2026-12-04).
   comparison "Effect of training on V0", but the inputs change with the version too (E^rep, Heat): keep the
   user's-view comparison and name it so, or separate the two (e.g. the gap of each model minus the gap of the seasonal
   naive, or a run with V0-trained models on V1 inputs); (d) BN088 sets the Heat E^del-col mean.
+
+### F37 — N-HiTS and PatchTST on a Colab T4 (D45 timing check): a fit takes 1–12 min at 1,000 steps; NB4's deep-model grid projects to 48.3 GPU-hours for the development fold and 36.4 for the test folds, PatchTST 73 % of it; both models learn, and the validation loss is still falling at 1,000 steps in 6 of 8 runs — *solid* (measured times, one session, one GPU); *provisional* (projection: two points per model × horizon, one configuration, fixed steps; scores: seed 0, no search, the selection year)
+- **Source:** `results/nb4_forecast/deep_timing/` (8 run JSONs, `summary.json`, `timing_fits.csv`, `projection.csv`,
+  `projection.json`); `notebooks/NB4_deep_timing.ipynb` run by the author on 2026-12-07 (Tesla T4; Python 3.13.16,
+  torch 2.14.1+cu130, neuralforecast 3.0.2, ray 2.45.0); `tools/nb4_deep_pull.py` (bundle hash and GPU checked).
+  Numbers in `docs/results_summary.md` ("NB4 — N-HiTS and PatchTST timing check"). Electricity buildings, V0,
+  train 2014–2016, validation and prediction on 2017; no test year in the bundle.
+- **Times (fit on 42 / 139 buildings):** N-HiTS h = 1 112.4 / 221.9 s, day-ahead 60.7 / 85.8 s; PatchTST h = 1
+  332.5 / 743.2 s, day-ahead 142.5 / 160.5 s. Prediction of 2017: at most 57.2 s (PatchTST h = 1, 139). The 8 runs
+  took 1,954.5 s. The per-series part (b, the validation passes) is largest at h = 1: N-HiTS 1.13 s, PatchTST 4.23 s
+  per series.
+- **Projection (one T4):** development fold 48.32 h (N-HiTS 12.98, PatchTST 35.33), test folds 36.44 h (N-HiTS 10.06,
+  PatchTST 26.38). PatchTST h = 1 alone is 23.63 h + 15.06 h. Aggregates cost almost as much as buildings (8.99 h of
+  development per variable against 13.81–16.52 h): with few series the per-fit cost a dominates.
+- **Learning (sanity, 139 buildings, 2017 E^meas MASE median):** N-HiTS 0.443 (h = 1), 0.780 (day-ahead); PatchTST
+  0.401, 0.673; daily seasonal naive 0.946. The validation loss was lowest at the last check in 6 of 8 runs; the two
+  others peaked at step 700 (PatchTST day-ahead, 139) and 900 (PatchTST h = 1, 42).
+- **Implementation found on the way (research log, 2026-12-07):** Colab's Python 3.13 needs ray ≥ 2.45.0; Colab's torch
+  2.14.1 is above neuralforecast 3.0.2's pin (≤ 2.6.0, installed without its pins) and ran without error; the
+  library's window code needed 17.7 GiB on the T4 for N-HiTS h = 1, so windows are built on demand (same fits).
+- **Open points for the author (not changed):** (a) whether the deep models run in NB4, and their scope, at about 85
+  GPU-hours (for example fewer search configurations, or PatchTST on day-ahead only); (b) the step budget (D45 e):
+  in 6 of 8 runs the validation loss was still falling at 1,000 steps; more steps raise the training part of a
+  about in proportion; (c) the projection rests on one configuration per model; other configurations of the search
+  cost more or less.

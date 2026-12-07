@@ -1049,10 +1049,48 @@ columns: 0, 11, 25, 0.
 **Search subsets against the development-fold scope:** the fixed building subsets (D40 b) hold 1 Cooling and 4 Heat EX
 buildings, which no version has. In the run, the effective subsets are Electricity 42, Cooling 28, Heat 15, PV 14.
 
-## NB4 — N-HiTS and PatchTST timing check (D45; prepared, waiting for the author's Colab GPU run)
+## NB4 — N-HiTS and PatchTST timing check (D45; run 2026-12-07 on a Colab T4)
 
-No GPU timing yet. The bundle (`data/interim/nb4_deep/`, git-ignored) holds 139 Electricity buildings in scope (search
-subset 42) and 35,064 hours (2014-01-01 00:00 to 2017-12-31 23:00).
+Source: `results/nb4_forecast/deep_timing/` — `run_<model>_<horizon>_<scope>.json`, `summary.json`, `timing_fits.csv`,
+`projection.csv`, `projection.json` (`notebooks/NB4_deep_timing.ipynb` run by the author; `tools/nb4_deep_pull.py`:
+bundle hash and GPU checked). Tesla T4; Python 3.13.16, torch 2.14.1+cu130, CUDA 13.0, neuralforecast 3.0.2,
+pytorch-lightning 2.6.6, ray 2.45.0; windows built on demand (`deep._create_windows_lowmem`, same fits as the library's
+code). The bundle holds 139 Electricity buildings in scope (search subset 42) and 35,064 hours (2014-01-01 00:00 to
+2017-12-31 23:00); V0; seed 0; one configuration per model (`deep.TIMING_CONFIGS`); 1,000 steps, a validation check
+every 100 steps on 2017, early stopping off. Finding F37.
+
+| model | horizon | fit, 42 series (s) | fit, 139 (s) | predict, 42 (s) | predict, 139 (s) | a (s) | b (s/series) | 2017 E^meas MASE median, 139 (mean) | best validation check |
+|---|---|---|---|---|---|---|---|---|---|
+| NHITS | h1 | 112.4 | 221.9 | 3.6 | 12.3 | 65.0 | 1.13 | 0.443 (0.467) | step 1000 of 1000 |
+| NHITS | da | 60.7 | 85.8 | 0.3 | 0.9 | 49.8 | 0.26 | 0.780 (0.807) | step 1000 of 1000 |
+| PatchTST | h1 | 332.5 | 743.2 | 17.3 | 57.2 | 154.7 | 4.23 | 0.401 (0.408) | step 1000 of 1000 |
+| PatchTST | da | 142.5 | 160.5 | 0.8 | 2.4 | 134.7 | 0.19 | 0.673 (0.708) | step 700 of 1000 |
+
+fit(n) = a + b·n from the two fits (a: training steps and fixed cost; b·n: the validation passes). The 8 fits and
+predictions took 1,954.5 s in all. The validation loss was lowest at the last check (step 1,000) in 6 of the 8 runs
+(all but PatchTST day-ahead on 139, best at 700, and PatchTST h = 1 on 42, best at 900). The MASE column is a sanity
+check, not a result: seed 0, one configuration without a search, scored on 2017, the year the dev fold selects on. The
+daily seasonal naive has median 0.946 on the same buildings and cells.
+
+**Projection** (`projection.json`; NB4's deep-model grid on one T4 at this speed; Electricity and Cooling, buildings
+and aggregates, V0–V2. Development fold: 20 search fits on the search subset and 5 refits on all series, each with a
+2017 prediction. Test folds 2018–2022: 5 seeds, training cost a plus prediction, no validation):
+
+| model | horizon | development fold (h) | test folds (h) |
+|---|---|---|---|
+| NHITS | h1 | 8.22 | 5.87 |
+| NHITS | da | 4.77 | 4.19 |
+| PatchTST | h1 | 23.63 | 15.06 |
+| PatchTST | da | 11.70 | 11.32 |
+| NHITS | both | 12.98 | 10.06 |
+| PatchTST | both | 35.33 | 26.38 |
+| all | | 48.32 | 36.44 |
+
+By variable and level (development, test, h): Electricity buildings 16.52, 10.01; Electricity aggregates 8.99, 8.47;
+Cooling buildings 13.81, 9.49; Cooling aggregates 8.99, 8.47. Per version about 16.1 (development) and 12.1 (test).
+PatchTST is 72.8 % of the total. Assumptions (`projection.json`): fixed 1,000 steps; a linear fit through two points;
+the test folds cost a per fit (no validation); aggregates and Cooling use the Electricity-building timing with their
+own series counts; one configuration per model (other configurations of the search cost more or less).
 
 N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
 CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:

@@ -983,7 +983,7 @@ Template:
      - Budget: 1,000 steps, a validation check every 100 steps, early stopping off (the worst case).
      - The author runs the notebook. The projection for the full development-fold search and the test folds comes
        from `tools/nb4_deep_pull.py` after the outputs are pulled.
-- **Implementation (prepared, not yet run on a GPU):**
+- **Implementation (prepared; run on a GPU 2026-12-07):**
   - `src/deep.py`: inputs, model construction, fit and 2017 prediction.
   - `tools/make_nb4_deep_timing.py` → `notebooks/NB4_deep_timing.ipynb`.
   - `tools/nb4_deep_bundle.py`: writes the input bundle (Electricity, V0, 2014–2017 only, 17.6 MB) and a SHA-256
@@ -1022,6 +1022,9 @@ Template:
     replaced by a fixed budget (D38 item 7). The timing check uses 1,000.
 - **Local code check (CPU; 6 buildings, 4 steps):** all 8 runs completed with finite predictions. Not a timing and not
   a score.
+- **Timing check run (2026-12-07):** the author ran the notebook on a Colab T4; all 8 runs finished. Projection: 48.32
+  GPU-hours for the development fold and 36.44 for the test folds (F37; results_summary). Whether and how the deep
+  models run in NB4 is the author's decision (F37 open points).
 - **Amends:** D38 items 7 and 8 (seeds), D40 d (where the loop runs).
 
 ### D46 — NB4 development fold: implementation choices for the seasonal naives, Ridge and the scores [method, evaluation, NB4]
