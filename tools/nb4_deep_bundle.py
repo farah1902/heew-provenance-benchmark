@@ -11,7 +11,7 @@ The bundle holds what the notebook needs, so Colab needs neither the HEEW archiv
   manifest.json        SHA-256 of every file above; the notebook checks them before it runs.
 The bundle is written to data/interim/nb4_deep/ (git-ignored). With --sync, the files whose SHA-256 differs are
 copied to <drive>/heew-nb4-deep/ (Google Drive for desktop; Colab sees /content/drive/MyDrive/heew-nb4-deep/).
-Run from the repo root: python -E -P -X utf8 tools/nb4_deep_bundle.py [--sync "C:/Users/Dell/My Drive"]
+Run from the repo root: python -E -P -X utf8 tools/nb4_deep_bundle.py [--sync "G:/My Drive"]
 """
 import argparse
 import hashlib
@@ -31,7 +31,7 @@ import injection as inj                                                     # no
 import versions as vs                                                       # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--sync", default=None, help="Google Drive root, e.g. 'C:/Users/Dell/My Drive'")
+ap.add_argument("--sync", default=None, help="Google Drive root, e.g. 'G:/My Drive'")
 args = ap.parse_args()
 
 OUT = REPO / "data" / "interim" / "nb4_deep"

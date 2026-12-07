@@ -179,7 +179,7 @@ python -E -P -X utf8 tools/nb4_universe.py
 #     <env>/Scripts/python -X utf8 tools/nb4_compute_estimate.py                           (≈ 5 min)
 # 14. N-HiTS / PatchTST timing check on a Colab GPU (D45): bundle + sync, the author runs the notebook, then pull
 python -E -P -X utf8 tools/make_nb4_deep_timing.py
-python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "C:/Users/Dell/My Drive"     # Colab: MyDrive/heew-nb4-deep
+python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "G:/My Drive"                # Colab: MyDrive/heew-nb4-deep
 python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection
 # 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores.
 #     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)

@@ -446,3 +446,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   floor keeps out short aggregate fits that ran more rounds). `runtime.csv` gains `flagged_excess_s`; `summary.json`
   gains `runtime_h_per_family_without_flagged_excess`, `runtime_note` and `runtime_outliers`. A trial run on the units
   finished so far flagged none (the slow unit had not finished); all 6 checks true; outputs deleted.
+- **Colab bundle (D45 timing):** synced with `tools/nb4_deep_bundle.py --sync "G:/My Drive"` (Google Drive for
+  desktop on G:, the author's choice) to `G:\My Drive\heew-nb4-deep\` (5 files: bundle_E_V0_dev.npz and .json,
+  deep.py, NB4_deep_timing.ipynb, manifest.json). A first copy in `C:\Users\Dell\My Drive\heew-nb4-deep\` was
+  deleted at the author's request. CLAUDE.md and `tools/nb4_deep_bundle.py` now give G:; `tools/nb4_deep_pull.py`
+  looks in G: first. The author runs the notebook on a Colab GPU.

@@ -10,7 +10,7 @@ Then projects the hours per model and horizon (a linear fit in the number of ser
   (D40 b, D44) + 5 refits on all series (seeds 0-4), each with a 2017 prediction.
   Test folds 2018-2022, per variable x level x horizon x version: 5 seeds x (a + predict(n_fold)) (no validation).
 Series counts from results/nb4_forecast/universe_counts.csv (D43) and the effective subsets (D44).
-Run from the repo root: python -E -P -X utf8 tools/nb4_deep_pull.py [--drive "C:/Users/Dell/My Drive"] [--smoke]
+Run from the repo root: python -E -P -X utf8 tools/nb4_deep_pull.py [--drive "G:/My Drive"] [--smoke]
 (--smoke projects from data/interim/nb4_deep/out_smoke/ without copying anything; CPU, a code check only.)
 """
 import argparse
@@ -37,7 +37,7 @@ if args.smoke:
     src = LOCAL / "out_smoke"
     res = LOCAL / "out_smoke_projection"
 else:
-    roots = [Path(args.drive)] if args.drive else [Path("C:/Users/Dell/My Drive"), Path("G:/My Drive")]
+    roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path("C:/Users/Dell/My Drive")]
     root = next(r / "heew-nb4-deep" for r in roots if (r / "heew-nb4-deep" / "out" / "summary.json").exists())
     src = root / "out"
     res = RES
