@@ -491,7 +491,7 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   `nf.fit` with "CUDA out of memory. Tried to allocate 17.74 GiB" in neuralforecast's `_create_windows` (train step,
   `windows.flatten`). For each training step, neuralforecast 3.0.2 builds every window of the batch's series before it
   samples 1,024: 32 series × 25,968 windows (2014–2016, step 1) × 337 hours × 17 columns (y, available mask, 7
-  calendar, 7 weather, filled) × 4 bytes = 17.0 × 2^30 × 1.04, i.e. the 17.74 GiB asked. Day-ahead (step 24) needs
+  calendar, 7 weather, filled) × 4 bytes = 19,042,646,016 bytes = 17.74 GiB, the amount asked. Day-ahead (step 24) needs
   about 1/24 of that.
 - **Change (`src/deep.py`):** `_create_windows_lowmem`, a copy of the library's `_create_windows` (same cut-offs,
   padding and training-window filter, the filter counted with a cumulative sum of the available mask), returns a
