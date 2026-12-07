@@ -427,3 +427,22 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **PV labels (author, same day; D48 amended):** the daytime nMAE (D35) stays PV's headline; MASE on all cells (night
   included) is PV's secondary row, labelled "includes night zeros". Only the labels changed
   (`tools/nb4_dev_report.py::row_specs`); guide §12 and Eq. 7 (v1.11) say the same; D35 note and D48 item c updated.
+
+## 2026-12-07 — NB4 development loop: standby pause; runtime flag in the report
+
+- **Observation:** in `lgbm_C_building_da_V2`, search configuration 5 took 21,504 s (1,322 rounds); the other
+  configurations of the unit took 21–75 s, and configuration 5 took 27 s (V0) and 29 s (V1). The System event log
+  (Kernel-Power 506/507) has the machine in Modern Standby from 01:27:55 to 06:31:44 UTC on 2026-12-07 (5.1 h), inside
+  that configuration's interval. Earlier standby intervals (2026-12-06) overlap units that ran at their usual speed,
+  so standby alone does not identify a pause; the cause of this one is not established. A trial script that subtracted
+  every standby overlap from the unit times was written, found to mislabel normal-speed units, and deleted (not
+  committed).
+- **Keep-awake:** a helper process outside the repository holds `SetThreadExecutionState(ES_CONTINUOUS |
+  ES_SYSTEM_REQUIRED)` until the loop log reports "loop finished" or an error, or the loop process ends; no power
+  setting was changed (`powercfg /requests` lists it under SYSTEM).
+- **Report change (`tools/nb4_dev_report.py`):** `runtime_s` stays the recorded wall time. A LightGBM search
+  configuration or refit seed is listed in `runtime_outliers.csv` when it took more than 10 times the median of the
+  same item in the other versions of the same variable, level and horizon, and more than 600 s above it (the 600 s
+  floor keeps out short aggregate fits that ran more rounds). `runtime.csv` gains `flagged_excess_s`; `summary.json`
+  gains `runtime_h_per_family_without_flagged_excess`, `runtime_note` and `runtime_outliers`. A trial run on the units
+  finished so far flagged none (the slow unit had not finished); all 6 checks true; outputs deleted.

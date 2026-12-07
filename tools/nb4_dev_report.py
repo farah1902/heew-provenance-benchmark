@@ -19,8 +19,12 @@ Per (model, variable, level, horizon, version, seed, set, subset) on the series 
 (scope "V0V1V2"; aggregates also "V0V2", the D26 comparison when V1 lacks an aggregate; E_del_col: "V1V2"): median over
 series (headline), series mean, leave-one-series-out range of the mean, pooled scaled error (cell mean of |e| / scale),
 series, cells, series left out for a zero scale. LightGBM: per seed, then the mean and s.d. over seeds 0-2.
+Runtime: wall time (perf_counter). A LightGBM configuration or refit seed that took more than 10 times the same item's
+median in the other versions, and over 600 s above it, is listed in runtime_outliers.csv; the per-family total is
+given with and without that excess (one configuration's wall time spans a 5.1 h Windows standby on 2026-12-07;
+System event log).
 Outputs (results/nb4_forecast/dev/): scores_seed.csv, scores.csv, per_series.csv.gz, selected.csv, runtime.csv,
-coverage_E_del_col.csv, series_left_out.csv, summary.json.
+runtime_outliers.csv, coverage_E_del_col.csv, series_left_out.csv, summary.json.
 Run from the repo root: python -E -P -X utf8 tools/nb4_dev_report.py   (about 2 min)
 """
 import json
@@ -248,8 +252,41 @@ if len(SEL):
     SEL = SEL.drop(columns="versions_differ")
 SEL.to_csv(DEV / "selected.csv", index=False)
 RT = pd.DataFrame(rt_rows)
+# Runtime outliers: runtime_s is wall time (perf_counter). A LightGBM search configuration or refit seed is flagged
+# when it took more than RT_FLAG times the median of the same configuration (seed) in the other versions of the same
+# (variable, level, horizon) and the excess is over RT_MIN_EXCESS_S (short aggregate fits differ by their rounds);
+# the excess over that median is reported, not removed from runtime_s.
+RT_FLAG, RT_MIN_EXCESS_S = 10, 600
+_it = []
+for u in units:
+    s = u["settings"]
+    if s["family"] != "lgbm" or not u.get("n_series"):
+        continue
+    for part in ("search", "refits"):
+        for i, x in enumerate(u.get(part, [])):
+            _it.append(dict(variable=s["variable"], level=s["level"], horizon=s["horizon"], version=s["version"],
+                            part=part, item=i, runtime_s=x["runtime_s"]))
+IT = pd.DataFrame(_it)
+out_rows = []
+for r in IT.itertuples():
+    oth = IT[(IT.variable == r.variable) & (IT.level == r.level) & (IT.horizon == r.horizon) & (IT.part == r.part)
+             & (IT.item == r.item) & (IT.version != r.version)].runtime_s
+    if len(oth) and r.runtime_s > RT_FLAG * oth.median() and r.runtime_s - oth.median() > RT_MIN_EXCESS_S:
+        out_rows.append(dict(family="lgbm", variable=r.variable, level=r.level, horizon=r.horizon, version=r.version,
+                             part=r.part, item=r.item, runtime_s=round(r.runtime_s, 1),
+                             median_other_versions_s=round(oth.median(), 1),
+                             excess_s=round(r.runtime_s - oth.median(), 1)))
+OUT = pd.DataFrame(out_rows, columns=["family", "variable", "level", "horizon", "version", "part", "item",
+                                      "runtime_s", "median_other_versions_s", "excess_s"])
+OUT.to_csv(DEV / "runtime_outliers.csv", index=False)
+RT = RT.merge(OUT.groupby(["family", "variable", "level", "horizon", "version"]).excess_s.sum()
+              .rename("flagged_excess_s").reset_index(), how="left",
+              on=["family", "variable", "level", "horizon", "version"])
+RT["flagged_excess_s"] = RT.flagged_excess_s.fillna(0.0)
 RT.to_csv(DEV / "runtime.csv", index=False)
 fam_h = (RT.groupby("family").runtime_s.sum() / 3600).round(3).to_dict()
+fam_h_wo = ((RT.groupby("family").runtime_s.sum() - RT.groupby("family").flagged_excess_s.sum()) / 3600).round(3)\
+    .to_dict()
 # D48: a series a unit left out because its own-version training scale is 0 (or has no pair)
 _vs_cache = {}
 for u in units:
@@ -295,6 +332,11 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
                python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
                units=len(units), units_with_series=int(sum(1 for u in units if u.get("n_series"))),
                runtime_h_per_family=fam_h,
+               runtime_h_per_family_without_flagged_excess=fam_h_wo,
+               runtime_note=f"wall time (perf_counter); items over {RT_FLAG}x the same item's median in the other "
+                            f"versions and over {RT_MIN_EXCESS_S} s above it are listed in runtime_outliers.csv "
+                            "(excess not removed from runtime_s)",
+               runtime_outliers=OUT.to_dict("records"),
                backend=sorted({u.get("backend") for u in units if u.get("backend")}),
                package_versions=[u.get("versions") for u in units if u.get("versions")][-1:],
                rows="D48: headline = MASE, median over series, all cells (PV: daytime nMAE, D35); secondary: C "
