@@ -466,3 +466,21 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   Heat E^del-col mean.
 - **Not done:** the test folds (2018–2022) were not run; waiting for the author's review. The Colab GPU timing of
   N-HiTS and PatchTST (D45) waits for the author's run (bundle in `G:\My Drive\heew-nb4-deep\`).
+
+## 2026-12-07 — Colab timing notebook: install failed on Python 3.13; ray pin 2.45.0
+
+- **Error (author's first Colab run):** the second cell stopped at `import neuralforecast` with "No module named
+  'pytorch_lightning'". Colab's runtime is now Python 3.13. ray 2.38.0 (the D45 pin) has no Python 3.13 wheel (PyPI:
+  cp39–cp312 only; the first ray release with a cp313 wheel is 2.45.0, 2025-04-29), so the second `pip install` (the
+  dependencies, ray included) installed nothing. The first cell printed pip's error but did not stop.
+- **Checks (2026-12-07):** neuralforecast 3.0.2 imports ray at module level (`core.py` → `common/_base_auto.py`: `ray.air`,
+  `ray.tune`, `ray.tune.integration.pytorch_lightning.TuneReportCallback`, `ray.tune.search.basic_variant`); all four
+  are in ray 2.45.0's source (GitHub tag `ray-2.45.0`). ray 2.45.0's `tune` extra needs pyarrow ≥ 9 (2.61.0 needs
+  ≥ 23). coreforecast 0.0.20 has a cp313 wheel; utilsforecast, pytorch-lightning, optuna and neuralforecast 3.0.2 are
+  pure-Python wheels. The runs do not use ray.
+- **Change (`tools/make_nb4_deep_timing.py`):** Colab installs `ray[tune]==2.45.0`; a failed `pip install` stops the
+  first cell with pip's error; the first cell imports neuralforecast, pytorch-lightning and ray and prints their
+  versions; `summary.json` records the ray version. Local check of the code path (neuralforecast environment, smoke
+  mode): the imports pass and ray 2.38.0 is recorded; the finished smoke runs were skipped as before.
+- **Drive:** the old notebook in `G:\My Drive\heew-nb4-deep\` (identical to the previous generated file) is replaced
+  by the new one; the bundle files are unchanged (same hashes).

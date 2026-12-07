@@ -199,5 +199,5 @@ python -E -P -X utf8 tools/nb4_dev_report.py
   Hugging Face token (public model).
 - neuralforecast (D45) for the local CPU check lives in the same separate environment: `neuralforecast==3.0.2`,
   `ray[tune]==2.38.0`, with pyarrow pinned to 15.0.2 (newer ray and pyarrow need NumPy 2). On Colab the notebook
-  installs neuralforecast 3.0.2 and ray 2.38.0 itself.
+  installs neuralforecast 3.0.2 and ray 2.45.0 itself (Colab runs Python 3.13; ray 2.38.0 has no 3.13 build).
 - PowerShell 5.1 has no `&&`; use Git Bash for POSIX commands.

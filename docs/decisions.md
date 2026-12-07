@@ -1000,6 +1000,9 @@ Template:
   - neuralforecast 3.0.2 also pins torch ≤ 2.6.0. On Colab the notebook installs it with `--no-deps`, plus its
     dependencies (coreforecast, utilsforecast, pytorch-lightning, ray 2.38.0, optuna), so Colab's own torch stays;
     the torch version is recorded in `summary.json`.
+  - **Implementation change (2026-12-07):** on Colab, ray is pinned to 2.45.0. Colab runs Python 3.13 and ray 2.38.0
+    has no 3.13 wheel (research log, 2026-12-07). neuralforecast only imports ray; the runs do not use it. The local
+    environment keeps 2.38.0. `summary.json` records the ray version.
 - **Protocol points in the deep path, for the author's review:**
   - (a) **N-HiTS scaler "identity".** neuralforecast scales every exogenous column per window with the model's
     scaler. Binary or slow columns (holiday, filled, month) then have an IQR or s.d. near 0 inside a window and blow

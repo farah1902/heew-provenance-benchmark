@@ -53,11 +53,18 @@ if IN_COLAB:
     from google.colab import drive
     drive.mount("/content/drive")
     ROOT = Path("/content/drive/MyDrive/heew-nb4-deep")
-    # neuralforecast 3.0.2 pins torch <= 2.6.0: install it without its pins, so Colab's torch stays (recorded below)
+    # neuralforecast 3.0.2 pins torch <= 2.6.0: install it without its pins, so Colab's torch stays (recorded below).
+    # ray: neuralforecast imports it (for its Auto models; not used here). 2.45.0 is the first ray release with a
+    # Python 3.13 build (Colab's Python on 2026-12-07; 2.38.0 failed there); the local environment has 2.38.0 on 3.12.
     for cmd in (["neuralforecast==3.0.2", "--no-deps"],
-                ["coreforecast", "utilsforecast", "pytorch-lightning", "ray[tune]==2.38.0", "optuna"]):
+                ["coreforecast", "utilsforecast", "pytorch-lightning", "ray[tune]==2.45.0", "optuna"]):
         r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", *cmd], capture_output=True, text=True)
-        print(r.stdout[-1500:], r.stderr[-1500:])
+        if r.returncode:
+            raise SystemExit(f"pip install {' '.join(cmd)} failed (Python {platform.python_version()}):\n"
+                             f"{r.stderr[-3000:]}")
+    import neuralforecast, pytorch_lightning, ray                   # fail here, not in the next cell
+    print("installed: neuralforecast", neuralforecast.__version__, "| pytorch_lightning", pytorch_lightning.__version__,
+          "| ray", ray.__version__, "| Python", platform.python_version())
 else:
     ROOT = Path(os.environ.get("HEEW_NB4_DEEP_ROOT", "data/interim/nb4_deep"))
 OUT = ROOT / ("out_smoke" if SMOKE else "out"); OUT.mkdir(parents=True, exist_ok=True)
@@ -74,14 +81,14 @@ assert not bad, f"files differ from the manifest (re-sync with tools/nb4_deep_bu
 BUNDLE_SHA = hashlib.sha256(json.dumps(MANIFEST, sort_keys=True).encode()).hexdigest()
 sys.path.insert(0, str(ROOT))
 import numpy as np, pandas as pd, torch
-import neuralforecast, pytorch_lightning
+import neuralforecast, pytorch_lightning, ray
 import deep
 assert neuralforecast.__version__ == deep.NF_VERSION, neuralforecast.__version__
 GPU = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
 ACCEL = "gpu" if GPU else "cpu"
 VERSIONS = dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__, torch=torch.__version__,
                 cuda=torch.version.cuda, neuralforecast=neuralforecast.__version__,
-                pytorch_lightning=pytorch_lightning.__version__)
+                pytorch_lightning=pytorch_lightning.__version__, ray=ray.__version__)
 print("bundle", BUNDLE_SHA[:12], "| backend", ACCEL, GPU, "|", VERSIONS)
 if IN_COLAB and not GPU:
     raise SystemExit("No GPU: Runtime -> Change runtime type -> GPU, then run again.")
