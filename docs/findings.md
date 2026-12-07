@@ -834,3 +834,44 @@ in `results/audit/` (see the research log, 2026-12-04).
     can be forecast in an evaluation year. In Heat it does both: it removes training data and the positive readings
     of 10 columns in the evaluation years.
 - **Paper:** §5 Results (E^del), §6 Limitations.
+
+### F36 — NB4 development fold (train 2014–2016, score 2017 = the selection year): LightGBM has the lowest median in every building row of E^meas and E^all; V0-, V1- and V2-trained models are close on E^meas and E^all; on E^rep the V0 models are far worse, and so are the untrained seasonal naives, so much of that gap comes from the inputs each version gives at forecast time — *solid* (counts, selections); *provisional* (scores: one year, the selection year, not out-of-sample)
+- **Source:** `results/nb4_forecast/dev/` (`tools/nb4_dev_run.py`, 144 units, finished 2026-12-07;
+  `tools/nb4_dev_report.py`); all tables in `results/nb4_forecast/dev/tables.md`; numbers in `docs/results_summary.md`
+  ("NB4 — development fold"). Rows follow D48. Report checks: all 6 true (`no_test_year_used` among them). No test
+  year was used.
+- **Selections:** the same configuration in V0, V1 and V2 for 7 of 16 LightGBM groups and 6 of 16 Ridge groups
+  (variable × level × horizon). Ridge picked an edge of its α grid in 20 of 48 units (11 at α = 1,000, 9 at α =
+  0.001). 46 of 144 LightGBM refits stopped at the 3,000-round cap: all 18 Electricity and all 18 Cooling building
+  refits, 9 Heat building refits and 1 Electricity aggregate refit.
+- **Model ranking (headline, E^all and E^meas):** LightGBM has the lowest median in all 48 building rows (4 variables
+  × 2 horizons × 2 sets × 3 versions). Aggregates (V0, V2): Ridge is lowest in 7 of 8 Electricity rows; LightGBM is
+  lowest in every Cooling, Heat and PV row.
+- **Versions, E^meas and E^all (buildings, median, V1 − V0 and V2 − V0):** LightGBM: Electricity −0.0039 to +0.0012,
+  Cooling +0.0041 to +0.0066, PV −0.0003 to +0.0008 (daytime nMAE), Heat +0.0014 to +0.0303; the largest s.d. of the
+  median over LightGBM seeds is 0.0087 (Heat). The untrained seasonal naives differ too in Heat (daily +0.047 to
+  +0.051, weekly +0.047 to +0.103): their forecasts are the version's own earlier values, so these gaps come from the
+  inputs, not from training.
+- **Series means, Electricity E^meas:** the V1 and V2 means are above V0's (LightGBM day-ahead 0.626, 0.672, 0.675)
+  while the medians are not; BN139, the building of F33, carries it (LightGBM day-ahead MASE 0.78 in V0, 7.38 in V1,
+  7.44 in V2; daily seasonal naive 1.00, 19.71, 19.71).
+- **E^rep (buildings; truth = the raw readings HEEW replaced):** median MASE of the V0 models 16.8–22.5 in
+  Electricity, Cooling and Heat, against 5.7–19.6 for V1 and V2. The daily seasonal naive, which is not trained, shows
+  a gap of the same kind (V0 → V1: Electricity 22.48 → 19.56, Cooling 18.36 → 12.23, Heat 18.14 → 11.09; PV daytime
+  nMAE 0.294 → 0.087). In V0 the hours before a replaced reading hold HEEW's replacements; in V1 and V2 they hold raw
+  readings, which are close to the raw truth. So the E^rep gap measures the version as a user sees it (training and
+  inputs, `forecast.version_series`), not training alone. Few series: Electricity 7, Cooling 11, Heat 13, PV 3.
+- **E^del-cell:** no cell in the 2017 universe for any variable (`edel_split_counts.csv`); no score.
+- **E^del-col, coverage first:** V0 has no series for the EX columns: Cooling 11 buildings, 96,360 cells (all raw 0);
+  Heat 19 buildings, 166,426 cells, 21,683 with a positive raw reading in 9 buildings. **Accuracy second (V1, V2;
+  cells with a positive raw reading):** Cooling "no positive cells". Heat, 9 series, 21,683 cells: median MASE
+  0.92–2.81; V1 and V2 within 0.02 of each other. The means (4.26–8.55) are set by BN088 (MASE 24.6–54.8); without it
+  the mean falls to the leave-one-out minimum (1.46–2.77).
+- **Runtime (wall time, local CPU, 8 threads, LightGBM 4.6.0):** LightGBM 20.54 h recorded, 14.58 h without one
+  configuration that took 5.97 h more than in the other versions (its wall time spans a 5.1 h Windows standby;
+  `runtime_outliers.csv`); Ridge 0.61 h; seasonal naive 13 s.
+- **Open points for the author (not changed):** (a) the round cap: every Electricity and Cooling building refit
+  reached 3,000 rounds; (b) the Ridge α grid: 20 of 48 selections at an edge; (c) guide §12 calls the V0 vs V1/V2
+  comparison "Effect of training on V0", but the inputs change with the version too (E^rep, Heat): keep the
+  user's-view comparison and name it so, or separate the two (e.g. the gap of each model minus the gap of the seasonal
+  naive, or a run with V0-trained models on V1 inputs); (d) BN088 sets the Heat E^del-col mean.

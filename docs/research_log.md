@@ -451,3 +451,18 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   deep.py, NB4_deep_timing.ipynb, manifest.json). A first copy in `C:\Users\Dell\My Drive\heew-nb4-deep\` was
   deleted at the author's request. CLAUDE.md and `tools/nb4_deep_bundle.py` now give G:; `tools/nb4_deep_pull.py`
   looks in G: first. The author runs the notebook on a Colab GPU.
+
+## 2026-12-07 — NB4 development fold finished; report (F36); test folds not run
+
+- **Loop:** finished at 10:27 UTC ("loop finished in 70227 s" for the run resumed after D47; 144 units: seasonal
+  naive, Ridge, LightGBM × E, C, H, PV × building, aggregate × h = 1, day-ahead × V0, V1, V2). No error. The keep-awake
+  helper released when the loop ended.
+- **Report:** `tools/nb4_dev_report.py` run on the 144 units; all 6 checks true. Two changes to the script first:
+  the E^del-col coverage status now reads "no E_del_col cells" before "no series, not forecastable" (Electricity and PV
+  V0 were mislabelled), and it writes `tables.md` (the report as markdown tables). Outputs committed in
+  `results/nb4_forecast/dev/`.
+- **Finding:** F36 (results_summary "NB4 — development fold"). Four open points for the author: the LightGBM round cap,
+  the Ridge α grid, the name and design of the V0 vs V1/V2 comparison (inputs change with the version), BN088 in the
+  Heat E^del-col mean.
+- **Not done:** the test folds (2018–2022) were not run; waiting for the author's review. The Colab GPU timing of
+  N-HiTS and PatchTST (D45) waits for the author's run (bundle in `G:\My Drive\heew-nb4-deep\`).
