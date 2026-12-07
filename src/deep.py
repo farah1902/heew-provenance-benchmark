@@ -91,10 +91,95 @@ def long_frame(names: list[str], ds: pd.DatetimeIndex, y_in: np.ndarray, avail: 
     return df
 
 
+class _Windows:
+    """Stands in for neuralforecast's flattened window tensor [Ws * n_series, L + h, C, 1] (series-major order) and
+    builds only the windows it is indexed with. view: temporal.unfold(-1, L + h, step), [n_series, C, Ws, L + h] (no
+    copy); keep: flat indices of the windows neuralforecast keeps for training, or None (all windows)."""
+
+    def __init__(self, view, keep):
+        self.view, self.keep, self.ws = view, keep, view.shape[2]
+        n = view.shape[0] * view.shape[2] if keep is None else int(keep.numel())
+        self.shape = (n, view.shape[3], view.shape[1], 1)
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, idx):
+        import torch
+        i = torch.as_tensor(np.asarray(idx, dtype=np.int64), device=self.view.device)
+        if self.keep is not None:
+            i = self.keep[i]
+        return self.view[i // self.ws, :, i % self.ws, :].permute(0, 2, 1).contiguous().unsqueeze(-1)
+
+
+def _create_windows_lowmem(self, batch, step):
+    """neuralforecast 3.0.2 `BaseModel._create_windows` for univariate models without static columns, with the same
+    cut-offs, padding and training-window filter, but it returns a `_Windows` instead of the flattened tensor of every
+    window. neuralforecast then draws the same `windows_batch_size` indices and gets the same values, so fits and
+    predictions are unchanged; the memory of a step no longer grows with the series length. The library builds every
+    window of a batch of series first: on Colab's T4 (14.6 GiB) the N-HiTS h = 1 fit asked for 17.7 GiB (32 series,
+    25,968 windows of 337 hours, 17 columns; 2026-12-07)."""
+    import torch
+    import torch.nn.functional as F
+    assert not self.MULTIVARIATE and batch.get("static", None) is None
+    window_size = self.input_size + self.h
+    temporal_cols, temporal = batch["temporal_cols"], batch["temporal"]
+    if step == "train":
+        assert self.windows_batch_size is not None
+        if self.val_size + self.test_size > 0:
+            temporal = temporal[:, :, :-self.val_size - self.test_size]
+        temporal = self.padder_train(temporal)
+        if temporal.shape[-1] < window_size:
+            raise Exception("Time series is too short for training, consider setting a smaller input size or set "
+                            "start_padding_enabled=True")
+        view = temporal.unfold(dimension=-1, size=window_size, step=self.step_size)
+        # the library keeps a window when the available mask sums to > 0 over its input part and over its output part;
+        # the mask is >= 0, so that is "holds a cell > 0", counted here with a cumulative sum
+        avail = temporal[:, temporal_cols.get_loc("available_mask")] > 0
+        cs = F.pad(avail.long().cumsum(-1), (1, 0))
+        start = torch.arange(view.shape[2], device=temporal.device) * self.step_size
+        keep = (cs[:, start + self.input_size] - cs[:, start]) > 0
+        if self.h > 0:
+            keep &= (cs[:, start + window_size] - cs[:, start + self.input_size]) > 0
+        keep = torch.nonzero(keep.flatten()).squeeze(1)
+        if keep.numel() == 0:
+            raise Exception("No windows available for training")
+        return _Windows(view, keep), None, batch.get("static_cols", None)
+    if step == "predict":
+        initial_input = temporal.shape[-1] - self.test_size
+        if initial_input <= self.input_size:
+            temporal = F.pad(temporal, pad=(self.input_size - initial_input, 0), mode="constant", value=0.0)
+        predict_step_size = self.predict_step_size
+        temporal = temporal[:, :, -self.input_size - self.test_size:]
+    elif step == "val":
+        predict_step_size = self.step_size
+        cutoff = -self.input_size - self.val_size - self.test_size
+        temporal = temporal[:, :, cutoff:-self.test_size] if self.test_size > 0 else temporal[:, :, cutoff:]
+        if temporal.shape[-1] < window_size:
+            initial_input = temporal.shape[-1] - self.val_size
+            temporal = F.pad(temporal, pad=(self.input_size - initial_input, 0), mode="constant", value=0.0)
+    else:
+        raise ValueError(f"Unknown step {step}")
+    if step == "predict" and self.test_size == 0 and len(self.futr_exog_list) == 0:
+        temporal = F.pad(temporal, pad=(0, self.h), mode="constant", value=0.0)
+    view = temporal.unfold(dimension=-1, size=window_size, step=predict_step_size)
+    return _Windows(view, None), None, batch.get("static_cols", None)
+
+
+def _lowmem(base):
+    """The model class with `_create_windows_lowmem` (same name, so neuralforecast labels it as before)."""
+    return type(base.__name__, (base,), {"_create_windows": _create_windows_lowmem})
+
+
 def make_model(model: str, horizon: str, cfg: dict, seed: int, futr_cols: list[str], hist_cols: list[str],
-               max_steps: int, val_check_steps: int, patience: int, accelerator: str):
+               max_steps: int, val_check_steps: int, patience: int, accelerator: str, lowmem: bool = True):
+    """lowmem=False: the library's own window code (only for the equivalence test, tests/test_deep_lowmem.py)."""
+    import neuralforecast
     from neuralforecast.losses.pytorch import MAE
     from neuralforecast.models import NHITS, PatchTST
+    assert neuralforecast.__version__ == NF_VERSION, neuralforecast.__version__   # _create_windows_lowmem copies 3.0.2
+    if lowmem:
+        NHITS, PatchTST = _lowmem(NHITS), _lowmem(PatchTST)
     common = dict(h=H[horizon], input_size=cfg["input_size"], learning_rate=cfg["learning_rate"],
                   max_steps=max_steps, val_check_steps=val_check_steps, early_stop_patience_steps=patience,
                   batch_size=cfg["batch_size"], windows_batch_size=cfg["windows_batch_size"],

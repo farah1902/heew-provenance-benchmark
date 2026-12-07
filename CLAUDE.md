@@ -111,7 +111,8 @@ src/deep.py              NB4 deep models (neuralforecast): inputs with mask chan
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
 tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
-                         NB4 features (no look-ahead), scales, MASE, search subset
+                         NB4 features (no look-ahead), scales, MASE, search subset; deep-model windows = library
+                         (test_deep_lowmem.py; runs in the neuralforecast environment, skipped elsewhere)
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
@@ -178,6 +179,8 @@ python -E -P -X utf8 tools/nb4_universe.py
 #     amazon/chronos-bolt-small --tag sample7_small, --context 512 --tag sample7_ctx512)
 #     <env>/Scripts/python -X utf8 tools/nb4_compute_estimate.py                           (≈ 5 min)
 # 14. N-HiTS / PatchTST timing check on a Colab GPU (D45): bundle + sync, the author runs the notebook, then pull
+#     check first that the low-memory windows match neuralforecast's (about 1 min, neuralforecast environment):
+#     <env>/Scripts/python -X utf8 -m unittest discover -s tests -p test_deep_lowmem.py
 python -E -P -X utf8 tools/make_nb4_deep_timing.py
 python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "G:/My Drive"                # Colab: MyDrive/heew-nb4-deep
 python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection

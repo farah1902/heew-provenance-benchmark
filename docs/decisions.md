@@ -1003,6 +1003,10 @@ Template:
   - **Implementation change (2026-12-07):** on Colab, ray is pinned to 2.45.0. Colab runs Python 3.13 and ray 2.38.0
     has no 3.13 wheel (research log, 2026-12-07). neuralforecast only imports ray; the runs do not use it. The local
     environment keeps 2.38.0. `summary.json` records the ray version.
+  - **Implementation change (2026-12-07):** windows are built on demand (`deep._create_windows_lowmem`; methods.md,
+    NB4 deep timing). On the T4, neuralforecast's own window code ran out of memory in the first N-HiTS h = 1 fit:
+    it asked for 17.7 GiB. Fits and predictions are unchanged (equivalence test). The configuration (batch 32 series,
+    1,024 windows) is unchanged.
 - **Protocol points in the deep path, for the author's review:**
   - (a) **N-HiTS scaler "identity".** neuralforecast scales every exogenous column per window with the model's
     scaler. Binary or slow columns (holiday, filled, month) then have an IQR or s.d. near 0 inside a window and blow

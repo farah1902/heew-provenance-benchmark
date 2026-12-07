@@ -455,6 +455,13 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
 - **Windows:** h = 1 uses step 1. Day-ahead uses 24 steps issued at 23:00 (step 24; input 336 h). `val_size` = 8,760
   (2017). After the fit, `set_test_size(8,760)` and `predict(step_size)` give every 2017 hour from windows whose
   inputs end at the issue hour.
+- **Window memory (2026-12-07):** the models run with `deep._create_windows_lowmem`, a copy of neuralforecast
+  3.0.2's `_create_windows` (same cut-offs, padding and training-window filter). It returns an object that builds
+  only the windows neuralforecast indexes: the 1,024 sampled per training step, and the inference chunks in
+  validation and prediction. neuralforecast's own code first builds every window of a batch of 32 series (h = 1,
+  2014–2016: 32 × 25,968 windows × 337 hours × 17 columns, 17.7 GiB), more than a T4's 14.6 GiB. Same random draws,
+  same values: `tests/test_deep_lowmem.py` gets identical predictions and loss trajectories from both codes (CPU;
+  N-HiTS and PatchTST, h = 1 and day-ahead).
 - **Configurations** (`deep.TIMING_CONFIGS`):
   - N-HiTS: input 336, learning rate 1e-3, batch 32 series, 1,024 windows, scaler "identity", pooling [2, 2, 1],
     downsampling [168, 24, 1].

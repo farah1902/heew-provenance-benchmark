@@ -484,3 +484,26 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   mode): the imports pass and ray 2.38.0 is recorded; the finished smoke runs were skipped as before.
 - **Drive:** the old notebook in `G:\My Drive\heew-nb4-deep\` (identical to the previous generated file) is replaced
   by the new one; the bundle files are unchanged (same hashes).
+
+## 2026-12-07 — Colab timing notebook: CUDA out of memory in the first N-HiTS h = 1 fit; windows built on demand
+
+- **Error (author's second Colab run, T4, 14.56 GiB):** the first run (N-HiTS, h = 1, search subset) stopped in
+  `nf.fit` with "CUDA out of memory. Tried to allocate 17.74 GiB" in neuralforecast's `_create_windows` (train step,
+  `windows.flatten`). For each training step, neuralforecast 3.0.2 builds every window of the batch's series before it
+  samples 1,024: 32 series × 25,968 windows (2014–2016, step 1) × 337 hours × 17 columns (y, available mask, 7
+  calendar, 7 weather, filled) × 4 bytes = 17.0 × 2^30 × 1.04, i.e. the 17.74 GiB asked. Day-ahead (step 24) needs
+  about 1/24 of that.
+- **Change (`src/deep.py`):** `_create_windows_lowmem`, a copy of the library's `_create_windows` (same cut-offs,
+  padding and training-window filter, the filter counted with a cumulative sum of the available mask), returns a
+  `_Windows` object. It builds only the windows neuralforecast indexes (1,024 per training step; inference chunks in
+  validation and prediction). `make_model` uses it by default (`lowmem=False` gives the library's code) and asserts
+  neuralforecast 3.0.2. The configuration is unchanged (batch 32 series, 1,024 windows). The notebook is unchanged;
+  the bundle hash changes with `deep.py`.
+- **Checks:** `tests/test_deep_lowmem.py` (neuralforecast environment, CPU): N-HiTS (future and historical exogenous
+  columns) and PatchTST, h = 1 and day-ahead, 3 series in batches of 2, a block without targets: identical
+  predictions and training and validation loss trajectories from both codes; window indexing equal to the library's
+  flattened tensor. 5 tests OK; main suite 73 tests OK (5 skipped without neuralforecast). Full-size CPU check
+  (42-series search subset, N-HiTS h = 1, 2 steps, validation and 2017 prediction): peak RAM 1.82 GiB, predictions
+  all finite.
+- **Drive:** `deep.py` and `manifest.json` synced to `G:\My Drive\heew-nb4-deep\` (hashes checked); the notebook and
+  bundle files unchanged.
