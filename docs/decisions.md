@@ -1178,9 +1178,62 @@ Template:
   is 16.13. Waiting for the author.
 - **Budget statistics of the 8 timing fits (item 3, `timing_budget.csv`):** the validation loss fell over the last
   100 steps in 7 of 8; the lowest loss was at the last check (1,000) in 6 of 8.
+- **Amended by the author (2026-12-08):** both deep models keep 20 configurations (the same budget as every other
+  model). The 37.51 GPU-hour total (development 16.13, test folds 21.38) is accepted; the 35 GPU-hour threshold of
+  item 4 was a rough limit, not a design rule. The Colab loop for the development fold is prepared (D50).
 - **Guide changes (v1.12):** §8 (models table, deep-model scope, search and budget), §15 (deep models), §18 (two
   limitation rows; compute row).
 - **Amends:** D44 (the deep models' aggregates have no search), D45 (scope of the deep models; protocol point e: the
   budget is 1,000 steps for every deep fit).
 - **Code:** `src/deep.py::budget_stats` (tests in `tests/test_deep_lowmem.py::BudgetStats`, numpy only);
   `tools/nb4_deep_projection.py`.
+
+### D50 — NB4 deep models on the development fold: the Colab resumable loop; every fit runs 1,000 steps and predicts with the best validation check's weights [method, compute, NB4]
+- **Request or reason:** the author's request to prepare the Colab loop for the deep-model development fold (D49
+  scope, amended; 2026-12-08), and the author's answer on stopping (2026-12-08).
+- **Decision (author):** every N-HiTS and PatchTST fit runs the full 1,000 steps, with no early stopping, and checks
+  the validation loss on the version's own 2017 targets every 100 steps. Before the 2017 prediction, the weights of
+  the check with the lowest validation loss are restored. This is the counterpart of LightGBM predicting with its best
+  round. neuralforecast's own early stopping would keep the last weights (D45 d).
+- **Implementation choices (the agent's, for review; no test year is touched):**
+  a. **Configurations** (`deep.dev_configs`): configuration 0 = the timing check's (`deep.TIMING_CONFIGS`);
+     configurations 1–19 drawn once (NumPy `default_rng(38)`, per model) from neuralforecast 3.0.2's AutoNHITS and
+     AutoPatchTST spaces, restricted as D38 item 7 says (input size {168, 336, 504}, learning rate log-uniform
+     [1e-4, 1e-2]) and D49 (1,000 steps). N-HiTS: scaler "identity" (D45 a); pooling, downsampling, batch size
+     (series) and windows batch from the Auto space. PatchTST: hidden size, heads, patch length, scaler
+     ({identity, robust, standard}; no exogenous column, so D45 a does not apply), RevIN, batch sizes from the Auto
+     space; stride 8 (library default; not in the Auto space). One list for every variable, level, horizon and version
+     (as LightGBM's).
+  b. **Selection:** the series-mean MASE on the version's own 2017 targets with the own-version scale (D38 item 8;
+     the formula of `tools/nb4_dev_run.py::own_val_mase`), from the 2017 prediction of the restored weights; ties go
+     to the lowest index; a configuration without a finite score is not eligible.
+  c. **Fits:** search on the fixed building subset with seed 0; refits of the selected configuration with seeds 0–4
+     on all buildings; the aggregates get seeds 0–4 of the same configuration (D49 item 2).
+  d. **Inputs:** one bundle file per variable × level × version, built with the rules of `tools/nb4_dev_run.py`
+     (`unit_data`). In all 12 files the input hash equals the one recorded by the 6 CPU units (naive, Ridge,
+     LightGBM × 2 horizons) of the same variable, level and version, so the deep models see the same series, values,
+     targets, weather and scales. The bundle ends at 2017-12-31 23:00.
+  e. **Units and resuming:** one unit = (model, variable, level, horizon, version, configuration or seed); 18 groups
+     × (20 + 5 + 5) = 540 units. A unit is skipped when its JSON exists with the same settings and the same
+     bundle-file hash (and its prediction, for a refit). Files are written to a temporary name and renamed. A session
+     starts no unit after `STOP_AFTER_H` hours (default 5.5), then writes `summary.json` and flushes Drive.
+  f. **Recorded per fit (D49 item 3):** the restored step and loss; `deep.budget_stats` (best step, the slope of the
+     validation loss over the last 100 steps, "improving" = slope < 0; Lightning's step-0 sanity check skipped);
+     fit, prediction and frame times; the own-target MASE. Predictions (2017, kW) are saved for refits only.
+  g. **Pull:** `tools/nb4_deep_dev_pull.py` checks every unit's bundle hash, the GPU and that no test year was used;
+     drops Colab's user metadata from the notebook; writes `status.csv` and `status.json`.
+- **Checks (2026-12-08):**
+  - `tests/test_deep_dev.py` (neuralforecast environment, CPU): the 20 configurations per model are fixed and in the
+    space; every configuration fits (N-HiTS at both horizons, PatchTST day-ahead; 2 steps); with the callback the
+    training and validation trajectories are unchanged, the restored step is the best check (step-0 sanity check
+    excluded), and predictions equal the last-weights fit when the best check is the last (N-HiTS case) and differ
+    when it is not (PatchTST case, best at step 2). 11 tests OK there; main suite 77 OK (7 skipped).
+  - Smoke run of the notebook as a script (CPU; 2 groups, 6 series, 2 configurations, 2 seeds, 4 steps): 12 units;
+    a second run skipped all 12; with `STOP_AFTER_H = 0` no unit started; a removed unit was rerun with the same
+    score. `nb4_deep_dev_pull.py --smoke` read them back.
+- **Guide changes (v1.13):** §8 ("Deep models": the best check's weights are restored).
+- **Amends:** D38 item 7 (no early stopping for the deep models; the best check's weights instead), D45 d.
+- **Code:** `src/deep.py` (`DEV_SPACE`, `dev_configs`, `best_weights_callback`, `make_model(keep_best=True)`,
+  `fit_predict` returns the restored step, `budget_stats` skips step 0, `clean_colab_notebook`);
+  `tools/nb4_deep_dev_bundle.py`; `tools/make_nb4_deep_dev.py` → `notebooks/NB4_deep_dev.ipynb`;
+  `tools/nb4_deep_dev_pull.py`; `tests/test_deep_dev.py`; `tools/nb4_deep_pull.py` uses `clean_colab_notebook`.

@@ -543,3 +543,24 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   1,000 in 6 of 8.
 - **Guide v1.12:** §8 (models table; "Deep models (D49)"), §15, §18 (two limitation rows; compute row).
 - **Not done:** no deep-model grid run; no Colab loop; no test fold run. Waiting for the author.
+
+## 2026-12-08 — D49 amended (20 configurations, 37.51 GPU-hours accepted); D50: Colab loop for the deep development fold prepared
+
+- **Author's decisions:** keep 20 configurations for both deep models; accept 37.51 GPU-hours (the 35 GPU-hour
+  threshold was a rough limit); prepare the Colab resumable loop for the development fold. Asked one question
+  (stopping); the author chose: every fit runs 1,000 steps and predicts with the weights of its best validation check
+  (D50).
+- **Built:** `tools/nb4_deep_dev_bundle.py` (12 input files, 61.8 MB; the input hash of every file equals the 6 CPU
+  units' of its variable, level and version), `tools/make_nb4_deep_dev.py` → `notebooks/NB4_deep_dev.ipynb` (18
+  groups, 540 units, resumable, `STOP_AFTER_H` = 5.5), `tools/nb4_deep_dev_pull.py` (checks, status, notebook without
+  Colab user metadata), `src/deep.py` (`dev_configs`, `best_weights_callback`, `clean_colab_notebook`;
+  `budget_stats` skips the step-0 sanity check; `timing_budget.csv` unchanged after that change).
+- **Checks:** `tests/test_deep_dev.py` and `tests/test_deep_lowmem.py` in the neuralforecast environment: 11 OK
+  (every one of the 40 configuration × horizon fits ran 2 steps with finite predictions; best weights: N-HiTS best at
+  the last check, PatchTST best at step 2, both as the test expects). Main suite 77 OK (7 skipped). Smoke run of the
+  notebook as a script: 12 units; rerun skipped 12; `STOP_AFTER_H = 0` started none; a removed unit reran with the
+  same score (1.2153); `nb4_deep_dev_pull.py --smoke` read them back. The timing notebook cleaned by the shared
+  `clean_colab_notebook` is byte-identical to the committed one.
+- **Drive:** the bundle, `deep.py`, the notebook and the manifest synced to `G:\My Drive\heew-nb4-deep-dev\` (17
+  files, hashes checked on copy).
+- **Not done:** the loop itself (the author runs it); no test fold.

@@ -41,6 +41,47 @@ TIMING_CONFIGS = {
                      hidden_size=128, n_heads=16, patch_len=16, stride=8, revin=True),
 }
 
+# Development-fold search (D38 item 7, D45 a, D49): neuralforecast 3.0.2's AutoNHITS / AutoPatchTST spaces with input
+# size {168, 336, 504} and learning rate log-uniform [1e-4, 1e-2] (D38); max_steps fixed at 1,000 (D49); N-HiTS scaler
+# fixed to "identity" (D45 a; PatchTST takes no exogenous column, so its Auto scaler choice is kept, None = identity);
+# PatchTST stride 8 (library default; not in the Auto space). The Auto spaces' random_seed is replaced by our seeds.
+DEV_SPACE = {
+    "NHITS": dict(input_size=[168, 336, 504], learning_rate=(1e-4, 1e-2), batch_size=[32, 64, 128, 256],
+                  windows_batch_size=[128, 256, 512, 1024],
+                  n_pool_kernel_size=[[2, 2, 1], [1, 1, 1], [2, 2, 2], [4, 4, 4], [8, 4, 1], [16, 8, 1]],
+                  n_freq_downsample=[[168, 24, 1], [24, 12, 1], [180, 60, 1], [60, 8, 1], [40, 20, 1], [1, 1, 1]]),
+    "PatchTST": dict(input_size=[168, 336, 504], learning_rate=(1e-4, 1e-2), batch_size=[32, 64, 128, 256],
+                     windows_batch_size=[128, 256, 512, 1024], hidden_size=[16, 128, 256], n_heads=[4, 16],
+                     patch_len=[16, 24], scaler_type=["identity", "robust", "standard"], revin=[False, True]),
+}
+
+
+def dev_configs(model: str, n: int = 20, seed: int = 38) -> list[dict]:
+    """D49 / D50: configuration 0 = TIMING_CONFIGS[model] (the timing check's); 1..n-1 drawn once from DEV_SPACE with
+    NumPy default_rng(seed), the same draw order every time. The same list for every variable, level, horizon and
+    version (as LightGBM's, D38 item 7)."""
+    rng = np.random.default_rng(seed)
+    s = DEV_SPACE[model]
+
+    def pick(key):
+        v = s[key]
+        return v[int(rng.integers(len(v)))]
+
+    out = [dict(TIMING_CONFIGS[model])]
+    for _ in range(n - 1):
+        c = dict(input_size=int(pick("input_size")),
+                 learning_rate=float(np.exp(rng.uniform(*np.log(s["learning_rate"])))),
+                 batch_size=int(pick("batch_size")), windows_batch_size=int(pick("windows_batch_size")))
+        if model == "NHITS":
+            c.update(scaler_type="identity", n_pool_kernel_size=list(pick("n_pool_kernel_size")),
+                     n_freq_downsample=list(pick("n_freq_downsample")))
+        else:
+            c.update(hidden_size=int(pick("hidden_size")), n_heads=int(pick("n_heads")),
+                     patch_len=int(pick("patch_len")), stride=8, scaler_type=str(pick("scaler_type")),
+                     revin=bool(pick("revin")))
+        out.append(c)
+    return out
+
 
 def snaive_fill(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Inputs only (D06). x: (n, T) with NaN where missing -> (filled, was_missing). A missing cell takes the filled
@@ -171,9 +212,39 @@ def _lowmem(base):
     return type(base.__name__, (base,), {"_create_windows": _create_windows_lowmem})
 
 
+def best_weights_callback():
+    """D50: a Lightning callback that keeps a copy of the weights at the validation check with the lowest validation
+    loss (strictly lower: the earliest such check; Lightning's sanity check before training is skipped) and loads them
+    when training ends, so the 2017 prediction uses the best checkpoint, as LightGBM predicts with its best round.
+    neuralforecast's own early stopping keeps the last weights (D45 d)."""
+    from pytorch_lightning.callbacks import Callback
+
+    class BestWeights(Callback):
+        def __init__(self):
+            self.best_loss, self.best_step, self.state, self.restored_step = float("inf"), None, None, None
+
+        def on_validation_end(self, trainer, pl_module):
+            if trainer.sanity_checking or not getattr(pl_module, "valid_trajectories", None):
+                return
+            step, loss = pl_module.valid_trajectories[-1]
+            if np.isfinite(loss) and loss < self.best_loss:
+                self.best_loss, self.best_step = float(loss), int(step)
+                self.state = {k: v.detach().to("cpu", copy=True) for k, v in pl_module.state_dict().items()}
+
+        def on_train_end(self, trainer, pl_module):
+            if self.state is not None:
+                pl_module.load_state_dict(self.state)
+                self.restored_step = self.best_step
+            self.state = None                                   # free the copy
+
+    return BestWeights()
+
+
 def make_model(model: str, horizon: str, cfg: dict, seed: int, futr_cols: list[str], hist_cols: list[str],
-               max_steps: int, val_check_steps: int, patience: int, accelerator: str, lowmem: bool = True):
-    """lowmem=False: the library's own window code (only for the equivalence test, tests/test_deep_lowmem.py)."""
+               max_steps: int, val_check_steps: int, patience: int, accelerator: str, lowmem: bool = True,
+               keep_best: bool = False):
+    """lowmem=False: the library's own window code (only for the equivalence test, tests/test_deep_lowmem.py).
+    keep_best=True: restore the weights of the best validation check before predicting (D50)."""
     import neuralforecast
     from neuralforecast.losses.pytorch import MAE
     from neuralforecast.models import NHITS, PatchTST
@@ -187,6 +258,8 @@ def make_model(model: str, horizon: str, cfg: dict, seed: int, futr_cols: list[s
                   step_size=STEP[horizon], scaler_type=cfg["scaler_type"], random_seed=seed, loss=MAE(),
                   valid_loss=MAE(), enable_progress_bar=False, enable_model_summary=False, logger=False,
                   enable_checkpointing=False, accelerator=accelerator, devices=1)
+    if keep_best:
+        common["callbacks"] = [best_weights_callback()]
     if model == "NHITS":
         return NHITS(**common, futr_exog_list=futr_cols, hist_exog_list=hist_cols,
                      n_pool_kernel_size=cfg["n_pool_kernel_size"], n_freq_downsample=cfg["n_freq_downsample"])
@@ -216,14 +289,18 @@ def fit_predict(model_obj, df: pd.DataFrame, names: list[str], val_size: int, pr
     pred = raw[:, 0].reshape(n, pred_hours)
     tr = [(int(s), float(v)) for s, v in getattr(m, "train_trajectories", [])]
     va = [(int(s), float(v)) for s, v in getattr(m, "valid_trajectories", [])]
+    cb = [c for c in m.trainer_kwargs.get("callbacks", []) if type(c).__name__ == "BestWeights"]
     return dict(pred=pred, fit_s=t_fit, predict_s=t_pred, steps=tr[-1][0] if tr else None, train_traj=tr,
-                valid_traj=va)
+                valid_traj=va, best_restored_step=cb[0].restored_step if cb else None,
+                best_restored_loss=cb[0].best_loss if cb and cb[0].restored_step is not None else None)
 
 
 def budget_stats(valid_traj: list, window: int = 100) -> dict:
     """D49 item 3: per fit, from the validation trajectory [(step, loss), ...]: the step with the lowest loss, the
     slope of the loss over the last `window` steps (loss per step, from the check `window` steps before the last), and
-    `improving` = slope < 0 (the loss still fell over the last window). Without two checks `window` apart: NaN, None."""
+    `improving` = slope < 0 (the loss still fell over the last window). Without two checks `window` apart: NaN, None.
+    An entry at step 0 is Lightning's sanity check before training and is skipped."""
+    valid_traj = [(s, v) for s, v in valid_traj if s > 0]
     if not valid_traj:
         return dict(best_step=None, best_loss=np.nan, last_step=None, slope_last=np.nan, improving=None)
     steps = np.array([s for s, _ in valid_traj], float)
@@ -242,3 +319,17 @@ def mase(pred: np.ndarray, truth: np.ndarray, cells: np.ndarray, scale: np.ndarr
     n = ok.sum(1)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(n > 0, e.sum(1) / np.maximum(n, 1) / scale, np.nan)
+
+
+
+def clean_colab_notebook(text: str) -> str:
+    """Executed Colab notebook -> the same notebook without Colab's per-cell metadata (executionInfo with the account's
+    display name and user id, outputId, colab); outputs kept (CLAUDE.md rule 10). Asserts that no such field is left."""
+    import json
+    nb = json.loads(text)
+    for c in nb["cells"]:
+        for k in ("executionInfo", "outputId", "colab"):
+            c.get("metadata", {}).pop(k, None)
+    out = json.dumps(nb, indent=1, ensure_ascii=False) + "\n"
+    assert not any(f in out for f in ("displayName", "userId", "user_tz", "@gmail")), "personal metadata left"
+    return out

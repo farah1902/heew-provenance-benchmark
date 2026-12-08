@@ -1109,7 +1109,8 @@ item 4; **32.37** with 10. The development fold alone: search 10.28 and refits 5
 configurations). Test folds by level: buildings 10.97, aggregates 10.42 (with few series the per-fit cost a
 dominates). Budget statistics of the 8 timing fits (`timing_budget.csv`, D49 item 3): the validation loss fell over
 the last 100 steps in 7 of 8; the lowest loss was at step 1,000 in 6 of 8. Deep-model results are labelled
-"budget-capped" (D49).
+"budget-capped" (D49). Accepted by the author (D49 amended, 2026-12-08): 20 configurations for both deep models,
+37.51 GPU-hours; the development-fold loop is prepared (D50).
 
 N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
 CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:

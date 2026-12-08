@@ -112,7 +112,8 @@ tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py,
                          notebook generators
 tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
                          NB4 features (no look-ahead), scales, MASE, search subset; deep-model windows = library
-                         (test_deep_lowmem.py; runs in the neuralforecast environment, skipped elsewhere)
+                         (test_deep_lowmem.py), deep dev configurations and best weights (test_deep_dev.py); the
+                         neuralforecast parts run in the neuralforecast environment, skipped elsewhere
 notebooks/               NB1 … NB7 (generated)
 results/audit/           audit outputs (cache/ is git-ignored)
 results/nb1_provenance/  NB1 outputs: masks, labels, flags, Tab 2, episodes, Fig 1–3
@@ -123,7 +124,8 @@ results/nb3_injection/   NB3: gap model, source stretches, development seeds 100
 results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluation_sets.py)
 results/nb4_forecast/    NB4: smoke test on the development fold, search subsets, compute estimate, Chronos-Bolt timing
                          (D38, D40); universe per fold (D43); dev/ development-fold loop (D45, D46); deep_timing/
-                         Colab GPU timing of N-HiTS and PatchTST (D45)
+                         Colab GPU timing of N-HiTS and PatchTST (D45); dev_deep/ deep-model development fold, Colab
+                         loop (D49, D50)
 results/gross_faults/    gross-fault candidate rules A/B vs code 3 and R5; BN139 evidence and Fig S-bn139 (F33, F34)
 paper/                   manuscript (P9)
 ```
@@ -185,6 +187,11 @@ python -E -P -X utf8 tools/make_nb4_deep_timing.py
 python -E -P -X utf8 tools/nb4_deep_bundle.py --sync "G:/My Drive"                # Colab: MyDrive/heew-nb4-deep
 python -E -P -X utf8 tools/nb4_deep_pull.py                                         # after the run; writes the projection
 python -E -P -X utf8 tools/nb4_deep_projection.py                                   # D49 re-projection, budget stats (seconds)
+# 14b. NB4 deep models, development fold (D49, D50): bundle + sync (about 1 min), the author runs the notebook on a Colab
+#      GPU in sessions (resumable; about 16 GPU-hours), pull after each session
+python -E -P -X utf8 tools/make_nb4_deep_dev.py
+python -E -P -X utf8 tools/nb4_deep_dev_bundle.py --sync "G:/My Drive"            # Colab: MyDrive/heew-nb4-deep-dev
+python -E -P -X utf8 tools/nb4_deep_dev_pull.py                                     # after each session; status.csv
 # 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores.
 #     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)
 python -E -P -X utf8 -W ignore tools/nb4_dev_run.py >> data/interim/nb4_dev/run.log 2>&1

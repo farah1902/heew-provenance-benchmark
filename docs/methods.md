@@ -480,3 +480,26 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
     plus 5 refits on all series, each with a 2017 prediction.
   - Test folds: 5 folds × 5 seeds × (a + predict(n)) (no validation).
   - Series counts from `universe_counts.csv`.
+
+## NB4 — deep models on the development fold (D49, D50; Colab loop prepared, not run)
+- **Code:** `tools/nb4_deep_dev_bundle.py` (inputs, manifest, `--sync`); `tools/make_nb4_deep_dev.py` →
+  `notebooks/NB4_deep_dev.ipynb` (the loop, run on a Colab GPU); `tools/nb4_deep_dev_pull.py` (checks, copy back,
+  status); `src/deep.py`.
+- **Inputs:** per variable (E, C) × level × version (V0–V2), the series, values, targets, weather and own scales of
+  `tools/nb4_dev_run.py` (the same input hash as the CPU units); inputs as in the timing check (own-scaled values,
+  seasonal-naive filled inputs with a `filled` channel for N-HiTS, calendar and the version's weather as future
+  columns for N-HiTS; PatchTST univariate).
+- **Groups:** (model, variable, horizon, version) for N-HiTS × {h = 1, day-ahead} and PatchTST × {day-ahead}: 18.
+  Per group: 20 search fits on the building subset (seed 0; `deep.dev_configs`), selection by the series-mean MASE on
+  the version's own 2017 targets (own scale; ties to the lowest index), 5 refits (seeds 0–4) on all buildings, and 5
+  refits of the same configuration on the aggregates. 540 units.
+- **Fit:** 1,000 steps, MAE loss, a validation check every 100 steps on 2017 (the version's targets), no early
+  stopping; `deep.best_weights_callback` restores the weights of the check with the lowest validation loss before the
+  2017 prediction (Lightning's step-0 sanity check is not a candidate). Windows built on demand
+  (`_create_windows_lowmem`).
+- **Recorded per unit:** settings, bundle-file hash, `deep.py` hash, GPU and package versions, times, steps, the
+  validation trajectory, the restored step and loss, `deep.budget_stats` (best step, last-100-step slope, improving),
+  the own-target MASE; refits also save the 2017 prediction (kW).
+- **Resuming:** a unit is skipped when its JSON (and, for a refit, its prediction) exists with the same settings and
+  bundle-file hash; files are written under a temporary name and renamed; a session starts no unit after
+  `STOP_AFTER_H` hours.
