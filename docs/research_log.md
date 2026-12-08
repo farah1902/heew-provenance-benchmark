@@ -564,3 +564,20 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Drive:** the bundle, `deep.py`, the notebook and the manifest synced to `G:\My Drive\heew-nb4-deep-dev\` (17
   files, hashes checked on copy).
 - **Not done:** the loop itself (the author runs it); no test fold.
+
+## 2026-12-08 — Deep development fold: session 1 pulled (126 of 540); Colab GPU usage limit reached
+
+- **Run (author):** session 1 on a Colab T4 (free tier), 07:41–10:35 UTC by the units' finish times; Colab then
+  refused GPU time ("usage limits"). No unit was lost: each unit is written atomically; the one running at the cut is
+  redone next session. The summary cell did not run (no `summary.json`).
+- **Pulled** (`tools/nb4_deep_dev_pull.py`; all checks passed: bundle hashes, GPU, no test year, 40 refit predictions):
+  126 units, 2.92 GPU-hours; N-HiTS day-ahead E V0–V2 and C V0 complete, C V1 6 of 30 (results_summary, "N-HiTS and
+  PatchTST timing check", progress paragraph). The Drive notebook had no executed copy saved; the pulled notebook
+  equals the committed one.
+- **Pull tool:** now also writes the pace against the D49 projection (status.csv `projected_h`; status.json
+  `pace_vs_projection`, `remaining_h_at_pace`): 1.34 ×, 18.71 GPU-hours left at that pace (the projection said 16.13
+  in all). Cause, as far as measured: the timing configuration is faster than the drawn configurations. Smoke pull
+  rerun OK.
+- **Open (author):** how to get the remaining GPU time (wait for the free-tier reset, paid Colab compute, or another
+  platform). No test fold.
+

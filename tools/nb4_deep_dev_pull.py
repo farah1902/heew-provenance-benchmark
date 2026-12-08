@@ -71,6 +71,17 @@ if nb.exists() and not args.smoke:
     (REPO / "notebooks" / nb.name).write_bytes(deep.clean_colab_notebook(nb.read_text(encoding="utf-8")).encode("utf-8"))
 
 T = pd.DataFrame(units)
+# pace against the D49 projection (results/nb4_forecast/deep_timing/projection_d49.csv, plan d49): projected hours of
+# each finished unit (search = dev_search_h / 20, refit = dev_refit_h / 5 at its level); remaining = (projected
+# development total - projected hours of the finished units) x (observed / projected of the finished units)
+P = pd.read_csv(REPO / "results" / "nb4_forecast" / "deep_timing" / "projection_d49.csv")
+P = P[P.plan == "d49"].assign(family=lambda d: d.model.str.lower())
+if len(T):
+    key = ["family", "horizon", "variable", "level", "version"]
+    T = T.merge(P[key + ["search_fits", "refits", "dev_search_h", "dev_refit_h"]], on=key, how="left")
+    assert T.dev_refit_h.notna().all(), "unit outside the D49 projection"
+    T["projected_s"] = 3600 * T.dev_refit_h / T.refits
+    T.loc[T.part == "search", "projected_s"] = 3600 * T.dev_search_h / T.search_fits
 rows = []
 if len(T):
     for (fam, k, hz, V), g in T.groupby(["family", "variable", "horizon", "version"]):
@@ -79,10 +90,16 @@ if len(T):
                          search_done=int((g.part == "search").sum()), refits_done=int((g.part == "refit").sum()),
                          aggregate_refits_done=int((g.part == "aggregate_refit").sum()),
                          selected=json.loads(sel.read_text())["selected"] if sel.exists() else None,
-                         gpu_h=g.gpu_s.sum() / 3600, improving=int(g.improving.sum()), fits=len(g)))
+                         gpu_h=g.gpu_s.sum() / 3600, projected_h=g.projected_s.sum() / 3600,
+                         improving=int(g.improving.sum()), fits=len(g)))
 S = pd.DataFrame(rows)
 S.to_csv(RES / "status.csv", index=False)
+proj_total = float(P.dev_h.sum())
+proj_done = float(T.projected_s.sum() / 3600) if len(T) else 0.0
+pace = float(T.gpu_s.sum() / T.projected_s.sum()) if len(T) else None
 status = dict(units=len(T), expected=540, predictions=n_pred, gpu_h=float(T.gpu_s.sum() / 3600) if len(T) else 0.0,
+              projected_h_done=proj_done, projected_h_total=proj_total, pace_vs_projection=pace,
+              remaining_h_at_pace=(proj_total - proj_done) * pace if pace else None,
               improving_at_last_check=int(T.improving.sum()) if len(T) else 0,
               best_at_last_check=int((T.best_restored_step == 1000).sum()) if len(T) else 0,
               gpus=sorted(T.gpu.unique().tolist()) if len(T) else [], smoke=args.smoke)

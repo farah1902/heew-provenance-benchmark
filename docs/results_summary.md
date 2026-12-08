@@ -1112,6 +1112,15 @@ the last 100 steps in 7 of 8; the lowest loss was at step 1,000 in 6 of 8. Deep-
 "budget-capped" (D49). Accepted by the author (D49 amended, 2026-12-08): 20 configurations for both deep models,
 37.51 GPU-hours; the development-fold loop is prepared (D50).
 
+**Development-fold loop, progress (D50; `results/nb4_forecast/dev_deep/status.csv`, `status.json`; pulled
+2026-12-08).** Session 1 (Colab T4, free tier): 126 of 540 units, 2.92 GPU-hours, then Colab refused further GPU
+time (usage limit) after about 2.9 hours. Done: N-HiTS day-ahead E V0–V2 and C V0 (30 of 30 units each), C V1 6 of 30.
+Pace: 1.34 × the D49 projection for the finished units (2.92 against 2.18 h); the timing configuration
+(configuration 0) fits faster than the drawn ones (E buildings, day-ahead: 65.6 s against means of 73.8–115.9 s by
+input size × window batch). If that pace holds for the other groups (not yet measured for N-HiTS h = 1 or PatchTST),
+18.71 GPU-hours remain for the development fold. Fits whose validation loss still fell over the last 100 steps: 94 of
+126; best check at step 1,000: 87 of 126. Not results: partial, and the deep units join the report only at 540.
+
 N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
 CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:
 
