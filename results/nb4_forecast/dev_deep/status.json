@@ -1,16 +1,20 @@
 {
- "units": 126,
+ "units": 229,
  "expected": 540,
- "predictions": 40,
- "gpu_h": 2.917141063663053,
- "projected_h_done": 2.17544740096077,
+ "predictions": 70,
+ "gpu_h": 5.79237783619583,
+ "projected_h_done": 4.74758818188672,
  "projected_h_total": 16.12767915834383,
- "pace_vs_projection": 1.3409384489713334,
- "remaining_h_at_pace": 18.709084012433824,
- "improving_at_last_check": 94,
- "best_at_last_check": 87,
+ "pace_vs_projection": 1.2200674562076075,
+ "remaining_h_at_pace": 13.884478649057176,
+ "improving_at_last_check": 174,
+ "best_at_last_check": 157,
  "gpus": [
   "Tesla T4"
  ],
+ "software": {
+  "{\"cuda\": \"13.0\", \"neuralforecast\": \"3.0.2\", \"numpy\": \"2.4.6\", \"pandas\": \"2.2.3\", \"python\": \"3.13.16\", \"pytorch_lightning\": \"2.6.6\", \"ray\": \"2.45.0\", \"torch\": \"2.14.1+cu130\"}": 126,
+  "{\"cuda\": \"13.0\", \"neuralforecast\": \"3.0.2\", \"numpy\": \"2.4.6\", \"pandas\": \"2.2.3\", \"python\": \"3.13.18\", \"pytorch_lightning\": \"2.6.6\", \"ray\": \"2.45.0\", \"torch\": \"2.14.1+cu130\"}": 103
+ },
  "smoke": false
 }

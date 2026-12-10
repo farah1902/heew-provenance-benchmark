@@ -192,6 +192,7 @@ python -E -P -X utf8 tools/nb4_deep_projection.py                               
 python -E -P -X utf8 tools/make_nb4_deep_dev.py
 python -E -P -X utf8 tools/nb4_deep_dev_bundle.py --sync "G:/My Drive"            # Colab: MyDrive/heew-nb4-deep-dev
 python -E -P -X utf8 tools/nb4_deep_dev_pull.py                                     # after each session; status.csv
+python -E -P -X utf8 tools/nb4_deep_dev_pull.py --zip <Downloads/out-....zip>            # when Drive for desktop has not synced
 # 15. NB4 development fold: naive, Ridge, LightGBM (D45, D46; resumable; about a day on 8 threads); scores.
 #     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)
 python -E -P -X utf8 -W ignore tools/nb4_dev_run.py >> data/interim/nb4_dev/run.log 2>&1

@@ -581,3 +581,18 @@ One entry per work session: what was asked, what was done, key numbers, what is 
 - **Open (author):** how to get the remaining GPU time (wait for the free-tier reset, paid Colab compute, or another
   platform). No test fold.
 
+## 2026-12-10 — Deep development fold: session 2 pulled (229 of 540)
+
+- **Run (author):** session 2 on a Colab T4 (free tier), 07:57–10:48 UTC by the units' finish times, again ended by
+  Colab's GPU usage limit. Drive for desktop had not synced the new files; the author downloaded `out/` as a zip.
+- **Pull tool:** `--zip` (extracts to `data/interim/nb4_deep_dev/from_zip/`, accepts only `out/units/*.json` and
+  `*.npz`, then the usual checks); status.json `software` (units per distinct software record). Checks passed (bundle
+  hashes, GPU, no test year, 70 refit predictions); the 126 session-1 unit files in the zip are byte-identical to the
+  committed ones (git shows no change). Smoke pull rerun OK.
+- **Progress (results_summary, progress paragraph):** 103 new units, 2.88 GPU-hours; 229 of 540, 5.79 GPU-hours;
+  N-HiTS day-ahead complete; N-HiTS h = 1 E V0 complete, E V1 19 of 20 configurations. Pace 1.22 × the projection;
+  13.88 GPU-hours left at that pace.
+- **Software:** Colab's image moved from Python 3.13.16 to 3.13.18 between the sessions; every other recorded version
+  is the same. Recorded per unit; noted in results_summary.
+- **Not done:** the rest of the loop (author); no test fold.
+

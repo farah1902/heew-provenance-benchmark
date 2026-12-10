@@ -8,7 +8,7 @@ manifest, a GPU was used, no test year was used, refits have their predictions.
 Writes results/nb4_forecast/dev_deep/status.csv (per group: search configurations done, selected configuration, refits
 and aggregate refits done, GPU hours, fits still improving at the last check) and status.json (totals).
 The deep units join the development-fold report (tools/nb4_dev_report.py) once all 540 are pulled.
-Run from the repo root: python -E -P -X utf8 tools/nb4_deep_dev_pull.py [--drive "G:/My Drive"]
+Run from the repo root: python -E -P -X utf8 tools/nb4_deep_dev_pull.py [--drive "G:/My Drive" | --zip <out-...zip>]
 """
 import argparse
 import json
@@ -24,6 +24,9 @@ import deep  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--drive", default=None)
+ap.add_argument("--zip", default=None,
+                help="a zip of the Drive folder out/ (drive.google.com download, when Drive for desktop has not synced); "
+                     "extracted to data/interim/nb4_deep_dev/from_zip/ (only out/units/ files accepted), then pulled")
 ap.add_argument("--smoke", action="store_true",
                 help="code check: read data/interim/nb4_deep_dev/out_smoke (CPU, smoke units), write to "
                      "data/interim/nb4_deep_dev/pull_smoke/; copies nothing into results/ or notebooks/")
@@ -37,6 +40,17 @@ for d in (RES / "units", PRED):
 manifest = json.loads((LOCAL / "manifest.json").read_text(encoding="utf-8"))
 if args.smoke:
     root, src = LOCAL, LOCAL / "out_smoke"
+elif args.zip:
+    import zipfile
+    root = LOCAL / "from_zip" / "heew-nb4-deep-dev"
+    shutil.rmtree(root.parent, ignore_errors=True)
+    with zipfile.ZipFile(args.zip) as z:
+        names = [n for n in z.namelist() if not n.endswith("/")]
+        bad = [n for n in names if not n.startswith("out/units/") or ".." in n or n.count("/") != 2
+               or not n.endswith((".json", ".npz"))]
+        assert names and not bad, f"unexpected entries in the zip: {bad[:5]}"
+        z.extractall(root)
+    src = root / "out"
 else:
     roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path("C:/Users/Dell/My Drive")]
     root = next(r / "heew-nb4-deep-dev" for r in roots if (r / "heew-nb4-deep-dev" / "out" / "units").exists())
@@ -63,7 +77,8 @@ for p in sorted((src / "units").glob("*.json")):
                       horizon=s["horizon"], version=s["version"], part=s["part"], config=s["config"], seed=s["seed"],
                       n_series=s["n_series"], gpu_s=u["frame_s"] + u["fit_s"] + u["predict_s"],
                       best_restored_step=u["best_restored_step"], slope_last=u["budget"]["slope_last"],
-                      improving=bool(u["budget"]["improving"]), own_val_MASE=u["own_val_MASE"], gpu=str(u["gpu"])))
+                      improving=bool(u["budget"]["improving"]), own_val_MASE=u["own_val_MASE"], gpu=str(u["gpu"]),
+                      software=json.dumps(u["versions"], sort_keys=True)))
 if (src / "summary.json").exists():
     shutil.copyfile(src / "summary.json", RES / "summary.json")
 nb = root / "NB4_deep_dev.ipynb"
@@ -102,7 +117,8 @@ status = dict(units=len(T), expected=540, predictions=n_pred, gpu_h=float(T.gpu_
               remaining_h_at_pace=(proj_total - proj_done) * pace if pace else None,
               improving_at_last_check=int(T.improving.sum()) if len(T) else 0,
               best_at_last_check=int((T.best_restored_step == 1000).sum()) if len(T) else 0,
-              gpus=sorted(T.gpu.unique().tolist()) if len(T) else [], smoke=args.smoke)
+              gpus=sorted(T.gpu.unique().tolist()) if len(T) else [],
+              software={s: int(n) for s, n in T.software.value_counts().items()} if len(T) else {}, smoke=args.smoke)
 (RES / "status.json").write_text(json.dumps(status, indent=1) + "\n", encoding="utf-8")
 pd.set_option("display.width", 200)
 print(S.round(3).to_string(index=False) if len(S) else "no unit yet")
