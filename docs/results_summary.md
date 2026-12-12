@@ -1553,3 +1553,40 @@ new code give identical `scores_seed`, `scores`, `per_series`, `lowest_median`, 
 - Aggregates (≤ 5 series): not tested (ranking only).
 - Families (fold × level × scope × set × subset × metric): 18 tested rows in each building MASE family (E^meas, E^all,
   E^rep), 6 in each building PV nMAE family (E^meas, E^all).
+
+## NB4 — version effect = training + input effect, development fold (D53; selection year)
+
+Source: `results/nb4_forecast/version_effect/dev/` (`tools/nb4_version_effect.py`, 2026-12-12; `decomposition.csv`,
+`scores.csv`, `checks.json`). Label: **selection year** (2017 selected the configurations). Medians over series, scope
+V0V1V2, headline rows (MASE; PV daytime nMAE). Effects for V1 (and V2) against V0: total = S(V1, V1) − S(V0, V0),
+training = S(V1, V0) − S(V0, V0), input = S(V0, V1) − S(V0, V0), interaction = the rest. Finding F40.
+
+**Checks:** S(A, A) from the swap code equals the saved prediction in 180 of 180 units × seeds (naives, Ridge, LightGBM
+Heat and PV aggregates). LightGBM: 12 of 16 units pending (their development-fold boosters come from the D51 run).
+Deep models: deferred (D53 f).
+
+**Seasonal naives (daily, weekly): input effect only.** Training effect exactly 0 in all 192 rows (V0 inputs never need
+the fallback mean, so S(V1, V0) = S(V0, V0)); interaction 0. Buildings, Electricity, Cooling, Heat:
+
+| set | daily: total = input | weekly: total = input |
+|---|---|---|
+| E^meas | 0.0000 to +0.0506 | 0.0000 to +0.0468 |
+| E^all | 0.0000 to +0.0469 | 0.0000 to +0.1035 |
+| E^rep | −7.06 to −2.93 | −10.34 to −5.29 |
+
+**Ridge, buildings, Electricity, Cooling, Heat (ranges over variables × horizons × V1, V2):**
+
+| set | total | training | input | interaction |
+|---|---|---|---|---|
+| E^meas | −0.0193 to +0.0177 | −0.0182 to +0.0156 | −0.0014 to +0.0034 | 0.0000 to +0.0021 |
+| E^all | −0.0082 to +0.0185 | −0.0184 to +0.0156 | 0.0000 to +0.0245 | 0.0000 to +0.0080 |
+| E^rep | −11.27 to −6.63 | −3.04 to −0.36 | −9.05 to −4.55 | −3.60 to +2.69 |
+
+- E^rep (7, 11 and 13 series): the input effect is the larger part of Ridge's total in every row; the training effect is
+  −0.36 to −3.04 (largest for Cooling day-ahead, −3.04 of −7.88). The interaction reaches +2.69 (Cooling day-ahead) and
+  −3.60 (Electricity h = 1).
+- E^meas and E^all: effects within ±0.025; Cooling day-ahead's +0.015 to +0.019 total is mostly training (+0.015);
+  Heat h = 1 E^all: training −0.017 to −0.018, input +0.025.
+- PV (daytime nMAE): |effects| ≤ 0.0011 on E^meas and E^all; E^rep (3 series) total −0.028 to −0.191, mostly input.
+- Per model × variable × horizon × set: `decomposition.csv`.
+

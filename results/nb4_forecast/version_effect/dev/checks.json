@@ -2,9 +2,22 @@
  "decision": "D53",
  "fold": "dev",
  "label": "selection year (2017 selected the configurations)",
- "reproduced": "96 of 96",
- "pending": [],
- "rows": 192,
+ "reproduced": "180 of 180",
+ "pending": [
+  "lgbm_E_building_h1",
+  "lgbm_E_building_da",
+  "lgbm_E_aggregate_h1",
+  "lgbm_E_aggregate_da",
+  "lgbm_C_building_h1",
+  "lgbm_C_building_da",
+  "lgbm_C_aggregate_h1",
+  "lgbm_C_aggregate_da",
+  "lgbm_H_building_h1",
+  "lgbm_H_building_da",
+  "lgbm_PV_building_h1",
+  "lgbm_PV_building_da"
+ ],
+ "rows": 312,
  "naive_training_effect_max_abs": 0.0,
  "naive_training_effect_nonzero_rows": 0,
  "naive_fallback_cells_by_inputs": {
@@ -17,5 +30,5 @@
   "V2|V2": 8992
  },
  "deep_models": "deferred (D53 f): no saved weights; refits 3.70 GPU-h > 1 h",
- "runtime_s": 171.2501704999886
+ "runtime_s": 870.6450242999999
 }

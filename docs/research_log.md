@@ -649,4 +649,7 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   unchanged in all 192 headline rows. Ridge rows of results_summary regenerated (format checked on 34 unchanged rows).
 - **D54 result:** `lowest_test.csv`: buildings E^meas/E^all LightGBM "lowest" in 21 of 24 rows each, Cooling h = 1
   "tied" (Holm-adjusted p 0.43–0.92); E^rep buildings all "tied"; aggregates "not tested". F39; update notes on F36, F38.
+- **D53 result (naives, Ridge):** `tools/nb4_version_effect.py` (870 s): 180 of 180 own-input reproductions exact;
+  312 decomposition rows; LightGBM 12 units pending (boosters from the D51 dev phase). F40 (provisional, to be completed
+  with LightGBM).
 

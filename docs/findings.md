@@ -969,3 +969,18 @@ in `results/audit/` (see the research log, 2026-12-04).
   one table of one fold; a row whose lowest-median model has a positive median paired difference is "tied" (happens in
   E^rep rows).
 - **Not done:** Ridge test folds (wait for the author, D52); deep budget check (D55, the author's Colab run).
+
+### F40 — Version effect on the development fold (D53; selection year): for the seasonal naives it is all input effect; for Ridge it is mostly input effect on E^rep and small on E^meas and E^all — *solid* (decomposition by construction, reproduction checks); *provisional* (one year, the selection year; LightGBM pending; deep models deferred)
+- **Source:** `results/nb4_forecast/version_effect/dev/` (`tools/nb4_version_effect.py`, 2026-12-12); numbers in
+  `docs/results_summary.md` ("NB4 — version effect = training + input effect, development fold").
+- **Method (D53, pre-stated):** swapped inputs through the saved pipeline of the training version (no refit); S(A, A)
+  reproduces every saved prediction exactly (180 of 180).
+- **Seasonal naives:** training effect exactly 0 in all rows, as expected (their only fitted part, the fallback mean,
+  is never used with V0 inputs). Their whole V1/V2 − V0 gap, including F36's large E^rep gap, is the input effect.
+- **Ridge:** on E^rep the version effect (−6.6 to −11.3) comes mostly from the inputs (−4.6 to −9.1); training adds
+  −0.4 to −3.0; the interaction is not negligible (−3.6 to +2.7). On E^meas and E^all all parts are within ±0.025.
+  So, for these two models, what F36 called the "effect of training" on E^rep is mainly what the model is fed at
+  forecast time: a V0-trained model fed V1 inputs recovers most of the gap.
+- **Pending:** LightGBM (12 of 16 units wait for the D51 run's development-fold boosters; the 4 Heat and PV aggregate
+  units are done); N-HiTS and PatchTST deferred (no saved weights; refits 3.70 GPU-h).
+
