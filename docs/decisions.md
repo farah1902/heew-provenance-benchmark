@@ -1237,3 +1237,8 @@ Template:
   `fit_predict` returns the restored step, `budget_stats` skips step 0, `clean_colab_notebook`);
   `tools/nb4_deep_dev_bundle.py`; `tools/make_nb4_deep_dev.py` → `notebooks/NB4_deep_dev.ipynb`;
   `tools/nb4_deep_dev_pull.py`; `tests/test_deep_dev.py`; `tools/nb4_deep_pull.py` uses `clean_colab_notebook`.
+- **Outcome (2026-12-12):** run by the author in 5 Colab sessions (2026-12-08 to 2026-12-12; the first two on the free
+  tier, each ended by Colab's GPU usage limit, then Colab Pro): 540 of 540 units, 15.82 GPU-hours, all on a Tesla T4;
+  every pull check passed. Pull additions: `--zip` and `--notebook` (Drive for desktop had not synced), pace against
+  the projection, software per unit (Python 3.13.16 in session 1, 3.13.18 after; every other version the same). The
+  deep units are joined into `tools/nb4_dev_report.py` (D49 item 4; F38).

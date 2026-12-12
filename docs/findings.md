@@ -875,6 +875,9 @@ in `results/audit/` (see the research log, 2026-12-04).
   comparison "Effect of training on V0", but the inputs change with the version too (E^rep, Heat): keep the
   user's-view comparison and name it so, or separate the two (e.g. the gap of each model minus the gap of the seasonal
   naive, or a run with V0-trained models on V1 inputs); (d) BN088 sets the Heat E^del-col mean.
+- **Update (F38, 2026-12-12):** with N-HiTS and PatchTST joined (Electricity and Cooling only, budget-capped),
+  LightGBM has the lowest median in 42 of the 48 building rows of E^meas and E^all; N-HiTS is lowest in the 6 Cooling
+  h = 1 rows, by 0.0003–0.0047.
 
 ### F37 — N-HiTS and PatchTST on a Colab T4 (D45 timing check): a fit takes 1–12 min at 1,000 steps; NB4's deep-model grid projects to 48.3 GPU-hours for the development fold and 36.4 for the test folds, PatchTST 73 % of it; both models learn, and the validation loss is still falling at 1,000 steps in 6 of 8 runs — *solid* (measured times, one session, one GPU); *provisional* (projection: two points per model × horizon, one configuration, fixed steps; scores: seed 0, no search, the selection year)
 - **Source:** `results/nb4_forecast/deep_timing/` (8 run JSONs, `summary.json`, `timing_fits.csv`, `projection.csv`,
@@ -904,3 +907,43 @@ in `results/audit/` (see the research log, 2026-12-04).
   aggregates reuse the building configuration; 1,000 steps). Re-projection: 37.51 GPU-hours (development 16.13, test
   folds 21.38), above D49's 35; 32.37 with 10 configurations. Over the last 100 steps the validation loss fell in 7
   of the 8 timing fits (`timing_budget.csv`).
+
+### F38 — NB4 development fold, deep models (budget-capped; 2017 = the selection year): LightGBM keeps the lowest building median in 21 of 24 E^meas rows and 21 of 24 E^all rows (9 of the 12 Electricity and Cooling rows of each; Heat and PV have no deep model); N-HiTS is lowest in the 3 Cooling h = 1 rows by less than 0.005, and in every aggregate h = 1 row of scope V0V2; Ridge stays lowest for Electricity aggregates day-ahead; most deep fits were still improving at 1,000 steps — *solid* (counts, checks, budget statistics); *provisional* (scores: one year, the selection year, not out-of-sample; budget-capped; one search draw)
+- **Source:** `results/nb4_forecast/dev/` (`tools/nb4_dev_report.py`, 2026-12-12; `scores.csv`, `lowest_median.csv`,
+  `deep_budget.csv`, `selected.csv`, `tables.md`); the 540 Colab units of `results/nb4_forecast/dev_deep/` (D49,
+  D50); numbers in `docs/results_summary.md` ("NB4 — deep models on the development fold"). Report checks all true:
+  the deep refits have the same series as the CPU units, the deep rows are scored on the same series and cells as
+  LightGBM's, no test year was used. The CPU rows are unchanged by the join.
+- **Run:** 540 of 540 units, 15.82 GPU-hours on Colab T4s (D49 projection 16.13), 5 sessions, 2026-12-08 to
+  2026-12-12; all fits 1,000 steps with the best check's weights restored (D50).
+- **Buildings (E^meas and E^all, medians, scope V0V1V2):** LightGBM is lowest in Electricity (both horizons) and in
+  Cooling day-ahead in every version. Day-ahead margins to the next model are wide: Electricity 0.083–0.087 (PatchTST
+  second), Cooling 0.051–0.081 (N-HiTS second). In Cooling h = 1, N-HiTS is lowest in all 3 versions and both sets
+  (0.2775–0.2885 against LightGBM's 0.2790–0.2891), by 0.0003–0.0047, while the s.d. of the median over seeds is
+  0.0008–0.0041 for either model: a tie at this precision. In Electricity h = 1, N-HiTS is 0.0075–0.0128 above
+  LightGBM. PatchTST is below N-HiTS for Electricity day-ahead (0.671–0.673 against 0.693–0.702, E^meas) and above it
+  for Cooling day-ahead (0.577–0.586 against 0.544–0.572).
+- **Aggregates (scope V0V2, 5 series; E^meas and E^all):** N-HiTS is lowest in all 8 h = 1 rows (Electricity
+  0.309–0.328 against Ridge's and LightGBM's 0.379–0.405; Cooling 0.252–0.264 against LightGBM's 0.269–0.271). Day-ahead:
+  Ridge is lowest in the 4 Electricity rows, LightGBM in the 4 Cooling rows; PatchTST is second in 4 of these 8 rows (all V2).
+  Scope V0V1V2 (3 series): `lowest_median.csv`. The deep aggregates had no search of their own (D49 item 2).
+- **Versions (buildings, medians, V1 − V0 and V2 − V0, E^meas and E^all):** N-HiTS Cooling day-ahead +0.025 to +0.033
+  (s.d. of the median over seeds ≤ 0.0104), against +0.004 to +0.007 for LightGBM (F36); the other deep rows −0.010
+  to +0.012. The selected N-HiTS configuration is the same in the three versions there (configuration 9), so the gap is
+  not a selection change.
+- **E^rep (buildings; truth = the raw readings HEEW replaced; 7 and 11 series):** the deep models repeat F36's
+  pattern: the V0 models are far worse (N-HiTS Cooling h = 1: 18.21 in V0 against 5.56 and 5.40 in V1 and V2;
+  Electricity day-ahead 20.77 against 14.75 and 12.63). The lowest model varies across rows (Ridge 9 of 24, N-HiTS 5,
+  LightGBM 4, the seasonal naives 6).
+- **Budget (D49 item 3):** 374 of 540 fits still improving at the last check (N-HiTS 277 of 360, PatchTST 97 of 180);
+  309 of 540 restored the step-1,000 weights (N-HiTS 254, PatchTST 55). The deep scores are therefore those of a
+  1,000-step budget, not of converged models.
+- **Selections:** N-HiTS picked the same configuration in V0, V1 and V2 in 2 of 4 groups; PatchTST picked
+  configuration 0 (the timing check's configuration) in all 6 groups, 0.011–0.036 below the second-best search
+  score.
+- **Open points for the author (not changed):** (a) the budget: with most fits still improving, the deep rows may
+  understate what the models reach; the label "budget-capped" is in every table; (b) the Cooling h = 1 building rows
+  are a tie between N-HiTS and LightGBM at the seed precision; (c) N-HiTS Cooling day-ahead has a larger V1/V2 − V0 gap
+  than LightGBM; (d) PatchTST's selection was configuration 0 everywhere; (e) no test fold has been run for any model
+  (D08).
+

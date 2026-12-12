@@ -42,9 +42,28 @@
    "pandas": "2.2.0"
   }
  ],
+ "deep_joined": true,
+ "deep_units": 540,
+ "deep_families": [
+  "nhits",
+  "patchtst"
+ ],
+ "deep_label": "budget-capped: 1,000 steps, weights of the best validation check (D49 item 3, D50); seeds 0-4; Colab T4 GPU time, not comparable with the CPU wall times",
+ "deep_gpu_h_per_family": {
+  "nhits": 10.798,
+  "patchtst": 5.026
+ },
+ "deep_fits_improving_at_last_check": 374,
+ "deep_fits_best_at_last_check": 309,
+ "deep_package_versions": [
+  "{\"cuda\": \"13.0\", \"neuralforecast\": \"3.0.2\", \"numpy\": \"2.4.6\", \"pandas\": \"2.2.3\", \"python\": \"3.13.16\", \"pytorch_lightning\": \"2.6.6\", \"ray\": \"2.45.0\", \"torch\": \"2.14.1+cu130\"}",
+  "{\"cuda\": \"13.0\", \"neuralforecast\": \"3.0.2\", \"numpy\": \"2.4.6\", \"pandas\": \"2.2.3\", \"python\": \"3.13.18\", \"pytorch_lightning\": \"2.6.6\", \"ray\": \"2.45.0\", \"torch\": \"2.14.1+cu130\"}"
+ ],
  "rows": "D48: headline = MASE, median over series, all cells (PV: daytime nMAE, D35); secondary: C and H truth > 0 (E_all, E_meas, E_rep), PV MASE on all cells (includes night zeros), E_del_col raw > 0 (V1, V2)",
  "checks": {
   "no_test_year_used": true,
+  "deep_series_equal_cpu_units": true,
+  "deep_cells_equal_lgbm": true,
   "E_del_col_not_scored_for_V0": true,
   "E_del_col_only_on_positive_raw_cells": true,
   "E_del_col_positive_cells_match_universe_counts": true,

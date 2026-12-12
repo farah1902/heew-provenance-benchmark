@@ -1112,23 +1112,7 @@ the last 100 steps in 7 of 8; the lowest loss was at step 1,000 in 6 of 8. Deep-
 "budget-capped" (D49). Accepted by the author (D49 amended, 2026-12-08): 20 configurations for both deep models,
 37.51 GPU-hours; the development-fold loop is prepared (D50).
 
-**Development-fold loop, progress (D50; `results/nb4_forecast/dev_deep/status.csv`, `status.json`; last pull
-2026-12-10).** Colab T4, free tier; each session ended when Colab refused further GPU time (usage limit).
-
-| session | units finished (UTC) | units | GPU-hours |
-|---|---|---|---|
-| 1 | 2026-12-08 07:41–10:35 | 126 | 2.92 |
-| 2 | 2026-12-10 07:57–10:48 | 103 | 2.88 |
-| total | | 229 of 540 | 5.79 |
-
-Done: N-HiTS day-ahead, all 6 groups (E and C, V0–V2; 180 units); N-HiTS h = 1 E V0 (30 units); E V1 19 of 20
-search configurations. Pace: 1.22 × the D49 projection for the finished units (5.79 against 4.75 h; N-HiTS
-day-ahead 1.35 ×, h = 1 E V0 1.12 ×); the timing configuration (configuration 0) fits faster than the drawn ones
-(E buildings, day-ahead: 65.6 s against means of 73.8–115.9 s by input size × window batch). At the pace so far,
-13.88 GPU-hours remain (not yet measured for PatchTST). Fits whose validation loss still fell over the last 100
-steps: 174 of 229; best check at step 1,000: 157 of 229. Software: identical in both sessions except Python 3.13.16
-(session 1) and 3.13.18 (session 2, Colab image update); torch 2.14.1+cu130, neuralforecast 3.0.2, Lightning 2.6.6,
-numpy 2.4.6 in both. Not results: partial, and the deep units join the report only at 540.
+**Development-fold loop (D50): complete** — 540 of 540 units, 15.82 GPU-hours on Colab T4s in 5 sessions (2026-12-08 to 2026-12-12); scores in "NB4 — deep models on the development fold" below.
 
 N-HiTS scaler check (D45 a; `results/nb4_forecast/deep_timing/scaler_check.csv`, `tools/nb4_deep_scaler_check.py`;
 CPU, separate environment): 6 buildings, V0, day-ahead, 30 steps, seed 0; 2017 E^meas MASE median over the 6:
@@ -1399,3 +1383,131 @@ the V1 and V2 Cooling units (zero own-version training scale).
 
 The flagged excess is one LightGBM configuration (Cooling buildings, day-ahead, V2, configuration 5: 21,504 s against
 27.9 s in V0 and V1), whose wall time spans a 5.1 h Windows standby.
+
+## NB4 — deep models on the development fold (budget-capped; selection year, not out-of-sample)
+
+Source: `results/nb4_forecast/dev/` (`tools/nb4_dev_report.py`, 2026-12-12) — `scores.csv` (column `budget_capped`),
+`scores_seed.csv`, `per_series.csv.gz`, `selected.csv`, `lowest_median.csv`, `deep_budget.csv`, `summary.json`,
+`tables.md`; the 540 Colab units in `results/nb4_forecast/dev_deep/units/` (D49, D50). Report checks all true, among
+them `deep_series_equal_cpu_units` and `deep_cells_equal_lgbm` (the deep rows are scored on the same series and cells
+as LightGBM's) and `no_test_year_used`. The CPU rows of every report file are unchanged by the join (compared with
+the previous version). **Budget-capped:** every fit ran 1,000 steps and predicts with the weights of its best
+validation check (D49 item 3, D50). N-HiTS (h = 1, day-ahead) and PatchTST (day-ahead), Electricity and Cooling only;
+seeds 0–4 (cells: median over series, series mean, leave-one-series-out range of the mean, each averaged over the 5
+seeds); the aggregates reuse the building configuration (D49 item 2). Same sets, scopes and rows as the section above
+(D48). LightGBM rows repeated from it for reference. Finding F38.
+
+**Buildings, E^meas, headline:**
+
+| variable | horizon | model | series | V0 | V1 | V2 |
+|---|---|---|---|---|---|---|
+| E | da | lgbm | 139 | 0.587 (0.626; 0.614–0.629) | 0.585 (0.672; 0.623–0.675) | 0.588 (0.675; 0.626–0.678) |
+| E | da | nhits (budget-capped) | 139 | 0.693 (0.722; 0.712–0.725) | 0.702 (0.819; 0.736–0.823) | 0.698 (0.818; 0.731–0.822) |
+| E | da | patchtst (budget-capped) | 139 | 0.673 (0.705; 0.695–0.708) | 0.671 (0.833; 0.699–0.837) | 0.672 (0.839; 0.702–0.844) |
+| E | h1 | lgbm | 139 | 0.391 (0.408; 0.400–0.410) | 0.387 (0.419; 0.403–0.421) | 0.391 (0.423; 0.407–0.425) |
+| E | h1 | nhits (budget-capped) | 139 | 0.402 (0.414; 0.406–0.417) | 0.400 (0.446; 0.410–0.448) | 0.400 (0.447; 0.411–0.450) |
+| C | da | lgbm | 83 | 0.493 (0.518; 0.509–0.523) | 0.498 (0.526; 0.514–0.531) | 0.499 (0.528; 0.514–0.534) |
+| C | da | nhits (budget-capped) | 83 | 0.544 (0.579; 0.569–0.585) | 0.572 (0.619; 0.600–0.625) | 0.569 (0.622; 0.602–0.628) |
+| C | da | patchtst (budget-capped) | 83 | 0.586 (0.614; 0.604–0.620) | 0.577 (0.635; 0.617–0.642) | 0.581 (0.639; 0.621–0.646) |
+| C | h1 | lgbm | 83 | 0.279 (0.307; 0.303–0.311) | 0.286 (0.321; 0.308–0.325) | 0.285 (0.320; 0.308–0.324) |
+| C | h1 | nhits (budget-capped) | 83 | 0.277 (0.305; 0.300–0.308) | 0.281 (0.319; 0.309–0.322) | 0.283 (0.321; 0.311–0.324) |
+
+**Buildings, E^all, headline:**
+
+| variable | horizon | model | series | V0 | V1 | V2 |
+|---|---|---|---|---|---|---|
+| E | da | lgbm | 139 | 0.591 (0.632; 0.620–0.635) | 0.590 (0.809; 0.665–0.813) | 0.592 (0.779; 0.637–0.783) |
+| E | da | nhits (budget-capped) | 139 | 0.693 (0.725; 0.715–0.728) | 0.705 (0.880; 0.752–0.885) | 0.699 (0.871; 0.737–0.876) |
+| E | da | patchtst (budget-capped) | 139 | 0.674 (0.708; 0.698–0.711) | 0.677 (0.932; 0.717–0.937) | 0.675 (0.925; 0.709–0.930) |
+| E | h1 | lgbm | 139 | 0.393 (0.412; 0.404–0.414) | 0.394 (0.619; 0.430–0.622) | 0.394 (0.607; 0.417–0.611) |
+| E | h1 | nhits (budget-capped) | 139 | 0.403 (0.418; 0.410–0.421) | 0.404 (0.632; 0.433–0.636) | 0.402 (0.621; 0.421–0.625) |
+| C | da | lgbm | 83 | 0.495 (0.536; 0.527–0.541) | 0.499 (0.608; 0.554–0.615) | 0.500 (0.611; 0.557–0.618) |
+| C | da | nhits (budget-capped) | 83 | 0.546 (0.596; 0.583–0.602) | 0.579 (0.713; 0.657–0.721) | 0.576 (0.715; 0.659–0.723) |
+| C | da | patchtst (budget-capped) | 83 | 0.588 (0.630; 0.619–0.636) | 0.587 (0.728; 0.673–0.736) | 0.591 (0.733; 0.677–0.740) |
+| C | h1 | lgbm | 83 | 0.283 (0.323; 0.315–0.326) | 0.289 (0.414; 0.357–0.419) | 0.289 (0.413; 0.356–0.418) |
+| C | h1 | nhits (budget-capped) | 83 | 0.281 (0.320; 0.312–0.324) | 0.287 (0.435; 0.377–0.440) | 0.289 (0.436; 0.378–0.441) |
+
+**Aggregates, scope V0V2 (5 series), E^meas, headline** (V0V1V2 and E^all: `tables.md`):
+
+| variable | horizon | model | series | V0 | V2 |
+|---|---|---|---|---|---|
+| E | da | ridge | 5 | 0.608 (0.572; 0.541–0.609) | 0.587 (0.569; 0.537–0.603) |
+| E | da | lgbm | 5 | 0.625 (0.606; 0.547–0.655) | 0.636 (0.612; 0.551–0.662) |
+| E | da | nhits (budget-capped) | 5 | 0.758 (0.674; 0.635–0.726) | 0.718 (0.658; 0.617–0.706) |
+| E | da | patchtst (budget-capped) | 5 | 0.668 (0.628; 0.600–0.662) | 0.626 (0.613; 0.587–0.644) |
+| E | h1 | ridge | 5 | 0.386 (0.339; 0.314–0.365) | 0.379 (0.334; 0.309–0.361) |
+| E | h1 | lgbm | 5 | 0.388 (0.351; 0.314–0.383) | 0.387 (0.350; 0.316–0.381) |
+| E | h1 | nhits (budget-capped) | 5 | 0.321 (0.308; 0.285–0.330) | 0.309 (0.302; 0.278–0.323) |
+| C | da | ridge | 5 | 0.567 (0.524; 0.469–0.571) | 0.624 (0.682; 0.523–0.764) |
+| C | da | lgbm | 5 | 0.509 (0.600; 0.427–0.671) | 0.514 (0.578; 0.417–0.650) |
+| C | da | nhits (budget-capped) | 5 | 0.610 (0.578; 0.494–0.632) | 0.598 (0.581; 0.496–0.637) |
+| C | da | patchtst (budget-capped) | 5 | 0.574 (0.563; 0.509–0.599) | 0.583 (0.564; 0.514–0.602) |
+| C | h1 | ridge | 5 | 0.288 (0.266; 0.224–0.296) | 0.287 (0.290; 0.253–0.326) |
+| C | h1 | lgbm | 5 | 0.269 (0.308; 0.216–0.348) | 0.269 (0.324; 0.214–0.369) |
+| C | h1 | nhits (budget-capped) | 5 | 0.252 (0.243; 0.203–0.269) | 0.262 (0.256; 0.211–0.285) |
+
+**Buildings, E^rep, headline** (few series):
+
+| variable | horizon | model | series | V0 | V1 | V2 |
+|---|---|---|---|---|---|---|
+| E | da | naive_daily | 7 | 22.480 (76.847; 23.203–88.027) | 19.555 (59.060; 17.607–68.707) | 19.555 (59.062; 17.609–68.707) |
+| E | da | lgbm | 7 | 22.086 (73.302; 19.008–83.978) | 13.533 (42.998; 12.686–49.885) | 13.705 (43.640; 12.969–50.636) |
+| E | da | nhits (budget-capped) | 7 | 20.767 (72.850; 18.560–82.974) | 14.752 (55.669; 14.347–64.396) | 12.629 (54.471; 13.339–62.991) |
+| E | da | patchtst (budget-capped) | 7 | 21.696 (73.099; 18.784–83.656) | 12.369 (45.311; 13.051–52.418) | 12.718 (45.913; 13.293–53.164) |
+| E | h1 | naive_daily | 7 | 22.480 (76.847; 23.203–88.027) | 19.555 (59.060; 17.607–68.707) | 19.555 (59.062; 17.609–68.707) |
+| E | h1 | lgbm | 7 | 20.334 (71.146; 16.532–81.759) | 7.575 (22.540; 8.584–26.148) | 7.742 (22.894; 8.738–26.553) |
+| E | h1 | nhits (budget-capped) | 7 | 20.452 (70.488; 15.749–80.803) | 7.380 (24.293; 7.581–28.164) | 6.783 (23.787; 7.125–27.574) |
+| C | da | naive_daily | 11 | 18.363 (25.801; 22.764–27.311) | 12.234 (18.884; 15.133–20.464) | 12.234 (18.884; 15.133–20.464) |
+| C | da | lgbm | 11 | 18.216 (24.206; 20.611–26.183) | 12.379 (18.635; 14.548–20.207) | 12.478 (18.620; 14.529–20.189) |
+| C | da | nhits (budget-capped) | 11 | 17.806 (23.606; 20.247–25.664) | 11.843 (16.916; 12.690–18.354) | 12.112 (16.909; 12.756–18.358) |
+| C | da | patchtst (budget-capped) | 11 | 18.309 (23.917; 20.596–25.751) | 10.868 (16.627; 12.645–17.954) | 10.814 (16.532; 12.636–17.854) |
+| C | h1 | naive_daily | 11 | 18.363 (25.801; 22.764–27.311) | 12.234 (18.884; 15.133–20.464) | 12.234 (18.884; 15.133–20.464) |
+| C | h1 | lgbm | 11 | 18.271 (23.737; 20.310–25.814) | 11.184 (15.928; 12.194–17.405) | 10.888 (15.808; 12.099–17.276) |
+| C | h1 | nhits (budget-capped) | 11 | 18.209 (23.633; 20.265–25.731) | 5.561 (11.717; 8.804–12.803) | 5.402 (11.760; 8.845–12.852) |
+
+**Lowest median per headline row** (`lowest_median.csv`; all models scored in the row; Heat and PV rows have no deep
+model):
+
+| level | scope | set | rows | lowest median: rows per model | rows with a deep model | rows where a deep model is lowest |
+|---|---|---|---|---|---|---|
+| aggregate | V0V1V2 | E_all | 24 | lgbm 14; nhits (budget-capped) 5; ridge 4; patchtst (budget-capped) 1 | 12 | 6 |
+| aggregate | V0V1V2 | E_meas | 24 | lgbm 16; nhits (budget-capped) 4; ridge 3; patchtst (budget-capped) 1 | 12 | 5 |
+| aggregate | V0V1V2 | E_rep | 24 | lgbm 12; nhits (budget-capped) 7; ridge 3; naive_daily 2 | 12 | 7 |
+| aggregate | V0V2 | E_all | 16 | lgbm 10; nhits (budget-capped) 4; ridge 2 | 8 | 4 |
+| aggregate | V0V2 | E_meas | 16 | lgbm 10; nhits (budget-capped) 4; ridge 2 | 8 | 4 |
+| aggregate | V0V2 | E_rep | 16 | lgbm 9; nhits (budget-capped) 4; naive_daily 2; ridge 1 | 8 | 4 |
+| building | V0V1V2 | E_all | 24 | lgbm 21; nhits (budget-capped) 3 | 12 | 3 |
+| building | V0V1V2 | E_meas | 24 | lgbm 21; nhits (budget-capped) 3 | 12 | 3 |
+| building | V0V1V2 | E_rep | 24 | ridge 9; nhits (budget-capped) 5; naive_weekly 4; lgbm 4; naive_daily 2 | 12 | 5 |
+
+Building rows of E^meas and E^all where a deep model is lowest: N-HiTS in Cooling h = 1, all 3 versions, both sets
+(margins to LightGBM 0.0003–0.0047; the s.d. of the median over seeds is 0.0008–0.0041 for both models in these rows).
+
+**Step budget and GPU time** (`deep_budget.csv`; improving = validation-loss slope over the last 100 steps < 0; best at
+the last check = the step-1,000 weights were restored):
+
+| family | horizon | part | fits | improving at the last check | best at the last check | GPU h |
+|---|---|---|---|---|---|---|
+| nhits | da | aggregate_refit | 30 | 10 | 0 | 0.15 |
+| nhits | da | refit | 30 | 24 | 24 | 1.05 |
+| nhits | da | search | 120 | 99 | 92 | 2.69 |
+| nhits | h1 | aggregate_refit | 30 | 23 | 20 | 0.19 |
+| nhits | h1 | refit | 30 | 23 | 22 | 2.46 |
+| nhits | h1 | search | 120 | 98 | 96 | 4.27 |
+| patchtst | da | aggregate_refit | 30 | 12 | 3 | 1.06 |
+| patchtst | da | refit | 30 | 19 | 14 | 1.25 |
+| patchtst | da | search | 120 | 66 | 38 | 2.72 |
+
+All deep fits: 374 of 540 still improving at the last check (N-HiTS 277 of 360, PatchTST 97 of 180); 309 of 540
+best at step 1,000 (N-HiTS 254, PatchTST 55). GPU time 15.82 h (N-HiTS 10.80, PatchTST 5.03), all on a Tesla T4; the
+D49 projection for the development fold was 16.13 h.
+
+**Selections** (`selected.csv`): N-HiTS picked the same configuration in V0, V1 and V2 in 2 of 4 groups (Cooling
+day-ahead: 9; Electricity h = 1: 16); PatchTST picked configuration 0 (the timing check's configuration) in all 6
+groups, 0.0111–0.0355 below the second-best search score.
+
+**Sessions** (by the units' finish times, UTC): 5 sessions on Colab T4s — 2026-12-08 07:41–10:35 (126 units, 2.92 GPU-h),
+2026-12-10 07:57–10:48 (103, 2.88), 2026-12-10 20:28 – 12-11 00:20 (103, 3.90), 2026-12-11 06:42–08:19 (48, 1.58),
+2026-12-11 21:51 – 12-12 02:27 (160, 4.55). Sessions 1–2 on the free tier (each ended by Colab's GPU usage limit);
+the author then moved to Colab Pro for the rest. Software: Python 3.13.16 (126 units) and 3.13.18 (414 units);
+otherwise identical (torch 2.14.1+cu130, neuralforecast 3.0.2, Lightning 2.6.6, numpy 2.4.6, pandas 2.2.3).

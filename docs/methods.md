@@ -481,7 +481,7 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
   - Test folds: 5 folds × 5 seeds × (a + predict(n)) (no validation).
   - Series counts from `universe_counts.csv`.
 
-## NB4 — deep models on the development fold (D49, D50; Colab loop prepared, not run)
+## NB4 — deep models on the development fold (D49, D50; run 2026-12-08 to 2026-12-12, 540 units)
 - **Code:** `tools/nb4_deep_dev_bundle.py` (inputs, manifest, `--sync`); `tools/make_nb4_deep_dev.py` →
   `notebooks/NB4_deep_dev.ipynb` (the loop, run on a Colab GPU); `tools/nb4_deep_dev_pull.py` (checks, copy back,
   status); `src/deep.py`.
@@ -503,3 +503,13 @@ The script also writes the 10 buildings with the most flags, and the overlaps B-
 - **Resuming:** a unit is skipped when its JSON (and, for a refit, its prediction) exists with the same settings and
   bundle-file hash; files are written under a temporary name and renamed; a session starts no unit after
   `STOP_AFTER_H` hours.
+- **Pull:** `tools/nb4_deep_dev_pull.py` from the Drive folder, or `--zip` (a download of `out/`; only
+  `out/units/*.json`, `*.npz` and `out/summary.json` accepted) with `--notebook`; checks the bundle hash, GPU and
+  that no test year was used; status with the pace against the D49 projection and the software per unit.
+- **Report (D49 item 4):** `tools/nb4_dev_report.py` joins the deep refits when all 540 units are there: their 2017
+  predictions are scored with the same evaluation sets, scopes, rows and statistics as the CPU models (mean and s.d.
+  over seeds 0–4); `scores.csv` marks them `budget_capped`; `lowest_median.csv` gives the lowest-median model per
+  headline row (F36's ranking rule) over all models scored in the row; `deep_budget.csv` the improving fits and GPU
+  time per family × horizon × part; `selected.csv` the building selection per group (aggregates reuse it). Checks:
+  the deep refits have the same series as the CPU units of the same variable, level, horizon and version, and the
+  deep rows have the same series and cells as LightGBM's.

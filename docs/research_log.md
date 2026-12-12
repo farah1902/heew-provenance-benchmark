@@ -596,3 +596,23 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   is the same. Recorded per unit; noted in results_summary.
 - **Not done:** the rest of the loop (author); no test fold.
 
+## 2026-12-12 — Deep development fold complete (540 of 540); joined into the development-fold report; F38
+
+- **Run (author):** sessions 3–5 on Colab Pro after session 2 (T4 in every unit); 540 of 540 units, 15.82 GPU-hours
+  in 5 sessions (results_summary, "NB4 — deep models on the development fold", Sessions). The author downloaded
+  `out/` as a zip and the executed notebook.
+- **Pull:** `tools/nb4_deep_dev_pull.py --zip ... --notebook ...` (the zip check now accepts `out/summary.json`); all
+  checks passed; the notebook is committed without Colab's user metadata (no name, user id or e-mail in it; checked
+  by grep).
+- **Report:** `tools/nb4_dev_report.py` joins the 180 deep refit predictions (D49 item 4): same sets, scopes, rows and
+  statistics; `budget_capped` column; new `lowest_median.csv` and `deep_budget.csv`; deep selection rows in
+  `selected.csv`; tables.md labels the deep rows "(budget-capped)". Checks all true, among them the two new ones (deep
+  refits have the CPU units' series; deep rows have LightGBM's series and cells). The CPU rows of scores, scores_seed,
+  per_series, selected, series_left_out and runtime are identical to the previous version (compared frame by frame).
+- **Finding F38** (and an update bullet on F36): LightGBM lowest in 21 of 24 building E^meas rows (and E^all); N-HiTS
+  lowest in Cooling h = 1 buildings (a tie at seed precision) and in every V0V2 aggregate h = 1 row; 374 of 540 deep
+  fits still improving at 1,000 steps. PatchTST selected configuration 0 in all 6 groups.
+- **Correction (reply to the author):** I said PatchTST's configuration 0 was the only drawn configuration with a
+  1,024 window batch; 7 others have it (`deep.dev_configs`). Not used in any doc.
+- **Not done:** no test fold for any model (D08); the open points of F38 wait for the author.
+

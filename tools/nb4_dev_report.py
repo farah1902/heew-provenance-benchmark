@@ -23,8 +23,15 @@ Runtime: wall time (perf_counter). A LightGBM configuration or refit seed that t
 median in the other versions, and over 600 s above it, is listed in runtime_outliers.csv; the per-family total is
 given with and without that excess (one configuration's wall time spans a 5.1 h Windows standby on 2026-12-07;
 System event log).
+Deep models (D49, D50): N-HiTS (h = 1 and day-ahead) and PatchTST (day-ahead), Electricity and Cooling, buildings and
+aggregates, from the Colab loop (results/nb4_forecast/dev_deep/units/, predictions in data/interim/nb4_dev_deep/pred/),
+joined only when all 540 units are there. Same evaluation sets, scopes, rows and scores as the CPU models; mean and s.d.
+over seeds 0-4; labelled "budget-capped" (1,000 steps, weights of the best validation check). Their selection is the
+building search (aggregates reuse it, D49 item 2); their runtime is GPU time on a Colab T4 (deep_budget.csv), not
+comparable with the CPU wall times.
 Outputs (results/nb4_forecast/dev/): scores_seed.csv, scores.csv, per_series.csv.gz, selected.csv, runtime.csv,
-runtime_outliers.csv, coverage_E_del_col.csv, series_left_out.csv, summary.json, tables.md (the report as tables).
+runtime_outliers.csv, coverage_E_del_col.csv, series_left_out.csv, deep_budget.csv, summary.json, tables.md (the
+report as tables).
 Run from the repo root: python -E -P -X utf8 tools/nb4_dev_report.py   (about 2 min)
 """
 import json
@@ -45,6 +52,9 @@ import versions as vs                                                 # noqa: E4
 DEV = REPO / "results" / "nb4_forecast" / "dev"
 RUNS = DEV / "runs"
 PRED = REPO / "data" / "interim" / "nb4_dev" / "pred"
+DEV_DEEP = REPO / "results" / "nb4_forecast" / "dev_deep"
+PRED_DEEP = REPO / "data" / "interim" / "nb4_dev_deep" / "pred"
+DEEP, DEEP_UNITS, DEEP_SEEDS = ["nhits", "patchtst"], 540, 5            # D49, D50
 TRAIN = (YEAR >= 2014) & (YEAR <= 2016)
 VAL = YEAR == 2017
 SETS = ["E_all", "E_meas", "E_rep", "E_del_cell", "E_del_col"]
@@ -152,7 +162,7 @@ def summarise(vals, cells, esum, n_set, st, status):
 units = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RUNS.glob("*.json"))]
 units = [u for u in units if not u["settings"].get("quick")]
 assert all(u.get("test_years_used", []) == [] for u in units if u.get("n_series"))
-preds = []                                   # (model, k, level, hz, V, seed, names, file)
+preds = []                                   # (model, k, level, hz, V, seed, file, folder)
 for u in units:
     s = u["settings"]
     if not u.get("n_series"):
@@ -160,13 +170,28 @@ for u in units:
     fam, k, lvl, hz, V = s["family"], s["variable"], s["level"], s["horizon"], s["version"]
     if fam == "naive":
         for mdl in fc.NAIVE:
-            preds.append((mdl, k, lvl, hz, V, 0, f"{mdl}_{k}_{lvl}_{hz}_{V}"))
+            preds.append((mdl, k, lvl, hz, V, 0, f"{mdl}_{k}_{lvl}_{hz}_{V}", PRED))
     elif fam == "ridge":
-        preds.append(("ridge", k, lvl, hz, V, 0, f"ridge_{k}_{lvl}_{hz}_{V}"))
+        preds.append(("ridge", k, lvl, hz, V, 0, f"ridge_{k}_{lvl}_{hz}_{V}", PRED))
     else:
         for r in u["refits"]:
-            preds.append(("lgbm", k, lvl, hz, V, r["seed"], f"lgbm_{k}_{lvl}_{hz}_{V}_s{r['seed']}"))
-P = pd.DataFrame(preds, columns=["model", "variable", "level", "horizon", "version", "seed", "file"])
+            preds.append(("lgbm", k, lvl, hz, V, r["seed"], f"lgbm_{k}_{lvl}_{hz}_{V}_s{r['seed']}", PRED))
+# deep models (D49, D50): joined only when the Colab loop is complete
+deep_units = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((DEV_DEEP / "units").glob("*.json"))
+              if not p.name.endswith("_selected.json")]
+deep_sel = {json.loads(p.read_text(encoding="utf-8"))["group"]: json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted((DEV_DEEP / "units").glob("*_selected.json"))}
+DEEP_IN = len(deep_units) == DEEP_UNITS
+if not DEEP_IN:
+    print(f"deep models not joined: {len(deep_units)} of {DEEP_UNITS} units")
+    deep_units, deep_sel = [], {}
+assert all(u["test_years_used"] == [] and not u["settings"]["smoke"] for u in deep_units)
+for u in deep_units:
+    s = u["settings"]
+    if s["part"] != "search":
+        preds.append((s["family"], s["variable"], s["level"], s["horizon"], s["version"], s["seed"], u["key"],
+                      PRED_DEEP))
+P = pd.DataFrame(preds, columns=["model", "variable", "level", "horizon", "version", "seed", "file", "folder"])
 
 rows_seed, rows_ser, left_out = [], [], []
 UNI = pd.read_csv(REPO / "results" / "nb4_forecast" / "universe_series.csv.gz").query("fold == 'dev'")
@@ -175,7 +200,7 @@ for (k, lvl), g in P.groupby(["variable", "level"]):
     for (mdl, hz), gg in g.groupby(["model", "horizon"]):
         loaded = {}
         for _, r in gg.iterrows():
-            z = np.load(PRED / f"{r.file}.npz")
+            z = np.load(r.folder / f"{r.file}.npz")
             loaded[(r.version, r.seed)] = ([str(x) for x in z["names"]], z["pred"].astype(float))
         have = {V: set(n) for (V, s), (n, _) in loaded.items()}
         scopes = {"V0V1V2": set.intersection(*[have.get(V, set()) for V in ("V0", "V1", "V2")])}
@@ -218,7 +243,22 @@ S = SS.groupby(keys).agg(seeds=("seed", "nunique"), series=("series", "first"), 
                          pooled=("pooled", "mean"),
                          series_left_out_scale_zero=("series_left_out_scale_zero", "first"),
                          series_left_out_no_scale_pair=("series_left_out_no_scale_pair", "first")).reset_index()
+S["budget_capped"] = S.model.isin(DEEP)                      # D49 item 3: 1,000 steps, best-check weights (D50)
 S.to_csv(DEV / "scores.csv", index=False)
+# lowest median per headline row (F36's ranking rule), over every model scored in the row and over the CPU models only
+_lw = []
+for kk, g in S[(S.role == "headline") & (S.status == "scored")].groupby(
+        ["level", "scope", "set", "variable", "horizon", "version"]):
+    g = g.sort_values(["median", "model"])
+    cpu = g[~g.model.isin(DEEP)]
+    _lw.append(dict(zip(["level", "scope", "set", "variable", "horizon", "version"], kk),
+                    models=len(g), lowest=g.model.iloc[0], lowest_median=g["median"].iloc[0],
+                    second=g.model.iloc[1], second_median=g["median"].iloc[1],
+                    margin=g["median"].iloc[1] - g["median"].iloc[0],
+                    lowest_median_sd=g.median_sd.iloc[0], second_median_sd=g.median_sd.iloc[1],
+                    lowest_cpu=cpu.model.iloc[0], deep_in_row=bool(g.model.isin(DEEP).any())))
+LW = pd.DataFrame(_lw)
+LW.to_csv(DEV / "lowest_median.csv", index=False)
 PS = pd.DataFrame(rows_ser)
 PS = PS.groupby(["model", "variable", "level", "horizon", "version", "scope", "set", "subset", "metric", "series"]).agg(
     value=("value", "mean"), cells=("cells", "first"), seeds=("seed", "nunique")).reset_index()
@@ -244,6 +284,29 @@ for u in units:
                              best_iterations=json.dumps(it),
                              search_best_iterations=json.dumps([x["best_iteration"] for x in u["search"]]),
                              refits_at_round_cap=int(sum(r["at_round_cap"] for r in u["refits"]))))
+# deep models: one selection per (family, variable, horizon, version), from the building search; aggregates reuse it
+DU = pd.DataFrame([dict(family=u["settings"]["family"], variable=u["settings"]["variable"],
+                        level=u["settings"]["level"], horizon=u["settings"]["horizon"],
+                        version=u["settings"]["version"], part=u["settings"]["part"], config=u["settings"]["config"],
+                        seed=u["settings"]["seed"], n_series=u["settings"]["n_series"],
+                        cfg=json.dumps(u["settings"]["cfg"], sort_keys=True), own_val_MASE=u["own_val_MASE"],
+                        gpu_s=u["frame_s"] + u["fit_s"] + u["predict_s"], gpu=u["gpu"],
+                        improving=bool(u["budget"]["improving"]), best_restored_step=u["best_restored_step"],
+                        names=json.dumps(u["names"]) if u.get("names") else None) for u in deep_units])
+for g, sj in deep_sel.items():
+    fam, k, hz, V = g.split("_")
+    d = DU[(DU.family == fam) & (DU.variable == k) & (DU.horizon == hz) & (DU.version == V)]
+    ref, srch, agg = d[d.part == "refit"], d[d.part == "search"], d[d.part == "aggregate_refit"]
+    assert len(ref) == len(agg) == DEEP_SEEDS and len(srch) == 20 and (ref.config == sj["selected"]).all() \
+        and (agg.config == sj["selected"]).all()
+    sel_rows.append(dict(family=fam, variable=k, level="building", horizon=hz, version=V,
+                         n_series=int(ref.n_series.iloc[0]), n_search=int(srch.n_series.iloc[0]),
+                         selected=int(sj["selected"]), selected_value=ref.cfg.iloc[0],
+                         own_val_MASE=float(ref.own_val_MASE.mean()),
+                         refits_improving=int(ref.improving.sum()),
+                         refits_best_at_last_check=int((ref.best_restored_step == 1000).sum()),
+                         aggregate_refits_improving=int(agg.improving.sum()),
+                         search_improving=int(srch.improving.sum())))
 SEL = pd.DataFrame(sel_rows)
 if len(SEL):
     same = SEL.groupby(["family", "variable", "level", "horizon"]).selected.nunique().rename("versions_differ")
@@ -307,6 +370,31 @@ LO = (LO.groupby(["fold", "variable", "level", "series", "reason"], dropna=False
         .agg(ex=("ex", "first"), units=("units", lambda x: "; ".join(sorted(set(x))))).reset_index())
 LO.to_csv(DEV / "series_left_out.csv", index=False)
 
+# deep models: budget (D49 item 3) and GPU time (Colab T4) per family, horizon and part
+if len(DU):
+    DB = (DU.groupby(["family", "horizon", "part"])
+          .agg(fits=("improving", "size"), gpu_h=("gpu_s", lambda x: x.sum() / 3600),
+               improving_at_last_check=("improving", "sum"),
+               best_at_last_check=("best_restored_step", lambda x: int((x == 1000).sum())),
+               gpu=("gpu", lambda x: "; ".join(sorted(set(map(str, x)))))).reset_index())
+    # deep refits see the same series as the CPU units of the same variable, level and version (bundle hash, D50 d)
+    _cpu_names = {}
+    for u in units:
+        s = u["settings"]
+        if u.get("n_series") and s["family"] == "lgbm":
+            _cpu_names[(s["variable"], s["level"], s["horizon"], s["version"])] = sorted(
+                str(n) for n in np.load(PRED / f"lgbm_{s['variable']}_{s['level']}_{s['horizon']}_{s['version']}_s0.npz")
+                ["names"])
+    deep_series_equal_cpu = all(
+        sorted(np.load(PRED_DEEP / f"{f}.npz")["names"].astype(str).tolist()) ==
+        _cpu_names[(r.variable, r.level, r.horizon, r.version)] for r, f in
+        zip(P[P.model.isin(DEEP)].itertuples(), P[P.model.isin(DEEP)].file))
+else:
+    DB = pd.DataFrame(columns=["family", "horizon", "part", "fits", "gpu_h", "improving_at_last_check",
+                               "best_at_last_check", "gpu"])
+    deep_series_equal_cpu = None
+DB.to_csv(DEV / "deep_budget.csv", index=False)
+
 # D48: E_del_col is reported as coverage first (dev fold = evaluation year 2017; universe buildings)
 EDC = pd.read_csv(REPO / "results" / "nb4_forecast" / "edel_split_counts.csv").query("fold == 'dev'")
 UC = pd.read_csv(REPO / "results" / "nb4_forecast" / "universe_counts.csv").query("fold == 'dev' and level == 'building'")
@@ -339,10 +427,23 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
                runtime_outliers=OUT.to_dict("records"),
                backend=sorted({u.get("backend") for u in units if u.get("backend")}),
                package_versions=[u.get("versions") for u in units if u.get("versions")][-1:],
+               deep_joined=DEEP_IN, deep_units=len(deep_units), deep_families=DEEP if DEEP_IN else [],
+               deep_label="budget-capped: 1,000 steps, weights of the best validation check (D49 item 3, D50); "
+                          "seeds 0-4; Colab T4 GPU time, not comparable with the CPU wall times",
+               deep_gpu_h_per_family=(DU.groupby("family").gpu_s.sum() / 3600).round(3).to_dict() if len(DU) else {},
+               deep_fits_improving_at_last_check=int(DU.improving.sum()) if len(DU) else None,
+               deep_fits_best_at_last_check=int((DU.best_restored_step == 1000).sum()) if len(DU) else None,
+               deep_package_versions=sorted({json.dumps(u["versions"], sort_keys=True) for u in deep_units}),
                rows="D48: headline = MASE, median over series, all cells (PV: daytime nMAE, D35); secondary: C "
                     "and H truth > 0 (E_all, E_meas, E_rep), PV MASE on all cells (includes night zeros), E_del_col "
                     "raw > 0 (V1, V2)",
-               checks=dict(no_test_year_used=all(u.get("test_years_used", []) == [] for u in units),
+               checks=dict(no_test_year_used=all(u.get("test_years_used", []) == [] for u in units + deep_units),
+                           deep_series_equal_cpu_units=deep_series_equal_cpu,
+                           deep_cells_equal_lgbm=bool(S[S.model.isin(DEEP)].merge(
+                               S[S.model == "lgbm"], on=["variable", "level", "horizon", "version", "scope", "set",
+                                                         "subset", "metric"], suffixes=("", "_l"))
+                               .pipe(lambda d: ((d.series == d.series_l) & (d.cells == d.cells_l)).all()))
+                           if DEEP_IN else None,
                            E_del_col_not_scored_for_V0=bool(not (SS[(SS.set == "E_del_col") & (SS.version == "V0")]
                                                                 .series > 0).any()),
                            E_del_col_only_on_positive_raw_cells=bool((dc.subset == "truth>0").all()),
@@ -360,7 +461,8 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
 (DEV / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
 
 # tables.md: the report as markdown tables; every number is from the frames written above.
-MODELS, VARS_ = ["naive_daily", "naive_weekly", "ridge", "lgbm"], ["E", "C", "H", "PV"]
+MODELS, VARS_ = ["naive_daily", "naive_weekly", "ridge", "lgbm", "nhits", "patchtst"], ["E", "C", "H", "PV"]
+SHOW = {"nhits": "nhits (budget-capped)", "patchtst": "patchtst (budget-capped)"}
 
 
 def _f(x, d=3):
@@ -379,7 +481,10 @@ md = ["# NB4 development fold: 2017 = selection year, not out-of-sample", "",
       "Generated by `tools/nb4_dev_report.py`. Score cells: median over series (series mean; leave-one-series-out "
       "range of the mean). LightGBM: mean over seeds 0-2. Metric MASE, except PV's headline (daytime nMAE, D35). "
       "Rows follow D48. E_del_cell has no cell in the 2017 universe for any variable (edel_split_counts.csv), so it "
-      "has no row.", ""]
+      "has no row."
+      + (" N-HiTS (h = 1, day-ahead) and PatchTST (day-ahead), Electricity and Cooling only (D49): mean over seeds 0-4; "
+         "budget-capped (1,000 steps, weights of the best validation check; D49 item 3, D50); the aggregates reuse the "
+         "building configuration (D49 item 2)." if DEEP_IN else ""), ""]
 
 
 def score_table(title, q):
@@ -393,12 +498,23 @@ def score_table(title, q):
     for kk, grp in g.groupby(kk_, sort=False):
         byv = {r["version"]: r for r in grp.to_dict("records")}
         r0 = next(iter(byv.values()))
-        md.append("| " + " | ".join(list(kk) + [str(int(r0["series"])), str(int(r0["cells"]))]
+        md.append("| " + " | ".join(list(kk[:-1]) + [SHOW.get(kk[-1], kk[-1]), str(int(r0["series"])),
+                                                     str(int(r0["cells"]))]
                                     + [_cell(byv.get(V)) for V in ("V0", "V1", "V2")]) + " |")
     md.append("")
 
 
 score_table("Headline rows", (S.role == "headline") & (S.status == "scored"))
+md.extend(["## Lowest median per headline row (lowest_median.csv)", "",
+           "Rows: headline, scored; buildings scope V0V1V2, aggregates V0V1V2 and V0V2; one row per version. Counts of "
+           "the model with the lowest median (ties: model name order), all models scored in the row.", "",
+           "| level | scope | set | rows | lowest median: rows per model | rows with a deep model | rows where a deep "
+           "model is lowest |", "|---|---|---|---|---|---|---|"])
+for (lv, sc, st), g in LW.groupby(["level", "scope", "set"]):
+    cnt = "; ".join(f"{SHOW.get(m, m)} {n}" for m, n in g.lowest.value_counts().items())
+    md.append(f"| {lv} | {sc} | {st} | {len(g)} | {cnt} | {int(g.deep_in_row.sum())} | "
+              f"{int(g.lowest.isin(DEEP).sum())} |")
+md.append("")
 score_table("Secondary rows (Heat and Cooling truth > 0; PV MASE on all cells, includes night zeros)",
             (S.role == "secondary") & (S.set != "E_del_col") & (S.status == "scored"))
 md.extend(["## E_del_col: coverage first (D48)", "",
@@ -412,10 +528,12 @@ score_table("E_del_col: accuracy second, cells with raw > 0, V1- and V2-trained 
             (S.set == "E_del_col") & (S.status != "no cells"))
 md.extend(["## Selected configuration per unit", "",
            "Ridge: grid index (alpha); * = at the edge of the grid. LightGBM: configuration index (refits that hit "
-           "the 3,000-round cap, of 3). Seasonal naive: no selection (daily and weekly are both reported).", "",
+           "the 3,000-round cap, of 3). Seasonal naive: no selection (daily and weekly are both reported). N-HiTS, "
+           "PatchTST: configuration index from the building search (building refits still improving at the last check, "
+           "of 5); the aggregates reuse it (D49 item 2).", "",
            "| family | variable | level | horizon | V0 | V1 | V2 | same across versions |",
            "|---|---|---|---|---|---|---|---|"])
-SELm = SEL.assign(_v=SEL.variable.map(VARS_.index), _f=SEL.family.map(["ridge", "lgbm"].index))
+SELm = SEL.assign(_v=SEL.variable.map(VARS_.index), _f=SEL.family.map(["ridge", "lgbm", "nhits", "patchtst"].index))
 for (fam, kv, lv, hz), grp in SELm.sort_values(["_f", "_v", "level", "horizon"]).groupby(
         ["family", "variable", "level", "horizon"], sort=False):
     cs = []
@@ -426,7 +544,8 @@ for (fam, kv, lv, hz), grp in SELm.sort_values(["_f", "_v", "level", "horizon"])
             continue
         rr = rr.iloc[0]
         cs.append(f"{int(rr.selected)} ({float(rr.selected_value):.3g}){'*' if bool(rr.at_grid_edge) else ''}"
-                  if fam == "ridge" else f"{int(rr.selected)} (cap {int(rr.refits_at_round_cap)}/3)")
+                  if fam == "ridge" else f"{int(rr.selected)} (cap {int(rr.refits_at_round_cap)}/3)"
+                  if fam == "lgbm" else f"{int(rr.selected)} (improving {int(rr.refits_improving)}/{DEEP_SEEDS})")
     md.append(f"| {fam} | {kv} | {lv} | {hz} | " + " | ".join(cs)
               + f" | {'yes' if bool(grp.same_across_versions.iloc[0]) else 'no'} |")
 _rid, _lgb = SEL[SEL.family == "ridge"], SEL[SEL.family == "lgbm"]
@@ -435,6 +554,18 @@ md.extend(["", f"Ridge units at the grid edge: {int(_rid.at_grid_edge.astype(boo
                f"LightGBM refits at the round cap: {int(_lgb.refits_at_round_cap.sum())} of {3 * len(_lgb)}. "
                "Same selection in V0, V1 and V2: " + "; ".join(f"{fam_} {int(v.sum())} of {len(v)}"
                                                                 for fam_, v in _same) + ".", ""])
+if DEEP_IN:
+    md.extend(["## Deep models: step budget and GPU time (D49 item 3; Colab T4)", "",
+               "Improving = validation-loss slope over the last 100 steps < 0; best at last check = the restored weights "
+               "are those of step 1,000. GPU time = frame + fit + prediction, not comparable with the CPU wall times.",
+               "", "| family | horizon | part | fits | improving at the last check | best at the last check | GPU h |",
+               "|---|---|---|---|---|---|---|"])
+    for r in DB.itertuples():
+        md.append(f"| {r.family} | {r.horizon} | {r.part} | {r.fits} | {r.improving_at_last_check} | "
+                  f"{r.best_at_last_check} | {r.gpu_h:.2f} |")
+    md.extend(["", f"All deep fits: {int(DU.improving.sum())} of {len(DU)} still improving at the last check; "
+                   f"{int((DU.best_restored_step == 1000).sum())} of {len(DU)} best at step 1,000; "
+                   f"{DU.gpu_s.sum() / 3600:.2f} GPU-hours.", ""])
 md.extend(["## Runtime per family (wall time, 8 threads, local CPU)", "",
            "| family | units | recorded h | flagged excess h | without the excess h |", "|---|---|---|---|---|"])
 for fam_, grp in RT.groupby("family"):
