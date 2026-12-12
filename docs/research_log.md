@@ -732,3 +732,16 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   early-stopped on V3's own 2017 targets; its round count used in A and B); recorded in D58. Next: the run continues;
   LightGBM joins F40 when its development fold ends; the D55 budget-check pull waits for the author's Colab run, and no
   deep test-fold run is prepared until the author decides the step count.
+
+## 2026-12-12 (later) — D58 run: development fold finished; keep-awake replaced; LightGBM version effect started
+
+- **Development fold finished** at 9,691 s after the relaunch (about 16:44 local); fold A started (naives first). All
+  LightGBM V0–V2 development units reproduced the saved development predictions (the run stops otherwise).
+- **Launcher gone:** at 16:44 the launcher process (PowerShell 14452, which keeps the PC awake) was no longer running,
+  while its chain (bash 17552, Python 18872) ran on; when and why it ended is not known (no line in `launch.log`).
+  Replaced by `data/interim/nb4_folds/keepawake.ps1 -Target 17552` (WMI, PID 4348; keeps the PC awake while bash 17552
+  runs; reference copy `tools/nb4_folds_keepawake.ps1`).
+- **LightGBM version effect (D53/D56, development fold, seeds 0–1):** started 16:45 as a process of its own (WMI,
+  below-normal priority so the fold run keeps the CPU first; 4 threads), one variable per call (PV, H, C, E; outputs
+  merged per call): `data/interim/nb4_version_effect/ve_chain.sh`, log `data/interim/nb4_version_effect/run.log`.
+- Progress at 16:46 (`tools/nb4_folds_progress.py --seeds 0,1`): 194 of 496 units; about 27 CPU-h projected.
