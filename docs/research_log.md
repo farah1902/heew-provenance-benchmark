@@ -616,3 +616,25 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   1,024 window batch; 7 others have it (`deep.dev_configs`). Not used in any doc.
 - **Not done:** no test fold for any model (D08); the open points of F38 wait for the author.
 
+
+## 2026-12-12 — Decisions on F36 and F38 before the test folds: D51–D55 (in progress)
+
+- **Author's decisions (6 items):** recorded as D51 (seasonal naives and LightGBM frozen; their test folds run once),
+  D52 (Ridge α grid 1e-5 … 1e5), D53 (version effect = training + input effect; swapped inputs), D54 ("lowest" and
+  "tied"), D55 (deep budget check, N-HiTS at 3,000 steps); item 6 as a clarification under D50 (configuration 0 is in
+  every search; it is not exactly the library default: checked against the installed libraries, details in D50).
+  Guide v1.14 (§7, §12).
+- **D51 run:** `tools/nb4_fold_run.py` (new): per unit the development fold first through the same code, which must
+  equal the saved development predictions exactly (gate; checked on the 24 Heat and PV aggregate units before the
+  launch), then 2018–2022; boosters saved (gzip model text, mtime 0) and the feature pipeline in the run JSON. A first
+  launch stopped at the first booster save (`gzip.open` takes no `mtime`; fixed with `gzip.GzipFile`); the naive JSONs
+  written before the fix carry the earlier tool hash. Chain started 2026-12-12 (`data/interim/nb4_folds/chain.sh`):
+  naives + LightGBM V0–V2, then the LightGBM V3 development fold, then LightGBM V3 folds. Progress below.
+- **D52:** Ridge development fold rerun with the new grid started (48 units; the LightGBM and naive units kept).
+  `src/nb4_models.py` (Ridge fit/predict, equal to `forecast.ridge_path`); Ridge models saved for D53.
+- **D55:** `tools/make_nb4_deep_budget.py` → `notebooks/NB4_deep_budget.ipynb` and `tools/nb4_deep_budget_pull.py`;
+  smoke run on CPU OK; the pull tool's scoring of the 1,000-step arm equals the development report's medians (36 rows,
+  to 1e-12). Notebook synced to Drive (`heew-nb4-deep-dev/NB4_deep_budget.ipynb`; the bundle there matches the
+  manifest). Projection 2.8 T4 GPU-hours. Waiting for the author's run.
+- **Scoring code:** `src/nb4_scoring.py` (new): the scoring of `tools/nb4_dev_report.py` moved unchanged, with the
+  evaluation year as a parameter (for the test folds).

@@ -1242,3 +1242,161 @@ Template:
   every pull check passed. Pull additions: `--zip` and `--notebook` (Drive for desktop had not synced), pace against
   the projection, software per unit (Python 3.13.16 in session 1, 3.13.18 after; every other version the same). The
   deep units are joined into `tools/nb4_dev_report.py` (D49 item 4; F38).
+- **Clarification (2026-12-12; the author's item 6 of the F36/F38 decisions, no change):** configuration 0 is in every
+  model's search (deep models: `cfg00` in all 18 groups; LightGBM: `LGBM_REFERENCE`, configuration 0 of every unit).
+  It is each model's reference configuration, not exactly the library default (checked against the installed
+  libraries): N-HiTS configuration 0 = neuralforecast 3.0.2 defaults except `n_freq_downsample` [168, 24, 1]
+  (default [4, 2, 1]) and input size 336 (no default); PatchTST configuration 0 = defaults except learning rate 1e-3
+  (default 1e-4) and input size 336; LightGBM configuration 0 differs from lightgbm 4.6.0's defaults in 5 parameters
+  (learning rate 0.05 vs 0.1, 63 vs 31 leaves, min_data_in_leaf 100 vs 20, feature and bagging fraction 0.8 vs 1.0,
+  lambda_l2 0.1 vs 0); Ridge has no configuration 0 and neither grid contains scikit-learn's default α = 1 (D52).
+
+### D51 — NB4 test design frozen: seasonal naives and LightGBM; their test folds 2018–2022 run once [method, evaluation, NB4, NB5]
+- **Request or reason:** the author's decisions on F36 and F38, item 1 (2026-12-12): freeze LightGBM and the seasonal
+  naives, run their test folds now (local, resumable), save every fitted model with its feature pipeline, then record
+  the test folds as spent.
+- **Frozen settings** (no setting below may change after the run):
+  1. **Folds (D07, D08):** for Y = 2018, …, 2022: train on 2014 to Y − 1, evaluate on Y. Each runs once.
+  2. **Series (D43):** the fold's universe (`results/nb4_forecast/universe_series.csv.gz`, fold = Y) present in the
+     version (V0: a value other than −1; V1–V3: status PRESENT; V1 and V3 aggregates under the D20 fold rule), with a
+     finite, positive own-version scale and at least one target in 2014 to Y − 1. Others are dropped and listed.
+  3. **Inputs and targets per version (D38 item 2):** V0 published values (−1 → NaN; target = every non-NaN cell);
+     V1 and V3 PRESENT cells; V2 PRESENT cells as targets, the R6 fills as inputs only. The version's weather at the
+     target hour (a perfect forecast). Every array ends at the last hour of Y.
+  4. **Horizons (D38 item 1):** h = 1 (issued at t − 1); day-ahead issued at 23:00 for hours 00–23 of the next day.
+  5. **LightGBM features (D38 item 3):** y at τ, τ − 1, τ − 2, τ − 3; y at t − 24, t − 48, t − 168, t − 336; the means
+     of y over the 24 and 168 hours ending at τ; the 7 weather columns at t; hour, weekday, month and US federal
+     holiday at t; the lead (day-ahead); the series index (categorical). y and the target are divided by the series'
+     own-version scale: mean |y_t − y_{t−168}| over the version's target pairs in 2014 to Y − 1.
+  6. **LightGBM model:** lightgbm 4.6.0; one global model per variable × level × horizon × version; the configuration
+     selected on the development fold for that unit (`results/nb4_forecast/dev/selected.csv`); per seed 0–2 (bagging
+     and feature-fraction seeds, D45), the number of rounds is the development refit's best iteration for that seed
+     (at most 3,000; D38 item 7, D40 a); no early stopping, no evaluation-year target in training. Parameters:
+     max_bin 255, force_row_wise, deterministic, 8 threads, bagging_freq 1, feature_pre_filter off.
+  7. **Seasonal naives (D46):** daily = the version's value at t − 24 (else t − 48 … t − 168), weekly = at t − 168
+     (else t − 336 … t − 672), else the series' own-version mean over 2014 to Y − 1 (counted).
+  8. **Versions:** the naives V0–V2; LightGBM V0–V2 and V3, the control of D38 item 11. V3 had no development unit:
+     its development fold runs first with the V0–V2 protocol (20 configurations; buildings on the fixed 30 % subset,
+     aggregates on all series; selection by the series-mean MASE on V3's own 2017 targets; refits with seeds 0–2 and
+     early stopping on 2017; `tools/nb4_dev_run.py --versions V3`). Its test refits then follow item 6.
+  9. **Scoring (after the run):** the evaluation sets and rows of D48 (headline MASE median over series, all cells;
+     PV daytime nMAE; truth > 0 rows for Heat and Cooling; E^del-col coverage first, then accuracy on positive raw
+     cells for V1–V3), the guide's scale from the fold's training years (`eval_scale_status.csv`, zero-scale guard),
+     scopes V0V1V2 (aggregates also V0V2; E^del-col V1V2), with the series mean, the leave-one-series-out range and
+     the pooled scaled error; LightGBM mean and s.d. over seeds 0–2. "Lowest" and "tie" follow D54.
+  10. **Saved per unit and fold** (for D53, predictions with other inputs without refitting): the predictions
+      (`data/interim/nb4_folds/pred/`), the LightGBM boosters (`data/interim/nb4_folds/models/*.txt.gz`, model text)
+      and the feature pipeline in the run JSON (`results/nb4_forecast/folds/runs/`: series names in code order,
+      own-version scales, feature names, categorical column, parameters, rounds, the naive fallback means, input hash,
+      hashes of the tool and of `src/forecast.py`).
+  11. **Gate:** every unit's development fold (train 2014–2016, predict 2017) runs first through the same code and
+      must reproduce the saved development predictions exactly, for every seed; a difference stops the run before any
+      test year. Checked before the launch on the 24 Heat and PV aggregate units (naives and LightGBM, 3 seeds): all
+      exact.
+- **Run:** started 2026-12-12 (`data/interim/nb4_folds/chain.sh`): (1) naives and LightGBM V0–V2, the development
+  fold of every unit, then 2018, …, 2022; (2) LightGBM V3 development fold (search and refits); (3) LightGBM V3, the
+  development-fold check, then 2018, …, 2022. Rough estimate from the development refit times (6.16 h) scaled by the
+  training years (4–8 against 3): about 4 days on this machine; progress in the research log.
+- **After the run:** record "test folds spent" for the seasonal naives and LightGBM here and in the guide.
+- **Not frozen here:** Ridge (D52; its test folds wait for the author), N-HiTS and PatchTST (no test fold).
+- **Code:** `tools/nb4_fold_run.py`; `tools/nb4_dev_run.py --versions`.
+
+
+### D52 — Ridge α grid widened to 20 values log-spaced from 1e-5 to 1e5; the Ridge development fold rerun [guide deviation, method, NB4]
+- **Request or reason:** the author's decisions on F36 and F38, item 2 (2026-12-12). F36 (b): with the D38 item 7 grid
+  (20 values, 1e-3 … 1e3) Ridge selected an edge of the grid in 20 of 48 development units.
+- **Decision (author):** the grid becomes 20 values log-spaced from 1e-5 to 1e5 (`np.logspace(-5, 5, 20)`; the same
+  budget of 20). The Ridge development fold is rerun; the report gives how many selections are still at an edge.
+  Ridge's test folds wait for the author's review.
+- **Implementation (the agent's):** `src/nb4_models.py` (`RIDGE_ALPHAS_D52`, `ridge_fit`, `ridge_predict`; the same
+  SVD solution as `forecast.ridge_path`, checked equal with `np.array_equal` on random data). `tools/nb4_dev_run.py`
+  uses it; the Ridge units carry `ridge_alphas = "D52: logspace(-5, 5, 20)"` in their settings, so only the 48 Ridge
+  units rerun (dry run: 48 Ridge reruns, LightGBM and naive units kept). Every Ridge unit now also saves its fitted
+  model for D53: per series the standardisation, the coefficients for all 20 α, the selected index, the temperature
+  z-score and the own-version scale (`data/interim/nb4_dev/models/ridge_<k>_<level>_<h>_<V>.npz`, git-ignored).
+  Neither grid contains α = 1 (scikit-learn's default): a 20-value grid symmetric about 10^0 skips it.
+- **Amends:** D38 item 7 (the Ridge grid), D46 (Ridge).
+- **Outcome:** see F39.
+
+### D53 — Version effect = training effect + input effect; predictions with swapped inputs [guide deviation, method, evaluation, NB4]
+- **Request or reason:** the author's decisions on F36 and F38, item 3 (2026-12-12). F36 (c): guide §12 calls the
+  V0 vs V1/V2 difference the "effect of training", but a model trained on a version is also fed that version's inputs.
+- **Decision (author), pre-stated before any test fold is scored:**
+  1. Guide §12: the row "Effect of training on V0" is renamed "Version effect (training and inputs)".
+  2. For a model M trained on version A and fed the inputs of version B, the score is S(A, B). For V1 (and V2)
+     against V0: total effect = S(V1, V1) − S(V0, V0); training effect = S(V1, V0) − S(V0, V0) (same inputs); input
+     effect = S(V0, V1) − S(V0, V0) (same model); interaction = total − training − input. The seasonal naives have an
+     input effect only (to be checked).
+  3. Prediction with swapped inputs (no refit) for LightGBM, Ridge and the seasonal naives: on the development fold
+     now; on the test folds later, from the saved models (D51 item 10). N-HiTS and PatchTST: the same if the
+     prediction-only GPU time of the development fold is ≤ 1 h; otherwise deferred.
+  4. Report on the development fold: the decomposition for E^meas, E^all and E^rep (median over series), per
+     model × variable × horizon, labelled "selection year".
+  5. Guide §7: the input-only control (train on V1, feed V0 inputs) becomes part of this decomposition.
+- **Implementation choices (the agent's, for review):**
+  a. "Inputs of version B" = every input that comes from a version: B's load values (all lags and rolling means) and
+     B's weather. Truth and evaluation sets are the guide's and do not depend on the version (D34).
+  b. The model's pipeline stays A's: A's own-version scale divides B's load inputs and multiplies the prediction back,
+     A's series index, A's temperature z-score (Ridge), A's fallback mean (naives). The swapped score therefore
+     includes any scale difference between A and B; the alternative (B's own scale) would change A's pipeline.
+  c. Series: those present in both A and B; the decomposition is reported on scope V0V1V2 (the series present in all
+     three versions, as the development report), so the four scores of one effect use the same series.
+  d. S(A, A) from the swap code must equal the saved prediction exactly (check before any swapped score).
+  e. Seeds: LightGBM per seed 0–2, then the mean of the medians (as the report); Ridge and naives are deterministic.
+  f. Deep models: the Colab loop saved predictions but no weights, so prediction-only is not possible; swapped inputs
+     would need refits: 3.70 GPU-h for seeds 0–2 (building and aggregate refits; 6.15 GPU-h for seeds 0–4), more than
+     the 1 h limit. **Deferred.**
+- **Guide changes (v1.14):** §7 controls, §12 row renamed and the decomposition stated.
+- **Outcome:** see F40.
+
+### D54 — Rule for "lowest" and "tied" in a row, stated before the test folds [guide deviation, evaluation, NB4, NB5]
+- **Request or reason:** the author's decisions on F36 and F38, item 4 (2026-12-12). F38: on the development fold
+  Cooling h = 1 had a lowest median by a small margin.
+- **Decision (author):** in a row (variable × level × horizon × set × version), model A is "lowest" only if its
+  per-series MASE is lower than the next model's by a Wilcoxon signed-rank test across series, Holm-adjusted within
+  the row family, p < 0.05. Otherwise the models are "tied". Aggregates (≤ 5 series): no test is possible; the ranking
+  is reported with "not tested". Cooling h = 1 on the development fold is reported as a tie (F38).
+- **Implementation choices (the agent's, for review):**
+  a. "The next model" = the model with the second-lowest median in the row; the pair is compared on the series both
+     have (per-series values; LightGBM and deep models: the mean over seeds).
+  b. Two-sided test (scipy `wilcoxon`, zero differences dropped; the convention of D39), "lowest" also needs the
+     median paired difference < 0.
+  c. Row family = one table of one fold: the same level, scope, set, subset and metric, over every variable, horizon
+     and version in it; Holm step-down (`nb4_scoring.holm`, as `tools/nb3_posthoc.py`).
+  d. A row with ≤ 5 paired series is "not tested" (every aggregate row; 5 Electricity and Cooling aggregates, 2 Heat,
+     1 PV).
+  e. Headline rows (D48) only; PV's headline metric is daytime nMAE, so its test runs on nMAE.
+- **Code:** `tools/nb4_dev_report.py` → `results/nb4_forecast/dev/lowest_test.csv`; the same code will score the test
+  folds.
+- **Outcome:** see F39 (development fold).
+
+### D55 — Deep-model budget check on the development fold: N-HiTS at 3,000 steps [compute, control, NB4]
+- **Request or reason:** the author's decisions on F36 and F38, item 5 (2026-12-12). A control, not a design change
+  unless the author decides so: 374 of 540 deep fits were still improving at the last check of 1,000 steps (F38); of the 18 fits rerun here, 16 were (Cooling day-ahead 7 of 9, Electricity h = 1 9 of 9).
+- **Decision (author):** N-HiTS, Cooling buildings, day-ahead, and N-HiTS, Electricity buildings, h = 1; V0, V1, V2;
+  seeds 0–2; each group's selected configuration; 3,000 steps with the same validation checks. Report, for 1,000 vs
+  3,000 steps: the medians on E^meas and E^all, the V1 − V0 and V2 − V0 gaps, the share of fits still improving at
+  3,000 and GPU time. A Colab notebook with the same safeguards (T4 check, hash sync, metadata stripped,
+  AUTO_SHUTDOWN); the author runs it.
+- **Implementation (the agent's):**
+  a. `tools/make_nb4_deep_budget.py` → `notebooks/NB4_deep_budget.ipynb`; the development loop's bundle and manifest
+     on Drive (`heew-nb4-deep-dev/`, checked equal to the local manifest on 2026-12-12), outputs in `out_budget/`.
+     The notebook stops unless the GPU is a Tesla T4 (the 1,000-step fits ran on a T4) and unless deep.py has the
+     loop's hash; the selected configurations (Cooling day-ahead: 9 in V0–V2; Electricity h = 1: 16 in V0–V2) are
+     embedded and checked against Drive's `_selected.json`; resumable; `AUTO_SHUTDOWN = True` releases the runtime
+     (`google.colab.runtime.unassign()`) after the summary and the Drive flush.
+  b. The 1,000-step arm is the loop's own refits of seeds 0–2 (same configuration, seeds, inputs, code, GPU type), so
+     only the 18 3,000-step fits run.
+  c. neuralforecast's N-HiTS halves its learning rate every max_steps // 3 steps (library default num_lr_decays = 3):
+     at 3,000 steps after 1,000 and 2,000, at 1,000 after 333 and 666. This is the library's behaviour at a 3,000-step
+     budget and is kept; the two arms therefore differ in schedule as well as in length.
+  d. `tools/nb4_deep_budget_pull.py` pulls and checks (bundle hash, deep.py hash, T4, configuration, 3,000 steps, no
+     test year), strips Colab's user metadata from the notebook, scores both arms on E^meas and E^all (scope V0V1V2,
+     median per seed, mean over seeds 0–2), and checks that its 1,000-step medians equal the development report's
+     (checked on 2026-12-12: equal to 1e-12 for all 36 rows).
+- **Projection (before the run):** from the loop's fit times of the same 18 fits at 1,000 steps (0.94 GPU-h), fit time
+  × 3 plus frame and prediction time: about 2.8 GPU-hours on a T4 (Cooling day-ahead 0.8 h, Electricity h = 1 2.0 h);
+  one session.
+- **Checks:** the notebook as a script on CPU (6 series, V0, seed 0, 4 steps): 2 fits; the pull tool read them back
+  and scored them (`--smoke`).
+- **Outcome:** pending the author's run.

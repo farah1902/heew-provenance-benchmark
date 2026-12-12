@@ -17,8 +17,8 @@ all series with seeds 0-2; Ridge and the naives are deterministic.
 - Ridge (per series): the 292 Tao terms (trend, month, hour x weekday, T, T^2, T^3 and their month and hour
   interactions; T = the version's temperature, gaps interpolated, z-scored on 2014-2016), the 10 lag features of
   LightGBM (D38 item 3) computed on seasonal-naive-filled inputs (D06) with 10 matching missing-share features, and
-  the lead as 24 indicators (day-ahead); columns standardised; 20 alphas log-spaced 1e-3 ... 1e3; the target scaled by
-  the own-version scale.
+  the lead as 24 indicators (day-ahead); columns standardised; 20 alphas log-spaced 1e-5 ... 1e5 (D52; was 1e-3 ...
+  1e3); the target scaled by the own-version scale; the fitted coefficients are saved (data/interim/nb4_dev/models/).
 - LightGBM: as the smoke test (D38 items 3, 7): global per variable x level; 20 configurations; up to 3,000 rounds;
   early stopping after 100 rounds on the version's own 2017 targets (L1); 8 threads.
 Outputs: predictions (kW etc., 2017) in data/interim/nb4_dev/pred/ (git-ignored); one JSON per unit in
@@ -46,6 +46,7 @@ from heew_io import ARCHIVE_SHA256, ENTITIES, GRID, NT, YEAR   # noqa: E402
 import deep                                                    # noqa: E402  (numpy helpers only)
 import forecast as fc                                          # noqa: E402
 import injection as inj                                        # noqa: E402
+import nb4_models as nbm                                       # noqa: E402  (D52 Ridge grid, kept models)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,ridge,lgbm")
@@ -69,8 +70,9 @@ if args.quick:
 WORK = REPO / "data" / "interim" / ("nb4_dev_quick" if args.quick else "nb4_dev")
 PRED = WORK / "pred"
 PROG = WORK / "progress"
+MODELS = WORK / "models"                       # D52/D53: fitted Ridge models (coefficients), git-ignored
 RUNS = (WORK / "runs") if args.quick else (REPO / "results" / "nb4_forecast" / "dev" / "runs")
-for d in (PRED, PROG, RUNS):
+for d in (PRED, PROG, RUNS, MODELS):
     d.mkdir(parents=True, exist_ok=True)
 
 TRAIN = (YEAR >= 2014) & (YEAR <= 2016)
@@ -173,13 +175,14 @@ def ridge_inputs(k, level, hz, V, D):
     mu, sd = np.nanmean(temp[TRAIN[:NDEV]]), np.nanstd(temp[TRAIN[:NDEV]])
     temp_z = np.zeros(NT)
     temp_z[:NDEV] = (temp - mu) / (sd if sd > 0 else 1.0)
-    return ys, yf, mf, temp_z
+    return ys, yf, mf, temp_z, float(mu), float(sd if sd > 0 else 1.0)
 
 
 def run_ridge(k, level, hz, V, D):
-    ys, yf, mf, temp_z = ridge_inputs(k, level, hz, V, D)
+    ys, yf, mf, temp_z, t_mu, t_sd = ridge_inputs(k, level, hz, V, D)
     n = len(D["rows"])
-    alphas = fc.RIDGE_ALPHAS
+    alphas = nbm.RIDGE_ALPHAS_D52                                       # D52 (was fc.RIDGE_ALPHAS, 1e-3 ... 1e3)
+    fitted = []
     per_alpha = np.full((n, len(alphas)), np.nan)
     preds = np.full((n, len(alphas), NDEV - T17), np.nan, np.float32)
     parts = {}
@@ -202,7 +205,9 @@ def run_ridge(k, level, hz, V, D):
         okt = D["ok"][i, tt]
         X = np.column_stack([Bt[okt], XLt[i][okt], XMt[i][okt]])
         Xv = np.column_stack([Bv, XLv[i], XMv[i]])
-        P = fc.ridge_path(X, ys[i, tt][okt], Xv, alphas)               # (8760, 20), scaled units
+        mdl = nbm.ridge_fit(X, ys[i, tt][okt], alphas)                  # = fc.ridge_path, coefficients kept
+        P = nbm.ridge_predict(mdl, Xv)                                  # (8760, 20), scaled units
+        fitted.append(mdl)
         preds[i][:, to_cols(tv)] = P.T
         okv = D["ok"][i, T17:]
         yv = ys[i, T17:]
@@ -213,6 +218,10 @@ def run_ridge(k, level, hz, V, D):
     search = np.nanmean(per_alpha[sub], axis=0)
     best = int(np.nanargmin(search))
     save_pred(key_of("ridge", k, level, hz, V), D["names"], preds[:, best] * D["own"][:, None])
+    np.savez_compressed(MODELS / f"{key_of('ridge', k, level, hz, V)}.npz", names=np.array(D["names"]), own=D["own"],
+                        alphas=alphas, selected=best, temp_mu=t_mu, temp_sd=t_sd,
+                        mu=np.stack([f["mu"] for f in fitted]), sd=np.stack([f["sd"] for f in fitted]),
+                        coef=np.stack([f["coef"] for f in fitted]), ym=np.array([f["ym"] for f in fitted]))
     return dict(alphas=alphas.tolist(), search_MASE_subset=search.tolist(), selected=best,
                 selected_alpha=float(alphas[best]), own_val_MASE_all=float(np.nanmean(per_alpha[:, best])),
                 n_columns=int(Bt.shape[1] + 2 * XLt.shape[2]), fit_s=fit_s,
@@ -315,6 +324,8 @@ for fam in FAMILIES:
                     settings = dict(family=fam, variable=k, level=level, horizon=hz, version=V, configs=N_CONFIGS,
                                     rounds=ROUNDS, seeds=SEEDS if fam == "lgbm" else None, quick=args.quick,
                                     archive=ARCHIVE_SHA256[:16])
+                    if fam == "ridge":                                  # D52: the widened grid reruns Ridge only
+                        settings["ridge_alphas"] = "D52: logspace(-5, 5, 20)"
                     h = settings_hash(settings)
                     js = RUNS / f"{key}.json"
                     old = json.loads(js.read_text()) if js.exists() else {}
