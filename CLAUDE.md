@@ -108,6 +108,8 @@ src/tcca.py              HEEW cleaning re-implemented, per-cell labels (C-HEEW c
 src/forecast.py          NB4: version inputs/targets, h = 1 and day-ahead features, scales, LightGBM configs, MASE,
                          seasonal naive, Ridge (Tao terms, SVD path), leave-one-out range
 src/deep.py              NB4 deep models (neuralforecast): inputs with mask channel, windows, fit + 2017 prediction
+src/nb4_models.py        NB4 Ridge fit/predict with the D52 grid (coefficients kept for D53)
+src/nb4_scoring.py       NB4 scoring shared by the reports: evaluation sets for any evaluation year, D48 rows, Holm
 tools/                   get_data.py, check_audit_repro.py, rebuild_versions.py, check_cbdg2.py, diagnose_cbdg2.py,
                          notebook generators
 tests/                   unit tests (unittest): R1–R8, flags B/C, EX, fold rule, C-BDG2, NB3 gap generator/cleaners,
@@ -125,7 +127,8 @@ results/evaluation_sets/ E^rep counts per variable and level (D30; tools/evaluat
 results/nb4_forecast/    NB4: smoke test on the development fold, search subsets, compute estimate, Chronos-Bolt timing
                          (D38, D40); universe per fold (D43); dev/ development-fold loop (D45, D46); deep_timing/
                          Colab GPU timing of N-HiTS and PatchTST (D45); dev_deep/ deep-model development fold, Colab
-                         loop (D49, D50)
+                         loop (D49, D50); folds/ the frozen naives and LightGBM per fold (D51); version_effect/ the
+                         training/input decomposition (D53); deep_budget/ N-HiTS 1,000 vs 3,000 steps (D55)
 results/gross_faults/    gross-fault candidate rules A/B vs code 3 and R5; BN139 evidence and Fig S-bn139 (F33, F34)
 paper/                   manuscript (P9)
 ```
@@ -198,6 +201,18 @@ python -E -P -X utf8 tools/nb4_deep_dev_pull.py --zip <out-....zip> --notebook <
 #     A finished unit is rerun only if its settings or input-array hash changed (D47); append to the log (>>)
 python -E -P -X utf8 -W ignore tools/nb4_dev_run.py >> data/interim/nb4_dev/run.log 2>&1
 python -E -P -X utf8 tools/nb4_dev_report.py
+# 15b. D52: Ridge development fold with the widened alpha grid (only the 48 Ridge units rerun; about 2-3 h)
+python -E -P -X utf8 -W ignore tools/nb4_dev_run.py --families ridge >> data/interim/nb4_dev/run.log 2>&1
+# 16. D51 TEST FOLDS (naives, LightGBM; RUN ONCE): every unit's dev fold first (must reproduce the saved development
+#     predictions exactly), then 2018-2022; resumable; days on 8 threads. Started 2026-12-12 via
+#     data/interim/nb4_folds/chain.sh (V0-V2, then the LightGBM V3 dev fold with nb4_dev_run.py --versions V3, then V3)
+python -E -P -X utf8 -W ignore tools/nb4_fold_run.py --families naive,lgbm --versions V0,V1,V2 >> data/interim/nb4_folds/run.log 2>&1
+# 17. D53 version effect on the development fold (swapped inputs, no refit; needs the Ridge models of 15b and the
+#     dev-fold boosters of step 16; units without them are listed as pending)
+python -E -P -X utf8 -W ignore tools/nb4_version_effect.py
+# 18. D55 deep budget check (Colab T4; the author runs it): generate + copy to Drive, then pull and report
+python -E -P -X utf8 tools/make_nb4_deep_budget.py --sync "G:/My Drive"
+python -E -P -X utf8 tools/nb4_deep_budget_pull.py                                 # or --zip <out_budget zip> --notebook <ipynb>
 ```
 
 ## Environment notes

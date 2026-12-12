@@ -638,3 +638,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   manifest). Projection 2.8 T4 GPU-hours. Waiting for the author's run.
 - **Scoring code:** `src/nb4_scoring.py` (new): the scoring of `tools/nb4_dev_report.py` moved unchanged, with the
   evaluation year as a parameter (for the test folds).
+- **D53 tool:** `tools/nb4_version_effect.py` (swapped inputs through the saved pipeline of A; S(A, A) must equal the
+  saved prediction exactly). Naives on the development fold: 96 of 96 own-input predictions reproduced; the training
+  effect is exactly 0 in all 96 naive decomposition rows (V0 inputs never need the fallback, so S(V1, V0) = S(V0, V0)):
+  the naives' version effect is all input effect, as the author expected. Ridge and LightGBM wait for their saved
+  models (Ridge rerun, fold-runner dev boosters). Deep models deferred (D53 f).
