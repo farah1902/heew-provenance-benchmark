@@ -52,6 +52,7 @@ ap.add_argument("--vars", default="E,C,H,PV")
 ap.add_argument("--levels", default="building,aggregate")
 ap.add_argument("--horizons", default="h1,da")
 ap.add_argument("--threads", type=int, default=4)
+ap.add_argument("--out", default=None, help="another output folder (code checks); default results/.../<fold>")
 args = ap.parse_args()
 
 FOLD, YEAR_EVAL = args.fold, 2017
@@ -69,8 +70,8 @@ FRUNS = REPO / "results" / "nb4_forecast" / "folds" / "runs"
 DEV_PRED = REPO / "data" / "interim" / "nb4_dev" / "pred"
 RIDGE_MODELS = REPO / "data" / "interim" / "nb4_dev" / "models"
 BOOSTERS = REPO / "data" / "interim" / "nb4_folds" / "models"
-OUT = REPO / "results" / "nb4_forecast" / "version_effect" / FOLD
-SWAP = REPO / "data" / "interim" / "nb4_version_effect" / "pred"
+OUT = Path(args.out) if args.out else REPO / "results" / "nb4_forecast" / "version_effect" / FOLD
+SWAP = (OUT / "pred") if args.out else REPO / "data" / "interim" / "nb4_version_effect" / "pred"
 for d in (OUT, SWAP):
     d.mkdir(parents=True, exist_ok=True)
 
