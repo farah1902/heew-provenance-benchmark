@@ -745,3 +745,15 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   below-normal priority so the fold run keeps the CPU first; 4 threads), one variable per call (PV, H, C, E; outputs
   merged per call): `data/interim/nb4_version_effect/ve_chain.sh`, log `data/interim/nb4_version_effect/run.log`.
 - Progress at 16:46 (`tools/nb4_folds_progress.py --seeds 0,1`): 194 of 496 units; about 27 CPU-h projected.
+
+## 2026-12-12 (later) — D55 budget check pulled (F41)
+
+- The author ran `NB4_deep_budget.ipynb` on a Colab T4 and downloaded `out_budget` and the executed notebook (Drive for
+  desktop had not synced `out_budget/`). Pulled with `tools/nb4_deep_budget_pull.py --zip … --notebook …` (zip names
+  checked: 36 unit files and `summary.json`). Checks: 18 of 18 fits, Tesla T4, bundle and deep.py hashes, the loop's
+  configurations, 3,000 steps; 1,000-step medians = `dev/scores_seed.csv` (36 rows, ≤ 5.6e-17). Notebook metadata as
+  the development notebook's (no user fields).
+- Result (F41, results_summary "NB4 — D55 deep budget check"): medians −4 to −10 %; Cooling day-ahead V1 − V0 and
+  V2 − V0 gaps shrink by 22–37 % and stay positive; Electricity h = 1 gaps within ±0.006; N-HiTS below LightGBM for
+  Electricity h = 1 at 3,000 steps (above it at 1,000); 10 of 18 fits still improving; 0.94 → 2.82 GPU-h.
+- Waiting for the author's step-count decision before any deep test-fold notebook. F38 has an update note.

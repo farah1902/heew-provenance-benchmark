@@ -1640,4 +1640,42 @@ With seeds 0–2 it would have been 43.2–57.0 h (above the author's 36 h, so s
 
 **Deep test folds (GPU-hours, Colab T4; 5 seeds; Electricity and Cooling, buildings and aggregates, V0–V2):** 8.91 at
 1,000 steps (N-HiTS h = 1 2.62, N-HiTS day-ahead 1.70, PatchTST day-ahead 4.59); the yearly folds were 21.38. With
-N-HiTS at 3,000 steps (D55 pending): 16.56 (upper bound). Weight storage (D56): 360 units, about 4.5 GB.
+N-HiTS at 3,000 steps: 16.56 (upper bound; D55 measured 2.99 × the 1,000-step GPU time, F41). Weight storage (D56): 360 units, about 4.5 GB.
+
+## NB4 — D55 deep budget check: N-HiTS 1,000 vs 3,000 steps (development fold, selection year)
+
+Source: `results/nb4_forecast/deep_budget/` (`notebooks/NB4_deep_budget.ipynb`, run by the author on a Colab Tesla T4,
+pulled 2026-12-12 with `tools/nb4_deep_budget_pull.py --zip … --notebook …`; `scores.csv`, `gaps.csv`, `fits.csv`,
+`report.json`). Label: **selection year** (2017 selected the configurations and stops both N-HiTS, restored best
+check, and LightGBM, best iteration). Each group's selected configuration, V0–V2, seeds 0–2; the 1,000-step arm is the
+development loop's refits of the same seeds (so its medians, seeds 0–2, differ slightly from the development report's
+N-HiTS rows, seeds 0–4). Median over series (scope V0V1V2; MASE, all cells, guide scale) per seed, then the mean over
+seeds. Finding F41.
+
+**Checks:** 18 of 18 fits, all on a Tesla T4, 3,000 steps, the loop's configurations, bundle and deep.py hashes equal;
+the 1,000-step medians equal `dev/scores_seed.csv` (36 rows, |difference| ≤ 5.6e-17).
+
+| group | set | steps | V0 | V1 | V2 | V1 − V0 | V2 − V0 |
+|---|---|---|---|---|---|---|---|
+| Cooling buildings, day-ahead (83 series) | E^meas | 1,000 | 0.5455 | 0.5709 | 0.5699 | +0.0255 | +0.0244 |
+| | | 3,000 | 0.4981 | 0.5154 | 0.5170 | +0.0172 | +0.0189 |
+| | E^all | 1,000 | 0.5470 | 0.5804 | 0.5761 | +0.0334 | +0.0291 |
+| | | 3,000 | 0.4998 | 0.5209 | 0.5199 | +0.0210 | +0.0200 |
+| Electricity buildings, h = 1 (139 series) | E^meas | 1,000 | 0.4023 | 0.3998 | 0.3986 | −0.0025 | −0.0037 |
+| | | 3,000 | 0.3819 | 0.3806 | 0.3798 | −0.0013 | −0.0021 |
+| | E^all | 1,000 | 0.4040 | 0.4038 | 0.4000 | −0.0001 | −0.0039 |
+| | | 3,000 | 0.3815 | 0.3874 | 0.3809 | +0.0059 | −0.0005 |
+
+- Seed s.d. of the medians: Cooling 0.0052–0.0091, Electricity 0.0003–0.0025.
+- 1,000 → 3,000 steps: Cooling medians −0.047 to −0.060 (−8.6 to −10.3 %), Electricity −0.016 to −0.023 (−4.1 to
+  −5.6 %). Cooling's V1 − V0 and V2 − V0 gaps shrink by 22–37 % and stay positive; Electricity's stay within ±0.006.
+- Against LightGBM (development fold, mean over seeds 0–2 of the per-seed medians, same scope): Cooling day-ahead
+  N-HiTS − LightGBM +0.052 to +0.082 at 1,000 steps, +0.005 to +0.022 at 3,000 (LightGBM still lower in all 6 rows);
+  Electricity h = 1 +0.006 to +0.013 at 1,000, −0.006 to −0.013 at 3,000 (N-HiTS lower in all 6 rows).
+
+| arm | fits | GPU-h (Colab T4) | still improving at the last check | best at the last check | restored step (median, min) |
+|---|---|---|---|---|---|
+| 1,000 steps | 18 | 0.94 (Cooling 0.26, Electricity 0.68) | 16 (Cooling 7 of 9, Electricity 9 of 9) | 16 | 1,000, 900 |
+| 3,000 steps | 18 | 2.82 (Cooling 0.83, Electricity 1.99) | 10 (5 of 9, 5 of 9) | 8 | 2,900, 2,200 |
+
+Still improving = validation-loss slope over the last 100 steps < 0 (`deep.budget_stats`). GPU time × 2.99.

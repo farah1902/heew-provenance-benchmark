@@ -949,6 +949,8 @@ in `results/audit/` (see the research log, 2026-12-04).
   (D08).
 - **Update (2026-12-12, D52, D54; F39):** the Ridge numbers here are unchanged in the rows cited or moved within the quoted ranges (aggregate h = 1 Ridge and LightGBM 0.3795–0.4052); the lowest model is unchanged in every row. Under D54, the Cooling h = 1 building rows are "tied" (Holm-adjusted p 0.43–0.92) and the aggregate rows "not tested"; open point (b) is settled as a tie.
 
+- **Update (F41, D55):** at 3,000 steps N-HiTS is below LightGBM for Electricity buildings h = 1 (selection year);
+  Cooling day-ahead gaps shrink by 22–37 % and stay positive; 10 of 18 fits still improving.
 ### F39 — NB4 development fold: with the widened Ridge grid (D52), 8 of 48 Ridge selections are at an edge, all at the flat lower end; under D54, LightGBM is "lowest" in 42 building rows and every other tested row is "tied", Cooling h = 1 included — *solid* (counts, checks); *provisional* (scores: one year, the selection year, not out-of-sample)
 - **Source:** `results/nb4_forecast/dev/` regenerated 2026-12-12 (`tools/nb4_dev_report.py`; `selected.csv`,
   `scores.csv`, `lowest_median.csv`, `lowest_test.csv`); Ridge `runs/ridge_*.json` (D52 rerun); numbers in
@@ -993,3 +995,22 @@ in `results/audit/` (see the research log, 2026-12-04).
   at forecast time.
 - **Pending:** LightGBM (12 of 16 units wait for the D51 run's development-fold boosters; the 4 Heat and PV aggregate
   units are done); N-HiTS and PatchTST on the test folds only (D56).
+
+### F41 — Deep budget check (D55; development fold, selection year): at 3,000 steps the N-HiTS medians fall by 4–10 %, Cooling day-ahead's V1 − V0 and V2 − V0 gaps shrink by 22–37 % but stay positive, Electricity h = 1's stay within ±0.006, N-HiTS drops below LightGBM for Electricity h = 1, and 10 of 18 fits are still improving; GPU time × 3.0 — *solid* (checks, counts, GPU time); *provisional* (one year, the selection year; two groups; three seeds; one model)
+- **Source:** `results/nb4_forecast/deep_budget/` (`tools/nb4_deep_budget_pull.py`, 2026-12-12; Colab T4); numbers in
+  `docs/results_summary.md` ("NB4 — D55 deep budget check").
+- **Design:** N-HiTS, Cooling buildings day-ahead and Electricity buildings h = 1, V0–V2, seeds 0–2, each group's
+  selected configuration, 3,000 against 1,000 steps (the development loop's refits). The two arms also differ in the
+  learning-rate schedule (halved every max_steps // 3 steps; D55 c).
+- **Scores:** Cooling medians −0.047 to −0.060, Electricity −0.016 to −0.023. Cooling gaps: E^meas V1 − V0 +0.026 →
+  +0.017, V2 − V0 +0.024 → +0.019; E^all +0.033 → +0.021 and +0.029 → +0.020 (seed s.d. of the medians 0.005–0.009).
+  Electricity gaps −0.004 to +0.006 at both budgets (E^all V1 − V0 −0.000 → +0.006; seed s.d. ≤ 0.0025).
+- **Against LightGBM** (same year and scope; both stopped on 2017): Cooling day-ahead LightGBM stays lower in all 6
+  rows (by 0.005–0.022 at 3,000 steps, 0.052–0.082 at 1,000); Electricity h = 1 N-HiTS becomes lower in all 6 rows
+  (by 0.006–0.013; at 1,000 steps it was higher by 0.006–0.013). F38's "LightGBM lowest" for Electricity buildings
+  h = 1 depends on the 1,000-step budget.
+- **Budget:** still improving at the last check 16 of 18 fits at 1,000 steps, 10 of 18 at 3,000; best check at the
+  last check 16 and 8; restored step median 2,900 (min 2,200). GPU time 0.94 → 2.82 h (× 2.99).
+- **Reading:** a longer budget lowers every N-HiTS median and reduces, without removing, the Cooling day-ahead
+  version gaps that F38 reported; 3,000 steps is still not converged for about half the fits. The step count of the deep test folds is
+  the author's decision (D55; D58 projection 8.91 GPU-h at 1,000 steps, 16.56 with N-HiTS at 3,000).

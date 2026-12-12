@@ -1407,7 +1407,12 @@ Template:
   one session.
 - **Checks:** the notebook as a script on CPU (6 series, V0, seed 0, 4 steps): 2 fits; the pull tool read them back
   and scored them (`--smoke`).
-- **Outcome:** pending the author's run.
+- **Outcome (2026-12-12):** the author ran the notebook on a Colab T4; pulled from the downloaded zip and notebook
+  (`--zip`, `--notebook`; Drive for desktop had not synced `out_budget/`). All checks passed (18 of 18 fits, T4,
+  hashes, configurations; 1,000-step medians equal the development report's per-seed medians, ≤ 5.6e-17). Result F41:
+  medians −4 to −10 %, Cooling day-ahead gaps −22 to −37 % (still positive), Electricity h = 1 gaps within ±0.006,
+  N-HiTS below LightGBM for Electricity h = 1; 10 of 18 fits still improving at 3,000 steps; 2.82 GPU-h (× 2.99).
+  The step count of the deep test folds is the author's decision; no deep test-fold notebook is prepared until then.
 
 ### D56 — Version effect: the symmetric decomposition is the headline; the deep models are decomposed on the test folds only [guide deviation, method, evaluation, NB4]
 - **Request or reason:** the author's two decisions on F40 (2026-12-12).
