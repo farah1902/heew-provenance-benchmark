@@ -653,3 +653,17 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   312 decomposition rows; LightGBM 12 units pending (boosters from the D51 dev phase). F40 (provisional, to be completed
   with LightGBM).
 
+## 2026-12-12 (later) — D56 (symmetric decomposition; deep decomposition on the test folds only); the D51 run relaunched
+
+- **D51 run interrupted:** a restart of the agent session killed the chain (it ran as an agent background task) at
+  LightGBM Electricity buildings h = 1 V1, seed 2, in the development fold; no test year touched; seeds 0–1 of that
+  unit saved. Relaunched at 11:12 local time as a process of its own (WMI, `data/interim/nb4_folds/launch.ps1`, keeps
+  the PC awake); Python and package paths set in `chain.sh` (environment checked in a WMI-started test). It resumed at
+  seed 2. Reference copies of both scripts in `tools/` (local paths replaced by placeholders).
+- **D56 (author):** headline training and input effects = averages of the two orders (sum exactly to the total); the
+  one-order versions and the interaction are kept. Deep models: no development-fold refit; decomposition on the test
+  folds from weights the (future) deep test-fold notebook saves. Storage estimate measured on the development selections:
+  about 11.1 GB for 900 units (N-HiTS 14.7–19.2 MB, PatchTST 2.2 MB per unit). Guide v1.15 (§7, §12).
+- **Tool:** `tools/nb4_version_effect.py` writes the symmetric columns and stops if training + input differs from the
+  total by ≥ 1e-12; outputs merged per unit; `reproduction.csv`, `naive_fallback.csv` new.
+

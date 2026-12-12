@@ -1297,6 +1297,12 @@ Template:
   fold of every unit, then 2018, …, 2022; (2) LightGBM V3 development fold (search and refits); (3) LightGBM V3, the
   development-fold check, then 2018, …, 2022. Rough estimate from the development refit times (6.16 h) scaled by the
   training years (4–8 against 3): about 4 days on this machine; progress in the research log.
+- **Interruption and relaunch (2026-12-12):** the chain ran as a background task of the agent session; a restart of
+  that session killed it during the development fold (LightGBM Electricity buildings h = 1 V1, seed 2; seeds 0–1 of
+  that unit saved; no test year touched). Relaunched at 11:12 local time, resuming at that seed, as a process of its own
+  (`data/interim/nb4_folds/launch.ps1`, started through WMI; it also keeps the PC from sleeping while the chain runs);
+  Python and the user's package paths are set explicitly in `chain.sh` (checked: numpy 1.26.4, pandas 2.2.0,
+  lightgbm 4.6.0). The finished units are skipped by their settings and input hashes, as designed.
 - **After the run:** record "test folds spent" for the seasonal naives and LightGBM here and in the guide.
 - **Not frozen here:** Ridge (D52; its test folds wait for the author), N-HiTS and PatchTST (no test fold).
 - **Code:** `tools/nb4_fold_run.py`; `tools/nb4_dev_run.py --versions`.
@@ -1400,3 +1406,33 @@ Template:
 - **Checks:** the notebook as a script on CPU (6 series, V0, seed 0, 4 steps): 2 fits; the pull tool read them back
   and scored them (`--smoke`).
 - **Outcome:** pending the author's run.
+
+### D56 — Version effect: the symmetric decomposition is the headline; the deep models are decomposed on the test folds only [guide deviation, method, evaluation, NB4]
+- **Request or reason:** the author's two decisions on F40 (2026-12-12).
+- **Decision 1 (author):** the headline training and input effects are the averages of the two orders:
+  training = ½·[S(V1, V0) − S(V0, V0)] + ½·[S(V1, V1) − S(V0, V1)];
+  input = ½·[S(V0, V1) − S(V0, V0)] + ½·[S(V1, V1) − S(V1, V0)].
+  They sum exactly to the total S(V1, V1) − S(V0, V0); the same for V2 against V0. Both one-order versions (training
+  measured with V0 inputs and with V1 inputs; input measured on the V0 model and on the V1 model) and the interaction
+  of F40 (total − training with V0 inputs − input on the V0 model) are reported as well. Applies to the
+  development-fold tables (naives, Ridge, LightGBM when ready) and to the test folds. Guide §12 and F40 updated.
+- **Decision 2 (author):** no development-fold refit of N-HiTS and PatchTST (3.7 GPU-h not justified); their
+  decomposition is deferred to the test folds. The deep test-fold notebook (not built, not run) must save per unit the
+  final weights (the weights it predicts with) and the input pipeline, so predictions with swapped inputs can be made
+  after the run.
+- **Implementation (the agent's):** `tools/nb4_version_effect.py`: `decomposition.csv` columns `training`, `input`
+  (headline, D56), `training_V0_inputs`, `training_B_inputs`, `input_V0_model`, `input_B_model`, `interaction`,
+  `sum_check` (= training + input − total; the tool stops if any |sum_check| ≥ 1e-12). Each symmetric part equals its
+  one-order version measured on V0 plus half the interaction. Outputs are merged per unit, so LightGBM is added when its
+  boosters exist; `--decompose-only` recomputes from `scores.csv`.
+- **Storage estimate for the deep test-fold notebook (for the Colab plan):** per unit the `state_dict` of the selected
+  configuration in float32 (`torch.save`, measured on the development selections): N-HiTS 14.7–19.2 MB (3.68–4.79 M
+  parameters), PatchTST 2.2 MB (0.53 M parameters). Test-fold plan of the D49 projection: 18 groups × 2 levels
+  (buildings, aggregates) × 5 seeds × 5 folds = 900 units → about 11.1 GB (12.4 MB per unit on average, at most 19.2
+  MB). The pipeline (series names, own-version scales, weather z-score means and s.d., configuration, seed, deep.py
+  hash) adds a few kB per unit. Assumes the test refits keep the development fold's selected configurations (as LightGBM,
+  D38 item 7). Google Drive space must be checked before the run; if it is short, the options are the author's (e.g.
+  float16 copies at half the size, whose predictions would not be bit-identical, or weights for fewer seeds).
+- **Amends:** D53 (decomposition definitions: the one-order effects become secondary; deep models: test folds only,
+  instead of "deferred").
+

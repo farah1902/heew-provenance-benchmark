@@ -207,6 +207,10 @@ python -E -P -X utf8 -W ignore tools/nb4_dev_run.py --families ridge >> data/int
 #     predictions exactly), then 2018-2022; resumable; days on 8 threads. Started 2026-12-12 via
 #     data/interim/nb4_folds/chain.sh (V0-V2, then the LightGBM V3 dev fold with nb4_dev_run.py --versions V3, then V3)
 python -E -P -X utf8 -W ignore tools/nb4_fold_run.py --families naive,lgbm --versions V0,V1,V2 >> data/interim/nb4_folds/run.log 2>&1
+#     Run it as a process of its own, not as an agent background task (a session restart kills those; D51): PowerShell
+#     Invoke-CimMethod Win32_Process Create with "powershell -File data/interim/nb4_folds/launch.ps1" (reference copies:
+#     tools/nb4_folds_chain.sh, tools/nb4_folds_launch.ps1; keeps the PC
+#     awake; resumes per unit and seed)
 # 17. D53 version effect on the development fold (swapped inputs, no refit; needs the Ridge models of 15b and the
 #     dev-fold boosters of step 16; units without them are listed as pending)
 python -E -P -X utf8 -W ignore tools/nb4_version_effect.py

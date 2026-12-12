@@ -1,8 +1,12 @@
 """D53: version effect = training effect + input effect, from predictions with swapped inputs (no refit).
 
 For a model trained on version A and fed the inputs of version B, S(A, B) = its score (median over series). For V1 (and
-V2) against V0 (pre-stated, D53): total = S(V1, V1) - S(V0, V0); training = S(V1, V0) - S(V0, V0) (same inputs);
-input = S(V0, V1) - S(V0, V0) (same model); interaction = total - training - input.
+V2) against V0: total = S(V1, V1) - S(V0, V0). Headline (D56, symmetric; sums exactly to the total):
+  training = 1/2 [S(V1, V0) - S(V0, V0)] + 1/2 [S(V1, V1) - S(V0, V1)]
+  input    = 1/2 [S(V0, V1) - S(V0, V0)] + 1/2 [S(V1, V1) - S(V1, V0)]
+Also the one-order versions (D53): training with V0 inputs S(V1, V0) - S(V0, V0), training with V1 inputs
+S(V1, V1) - S(V0, V1), input on the V0 model S(V0, V1) - S(V0, V0), input on the V1 model S(V1, V1) - S(V1, V0), and
+the interaction = total - (training with V0 inputs) - (input on the V0 model), as F40.
 
 Models (the saved fits; nothing is refitted):
   seasonal naives  the fold runner's run JSON (results/nb4_forecast/folds/runs/naive_*_<fold>.json): series names and
@@ -19,9 +23,11 @@ prediction of every unit and seed exactly (float32), else the unit stops with an
 Scoring: tools/nb4_dev_report.py's (src/nb4_scoring.py), headline rows of E^all, E^meas and E^rep (D48: MASE, all
 cells; PV daytime nMAE), guide scale; LightGBM per seed 0-2, then the mean of the medians.
 Development fold only for now ("selection year": 2017 selected the configurations); test folds later from the saved
-models (D51 item 10). Units whose saved model is not there yet are listed as pending.
+models (D51 item 10). Units whose saved model is not there yet are listed as pending. Outputs are merged: the units run now replace their
+earlier rows, the others are kept (so LightGBM can be added when its boosters exist); --decompose-only recomputes the
+decomposition from scores.csv.
 Outputs: results/nb4_forecast/version_effect/<fold>/scores.csv (every S(A, B) and seed), decomposition.csv,
-checks.json; swapped predictions in data/interim/nb4_version_effect/pred/ (git-ignored).
+reproduction.csv, naive_fallback.csv, checks.json; swapped predictions in data/interim/nb4_version_effect/pred/ (git-ignored).
 Run from the repo root: python -E -P -X utf8 -W ignore tools/nb4_version_effect.py [--families naive,ridge,lgbm]
   [--threads 4]
 """
@@ -53,6 +59,8 @@ ap.add_argument("--levels", default="building,aggregate")
 ap.add_argument("--horizons", default="h1,da")
 ap.add_argument("--threads", type=int, default=4)
 ap.add_argument("--out", default=None, help="another output folder (code checks); default results/.../<fold>")
+ap.add_argument("--decompose-only", action="store_true",
+                help="no prediction: recompute decomposition.csv and checks.json from the saved scores.csv")
 args = ap.parse_args()
 
 FOLD, YEAR_EVAL = args.fold, 2017
@@ -200,9 +208,9 @@ def unit_names(fam, k, level, hz, V):
 PREDICT = dict(naive=predict_naive, ridge=predict_ridge, lgbm=predict_lgbm)
 
 # ------------------------------------------------------------------------------------------------------- loop
-rows, checks, pending, fallback = [], [], [], []
+rows, checks, pending, fallback, done_units = [], [], [], [], set()
 T_START = time.perf_counter()
-for k in args.vars.split(","):
+for k in ([] if args.decompose_only else args.vars.split(",")):
     for level in args.levels.split(","):
         E = None
         for fam in args.families.split(","):
@@ -218,6 +226,7 @@ for k in args.vars.split(","):
                 heads = {st: next((s2, m2) for s2t, s2, m2, ro in row_specs(k) if s2t == st and ro == "headline")
                          for st in SETS3}
                 t0 = time.perf_counter()
+                done_units.add((fam, k, level, hz))
                 for A, B in PAIRS:
                     res = PREDICT[fam](k, level, hz, A, B, names_V[B])
                     for (model, seed), (names, P, fb) in res.items():
@@ -249,8 +258,22 @@ for k in args.vars.split(","):
                 print(f"{fam} {k} {level} {hz}: {len(scope)} series in scope, {time.perf_counter() - t0:.0f} s",
                       flush=True)
 
-SC = pd.DataFrame(rows)
+# merge with the saved files: rows of the units run now replace their earlier rows; other units are kept
+FAMILY_OF = lambda m: "naive" if m.startswith("naive") else m          # noqa: E731
+def merge(new, path, cols=("model", "variable", "level", "horizon")):
+    if not path.exists():
+        return new
+    old = pd.read_csv(path)
+    keep = ~old.apply(lambda r: (FAMILY_OF(r["model"]), r["variable"], r["level"], r["horizon"]) in done_units, axis=1)
+    return pd.concat([old[keep], new], ignore_index=True) if len(new) else old[keep]
+SC = merge(pd.DataFrame(rows), OUT / "scores.csv")
+SC = SC.sort_values(["model", "variable", "level", "horizon", "train", "inputs", "set", "seed"],
+                    na_position="first").reset_index(drop=True)
 SC.to_csv(OUT / "scores.csv", index=False)
+CK = merge(pd.DataFrame(checks), OUT / "reproduction.csv")
+CK.to_csv(OUT / "reproduction.csv", index=False)
+FB = merge(pd.DataFrame(fallback), OUT / "naive_fallback.csv")
+FB.to_csv(OUT / "naive_fallback.csv", index=False)
 keys = ["model", "variable", "level", "horizon", "set", "subset", "metric", "scope"]
 S = SC.groupby(keys + ["train", "inputs"]).agg(median=("median", "mean"), median_sd=("median", "std"),
                                                 seeds=("seed", "nunique"), series=("series", "first")).reset_index()
@@ -261,22 +284,33 @@ for kk, g in S.groupby(keys):
     for B in ("V1", "V2"):
         if not all(p in m for p in [("V0", "V0"), (B, B), (B, "V0"), ("V0", B)]):
             continue
-        tot, tr, inp = m[(B, B)] - m[("V0", "V0")], m[(B, "V0")] - m[("V0", "V0")], m[("V0", B)] - m[("V0", "V0")]
-        dec.append(dict(zip(keys, kk), versus=B, label="selection year", series=nser, S_V0_V0=m[("V0", "V0")],
-                        S_B_B=m[(B, B)], S_B_V0=m[(B, "V0")], S_V0_B=m[("V0", B)], total=tot, training=tr,
-                        input=inp, interaction=tot - tr - inp))
+        s00, sbb, sb0, s0b = m[("V0", "V0")], m[(B, B)], m[(B, "V0")], m[("V0", B)]
+        tot = sbb - s00
+        tr0, tr1, in0, in1 = sb0 - s00, sbb - s0b, s0b - s00, sbb - sb0
+        tr, inp = 0.5 * tr0 + 0.5 * tr1, 0.5 * in0 + 0.5 * in1                  # D56 headline
+        dec.append(dict(zip(keys, kk), versus=B, label="selection year", series=nser, S_V0_V0=s00, S_B_B=sbb,
+                        S_B_V0=sb0, S_V0_B=s0b, total=tot, training=tr, input=inp, training_V0_inputs=tr0,
+                        training_B_inputs=tr1, input_V0_model=in0, input_B_model=in1,
+                        interaction=tot - tr0 - in0, sum_check=tr + inp - tot))
 DEC = pd.DataFrame(dec)
+assert not len(DEC) or DEC.sum_check.abs().max() < 1e-12, "D56: training + input must equal the total"
 DEC.to_csv(OUT / "decomposition.csv", index=False)
-CK = pd.DataFrame(checks)
-FB = pd.DataFrame(fallback)
 naive_train = DEC[DEC.model.str.startswith("naive")] if len(DEC) else DEC
-summary = dict(decision="D53", fold=FOLD, label="selection year (2017 selected the configurations)",
+pending_all = sorted(set(f"{f}_{k}_{lv}_{h}" for f in ("naive", "ridge", "lgbm") for k in ("E", "C", "H", "PV")
+                         for lv in ("building", "aggregate") for h in ("h1", "da"))
+                     - set(f"{FAMILY_OF(m)}_{k}_{lv}_{h}" for m, k, lv, h in
+                           SC[["model", "variable", "level", "horizon"]].drop_duplicates().itertuples(index=False)))
+summary = dict(decision="D53, D56", fold=FOLD, label="selection year (2017 selected the configurations)",
                reproduced=f"{int(CK.reproduced.sum())} of {len(CK)}" if len(CK) else "0 of 0",
-               pending=pending, rows=len(DEC),
-               naive_training_effect_max_abs=float(naive_train.training.abs().max()) if len(naive_train) else None,
-               naive_training_effect_nonzero_rows=int((naive_train.training != 0).sum()) if len(naive_train) else None,
+               units_without_scores=pending_all, pending_this_run=pending, rows=len(DEC),
+               sum_check_max_abs=float(DEC.sum_check.abs().max()) if len(DEC) else None,
+               naive_training_V0_inputs_max_abs=float(naive_train.training_V0_inputs.abs().max())
+               if len(naive_train) else None,
+               naive_training_B_inputs_max_abs=float(naive_train.training_B_inputs.abs().max())
+               if len(naive_train) else None,
+               naive_training_headline_max_abs=float(naive_train.training.abs().max()) if len(naive_train) else None,
                naive_fallback_cells_by_inputs=FB.groupby(["train", "inputs"]).fallback_cells.sum().to_dict()
-               if len(FB) else {}, deep_models="deferred (D53 f): no saved weights; refits 3.70 GPU-h > 1 h",
+               if len(FB) else {}, deep_models="development fold: not done (D56: deferred to the test folds; weights saved by the deep test-fold notebook)",
                runtime_s=time.perf_counter() - T_START)
 summary["naive_fallback_cells_by_inputs"] = {f"{a}|{b}": int(v) for (a, b), v in
                                              summary["naive_fallback_cells_by_inputs"].items()}
