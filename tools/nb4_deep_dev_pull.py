@@ -26,7 +26,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--drive", default=None)
 ap.add_argument("--zip", default=None,
                 help="a zip of the Drive folder out/ (drive.google.com download, when Drive for desktop has not synced); "
-                     "extracted to data/interim/nb4_deep_dev/from_zip/ (only out/units/ files accepted), then pulled")
+                     "extracted to data/interim/nb4_deep_dev/from_zip/ (only out/units/ files and out/summary.json "
+                     "accepted), then pulled")
+ap.add_argument("--notebook", default=None,
+                help="the executed notebook downloaded from Colab (with --zip); cleaned of Colab user metadata")
 ap.add_argument("--smoke", action="store_true",
                 help="code check: read data/interim/nb4_deep_dev/out_smoke (CPU, smoke units), write to "
                      "data/interim/nb4_deep_dev/pull_smoke/; copies nothing into results/ or notebooks/")
@@ -46,8 +49,8 @@ elif args.zip:
     shutil.rmtree(root.parent, ignore_errors=True)
     with zipfile.ZipFile(args.zip) as z:
         names = [n for n in z.namelist() if not n.endswith("/")]
-        bad = [n for n in names if not n.startswith("out/units/") or ".." in n or n.count("/") != 2
-               or not n.endswith((".json", ".npz"))]
+        bad = [n for n in names if n != "out/summary.json" and (not n.startswith("out/units/") or ".." in n
+               or n.count("/") != 2 or not n.endswith((".json", ".npz")))]
         assert names and not bad, f"unexpected entries in the zip: {bad[:5]}"
         z.extractall(root)
     src = root / "out"
@@ -81,7 +84,7 @@ for p in sorted((src / "units").glob("*.json")):
                       software=json.dumps(u["versions"], sort_keys=True)))
 if (src / "summary.json").exists():
     shutil.copyfile(src / "summary.json", RES / "summary.json")
-nb = root / "NB4_deep_dev.ipynb"
+nb = Path(args.notebook) if args.notebook else root / "NB4_deep_dev.ipynb"
 if nb.exists() and not args.smoke:
     (REPO / "notebooks" / nb.name).write_bytes(deep.clean_colab_notebook(nb.read_text(encoding="utf-8")).encode("utf-8"))
 
