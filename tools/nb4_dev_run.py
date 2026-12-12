@@ -50,6 +50,8 @@ import injection as inj                                        # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,ridge,lgbm")
 ap.add_argument("--vars", default="E,C,H,PV")
+ap.add_argument("--versions", default="V0,V1,V2",
+                help="training versions; V3 (C-BDG2) for the LightGBM control of D38 item 11 (D51)")
 ap.add_argument("--quick", action="store_true")
 ap.add_argument("--stamp-input-hashes", action="store_true",
                 help="D47: write the input hash into finished units (and LightGBM progress) without running anything")
@@ -60,7 +62,7 @@ args = ap.parse_args()
 
 FAMILIES = args.families.split(",")
 VARS = args.vars.split(",")
-LEVELS, HZ, VERSIONS = ["building", "aggregate"], ["h1", "da"], ["V0", "V1", "V2"]
+LEVELS, HZ, VERSIONS = ["building", "aggregate"], ["h1", "da"], args.versions.split(",")
 N_CONFIGS, ROUNDS, SEEDS, THREADS = 20, 3000, [0, 1, 2], 8
 if args.quick:
     VARS, LEVELS, N_CONFIGS, ROUNDS, SEEDS = ["PV"], ["aggregate"], 2, 50, [0]
