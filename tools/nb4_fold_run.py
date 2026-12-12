@@ -1,5 +1,5 @@
-"""NB4 folds for the frozen designs (D51): seasonal naives (daily, weekly) and LightGBM, refitted per fold with the
-development fold's settings, and every fitted model saved with its feature pipeline.
+"""NB4 folds for the frozen designs (D51, D57): seasonal naives (daily, weekly), LightGBM and Ridge, refitted per fold
+with the development fold's settings, and every fitted model saved with its feature pipeline.
 
 Folds (guide §8, D07): "dev" = train 2014-2016, predict 2017 (a REPRODUCTION of the development refits, the check
 that gates the test folds); "2018" ... "2022" = train 2014 .. Y-1, predict Y. TEST FOLDS ARE RUN ONCE (D08): after
@@ -18,12 +18,18 @@ Per unit (family, variable, level, horizon, version) and fold, with the developm
   LightGBM: the development fold's selected configuration and, per seed 0-2, the development refit's best iteration as
           the number of rounds (D38 item 7: no early stopping, no evaluation-year target is used in training); features
           of D38 item 3 on the fold's own-version scale; 8 threads, deterministic.
+  Ridge (D57): one model per series, the development fold's selected alpha of the D52 grid (logspace(-5, 5, 20));
+          Tao terms on the temperature z-scored over the fold's training years, the version's lags and rolling means
+          (gaps filled by the seasonal naive, inputs only, D06) and their missing-value flags; columns standardised on
+          the series' training rows; the same arithmetic as tools/nb4_dev_run.py (all 20 alphas from one SVD, then the
+          selected column), so the dev fold reproduces the development predictions exactly.
 Saved per unit and fold: predictions (data/interim/nb4_folds/pred/, kW, the evaluation year), LightGBM boosters
-(data/interim/nb4_folds/models/*.txt.gz, LightGBM model text) and the feature pipeline in the run JSON
+(data/interim/nb4_folds/models/*.txt.gz, LightGBM model text), Ridge models (data/interim/nb4_folds/models/ridge_*.npz:
+per series mu, sd, coefficients for every alpha, intercept; own scales; temperature mean and sd) and the feature pipeline in the run JSON
 (results/nb4_forecast/folds/runs/: series names in code order, own-version scales, feature names, categorical column,
 configuration, rounds, parameters, the naive fallback means, input hash, code hashes), so predictions with other inputs
 can be made later without refitting (D53).
-Run from the repo root: python -E -P -X utf8 -W ignore tools/nb4_fold_run.py [--families naive,lgbm]
+Run from the repo root: python -E -P -X utf8 -W ignore tools/nb4_fold_run.py [--families naive,ridge,lgbm]
   [--versions V0,V1,V2] [--folds dev,2018,2019,2020,2021,2022] [--vars E,C,H,PV] [--levels building,aggregate]
 """
 import argparse
@@ -41,9 +47,11 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
-from heew_io import ARCHIVE_SHA256, ENTITIES, YEAR   # noqa: E402
-import forecast as fc                                # noqa: E402
-import injection as inj                              # noqa: E402
+from heew_io import ARCHIVE_SHA256, ENTITIES, NT, YEAR   # noqa: E402
+import deep                                              # noqa: E402  (numpy helpers only: snaive_fill)
+import forecast as fc                                    # noqa: E402
+import injection as inj                                  # noqa: E402
+import nb4_models as nbm                                 # noqa: E402  (D52 Ridge grid, fit, predict)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,lgbm")
@@ -75,7 +83,8 @@ def sha_file(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
 
-CODE = dict(tool=sha_file(Path(__file__)), forecast=sha_file(REPO / "src" / "forecast.py"))
+CODE = dict(tool=sha_file(Path(__file__)), forecast=sha_file(REPO / "src" / "forecast.py"),
+            nb4_models=sha_file(REPO / "src" / "nb4_models.py"), deep=sha_file(REPO / "src" / "deep.py"))
 
 
 class Fold:
@@ -231,6 +240,72 @@ def run_lgbm(F, k, level, hz, V, D, dev, key):
                     design="forecast.design (D38 item 3)"))
 
 
+def run_ridge(F, k, level, hz, V, D, dev):
+    """D57: Ridge per fold, the development fold's selected alpha; arithmetic of tools/nb4_dev_run.py run_ridge."""
+    alphas = nbm.RIDGE_ALPHAS_D52
+    assert len(dev["alphas"]) == len(alphas) and np.allclose(dev["alphas"], alphas), "Ridge dev unit not on the D52 grid"
+    best = int(dev["selected"])
+    n = len(D["rows"])
+    ys = D["x"] / D["own"][:, None]
+    yf, _ = deep.snaive_fill(ys)                                        # D06: inputs only
+    mf = np.where(np.isfinite(ys), 0.0, 1.0)
+    temp = pd.Series(D["w"][:, 0]).interpolate(limit_direction="both").to_numpy()
+    tr = F.TRAIN[:F.NCUT]
+    t_mu, t_sd = np.nanmean(temp[tr]), np.nanstd(temp[tr])
+    temp_z = np.zeros(NT)
+    temp_z[:F.NCUT] = (temp - t_mu) / (t_sd if t_sd > 0 else 1.0)
+    t_sd = float(t_sd if t_sd > 0 else 1.0)
+    nl = len(fc.LAGS_ISSUE) + len(fc.LAGS_TARGET) + len(fc.ROLL)
+    parts = {}
+    for p in ("train", "eval"):
+        tau, lead = F.S[(p, hz)]
+        XL, _ = fc.design(yf, np.arange(n), tau, lead, D["w"], F.CAL, hz)
+        XM, _ = fc.design(mf, np.arange(n), tau, lead, D["w"], F.CAL, hz)
+        XL, XM = XL[:, :nl].reshape(n, len(tau), nl), XM[:, :nl].reshape(n, len(tau), nl)
+        XM = np.where(np.isfinite(XM), XM, 1.0)
+        XL = np.where(np.isfinite(XL), XL, 0.0)
+        base = fc.tao_terms(tau + lead, temp_z)
+        if hz == "da":
+            base = np.column_stack([base, fc.lead_onehot(lead)])
+        parts[p] = (XL, XM, base, tau + lead)
+    XLt, XMt, Bt, tt = parts["train"]
+    XLv, XMv, Bv, tv = parts["eval"]
+    preds = np.full((n, F.NE), np.nan, np.float32)
+    fitted, n_train_rows = [], []
+    t0 = time.perf_counter()
+    for i in range(n):
+        okt = D["ok"][i, tt]
+        X = np.column_stack([Bt[okt], XLt[i][okt], XMt[i][okt]])
+        Xv = np.column_stack([Bv, XLv[i], XMv[i]])
+        mdl = nbm.ridge_fit(X, ys[i, tt][okt], alphas)
+        preds[i, tv - F.T0] = nbm.ridge_predict(mdl, Xv)[:, best]      # (8760, 20) then the selected column, float32
+        fitted.append(mdl)
+        n_train_rows.append(int(okt.sum()))
+    fit_s = time.perf_counter() - t0
+    P = preds * D["own"][:, None]
+    nm = f"ridge_{k}_{level}_{hz}_{V}"
+    if F.fold == "dev":
+        check_dev(nm, D["names"], P)
+    save_pred(f"{nm}_{F.fold}", D["names"], P)
+    M = dict(mu=np.stack([f["mu"] for f in fitted]), sd=np.stack([f["sd"] for f in fitted]),
+             coef=np.stack([f["coef"] for f in fitted]), ym=np.array([f["ym"] for f in fitted]))
+    mp = MODELS / f"{nm}_{F.fold}.npz"
+    np.savez_compressed(mp, names=np.array(D["names"]), own=D["own"], alphas=alphas, selected=best,
+                        temp_mu=float(t_mu), temp_sd=t_sd, **M)
+    h = hashlib.sha256()
+    for a in (M["mu"], M["sd"], M["coef"], M["ym"], D["own"]):
+        h.update(np.ascontiguousarray(a).tobytes())
+    return dict(alphas=alphas.tolist(), selected=best, selected_alpha=float(alphas[best]), fit_s=fit_s,
+                n_columns=int(Bt.shape[1] + 2 * nl), n_train_rows=n_train_rows, model_file=mp.name,
+                model_sha=h.hexdigest()[:16], pipeline=dict(temp_mu=float(t_mu), temp_sd=t_sd, temperature="weather column 0, gaps interpolated "
+                              "(ends: nearest), z-scored on the fold's training years",
+                              columns="Tao terms (forecast.tao_terms; + lead one-hot for da), lags and rolling means "
+                              "(forecast.design, first %d columns) on the seasonal-naive-filled inputs, their "
+                              "missing-value flags" % nl, standardise="per series on its training rows (nb4_models)",
+                              own_scale_rule="mean |y_t - y_{t-168}| over the version's target pairs in the fold's "
+                              "training years", prediction="nb4_models.ridge_predict, all alphas, column 'selected'"))
+
+
 # ------------------------------------------------------------------------------------------------------- loop
 VERSIONS_INFO = dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__)
 T_START = time.perf_counter()
@@ -255,6 +330,8 @@ for fold in FOLDS:
                                         selected=dev.get("selected"),
                                         rounds={int(r["seed"]): int(r["best_iteration"]) for r in dev["refits"]}
                                         if fam == "lgbm" else None)
+                        if fam == "ridge":                              # D57; naive/LightGBM settings unchanged
+                            settings["ridge_alphas"] = "D52: logspace(-5, 5, 20)"
                         h = hashlib.sha256(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()[:16]
                         js = RUNS / f"{key}.json"
                         D = unit_data(F, k, level, V)
@@ -272,6 +349,8 @@ for fold in FOLDS:
                         print(f"{key}: {len(D['names'])} series", flush=True)
                         if fam == "naive":
                             res = run_naive(F, k, level, hz, V, D)
+                        elif fam == "ridge":
+                            res = run_ridge(F, k, level, hz, V, D, dev)
                         else:
                             import lightgbm as lgb
                             VERSIONS_INFO["lightgbm"] = lgb.__version__

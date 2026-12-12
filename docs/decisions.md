@@ -1304,7 +1304,7 @@ Template:
   Python and the user's package paths are set explicitly in `chain.sh` (checked: numpy 1.26.4, pandas 2.2.0,
   lightgbm 4.6.0). The finished units are skipped by their settings and input hashes, as designed.
 - **After the run:** record "test folds spent" for the seasonal naives and LightGBM here and in the guide.
-- **Not frozen here:** Ridge (D52; its test folds wait for the author), N-HiTS and PatchTST (no test fold).
+- **Not frozen here:** Ridge (D52; frozen later by D57 and run in this chain), N-HiTS and PatchTST (no test fold).
 - **Code:** `tools/nb4_fold_run.py`; `tools/nb4_dev_run.py --versions`.
 
 
@@ -1435,4 +1435,40 @@ Template:
   float16 copies at half the size, whose predictions would not be bit-identical, or weights for fewer seeds).
 - **Amends:** D53 (decomposition definitions: the one-order effects become secondary; deep models: test folds only,
   instead of "deferred").
+
+
+### D57 — NB4 test design frozen: Ridge; its test folds run once in the D51 run [method, evaluation, NB4]
+- **Request or reason:** the author's Ridge decisions (2026-12-12), after F39 (D52 grid: 8 of 48 selections at the
+  flat lower edge).
+- **Decision 1 (author): NB4 test design frozen: Ridge.** The D52 α grid (20 values log-spaced, 1e-5 to 1e5); the
+  selections of the rerun development fold (F39, `results/nb4_forecast/dev/runs/ridge_*.json`); one model per series;
+  the series universe per fold (D43); targets and scoring sets as for LightGBM. The 8 lower-edge selections (α = 1e-5)
+  stay: the selection score is flat there (F39).
+- **Decision 2 (author):** the Ridge test folds 2018–2022 run once, for V0, V1 and V2, saving every fitted model and
+  its feature pipeline for the swapped-input predictions (D53, D56). After the run: "test folds spent" for Ridge.
+- **The agent's choice (the author left it open): queued in the same resumable run, not alongside.** The machine has
+  4 cores (8 logical processors) and LightGBM runs 8 threads, so every logical processor is already busy; a second
+  process, even at low priority, would take processor time, memory bandwidth and memory (about 4 GB of 16 GB free during
+  the LightGBM fits) from it, and a slowdown of no more than about 5 % could not be ensured. Step 1 of the chain becomes
+  `--families naive,ridge,lgbm --versions V0,V1,V2`; within each fold the order is naive, Ridge, LightGBM. Ridge thus
+  finishes with the V0–V2 test folds of the other two families, before the LightGBM V3 steps.
+- **Implementation (`tools/nb4_fold_run.py`, `run_ridge`):** the arithmetic of the development run
+  (`tools/nb4_dev_run.py`): inputs filled by the seasonal naive (D06) with missing-value flags, Tao terms on the
+  temperature z-scored over the fold's training years, own-version scale on the fold's training years; per series,
+  columns standardised on its training rows, all 20 α from one SVD (`src/nb4_models.py`) and the selected column kept,
+  so the development fold can be reproduced bit for bit. Saved per unit and fold: predictions
+  (`data/interim/nb4_folds/pred/ridge_*.npz`), the model (`data/interim/nb4_folds/models/ridge_*_<fold>.npz`: per series
+  mean, s.d., coefficients for every α, intercept; own scales; temperature mean and s.d.; the selected index) and the
+  pipeline in the run file (`results/nb4_forecast/folds/runs/ridge_*.json`, with a hash of the model arrays). The
+  settings of the naive and LightGBM units are unchanged (checked: the new code skips all 48 finished naive units and
+  the finished LightGBM units by their hashes).
+- **Gate (as D51 item 11):** the Ridge development fold must reproduce the D52 development predictions exactly, else
+  the run stops before any test year. Checked before the relaunch on all 24 aggregate units and on Heat buildings
+  h = 1 V0 (44 series): all exact (float32 equality).
+- **Relaunch:** the running chain was stopped (its Python process, by PID) right after the unit
+  `lgbm_E_building_da_V2_dev` had finished and been saved, so no fit was lost, and relaunched with the new step 1 (same
+  launcher, WMI). Time added: about 13 h (development Ridge run 4,115 s, scaled by the training years of the five test
+  folds); `tools/nb4_folds_progress.py` counts Ridge.
+- **Not frozen:** N-HiTS and PatchTST (no test fold; D55 budget check pending).
+- **Amends:** D51 ("Not frozen here: Ridge" no longer holds; the chain's step 1).
 

@@ -685,3 +685,20 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   writing: 69 of 688 units (naives 48/288, LightGBM V0–V2 21/288, LightGBM V3 0/112 incl. its search); about 125 h
   left (an estimate; fold-run fit times are 0.86–1.95 × the development refit times). LightGBM in the F40
   decomposition waits for the remaining 27 development-fold units (about 6 h).
+
+## 2026-12-12 (later) — D57: Ridge frozen; Ridge test folds queued in the D51 run
+
+- **D57 (author):** NB4 test design frozen for Ridge (D52 grid, selections of the rerun development fold, per-series
+  models, universe per fold; the 8 lower-edge selections stay). Ridge test folds 2018–2022 run once for V0–V2, every
+  model and its pipeline saved.
+- **Choice (the agent's): queued in the same run.** 4 cores / 8 logical processors, all busy with LightGBM's 8
+  threads; a parallel process could not be kept under about 5 % slowdown.
+- **Code:** `run_ridge` in `tools/nb4_fold_run.py` (development arithmetic; all 20 α from one SVD, selected column;
+  models in `data/interim/nb4_folds/models/ridge_*.npz`). Checks before the relaunch: the new code skips all finished
+  naive and LightGBM units (settings hashes unchanged); Ridge development fold reproduced exactly on the 24 aggregate
+  units and Heat buildings h = 1 V0 (65 s, as the development run's 66 s). A first test stopped on a duplicate key in the
+  run file (the prediction had already matched); fixed.
+- **Relaunch:** the chain's Python was stopped right after `lgbm_E_building_da_V2_dev` finished (13:07 local; the next,
+  5-series aggregate unit had just started and is redone, seconds); relaunched 13:08 through WMI with step 1 = naive,
+  Ridge, LightGBM V0–V2 (`chain.sh`; reference copy `tools/nb4_folds_chain.sh`; time stamps now local without "Z").
+  `tools/nb4_folds_progress.py` counts Ridge: 95 of 976 units at 13:10; about 127 h left (an estimate).
