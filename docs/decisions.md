@@ -69,6 +69,8 @@ Template:
   2018–2022 with training on 2014 to Y−1.
 - **Alternatives considered:** a single test year. Rejected: filled Electricity cells concentrate in 2021–2022 while
   PV and Cooling filled cells are mostly earlier (audit §5.3), so one year would hide part of the effect.
+- **Superseded (test folds) by D58 (2026-12-12):** two test folds, A (train 2014–2017, test 2018–2019) and B (train
+  2014–2019, test 2020–2022), scored per fold and per test year; the development fold is unchanged.
 
 ### D08 — Test folds and test seeds are run once [evaluation, P1]
 - **Request or reason:** playbook rule 4; guide §8 and §11.
@@ -1471,4 +1473,70 @@ Template:
   folds); `tools/nb4_folds_progress.py` counts Ridge.
 - **Not frozen:** N-HiTS and PatchTST (no test fold; D55 budget check pending).
 - **Amends:** D51 ("Not frozen here: Ridge" no longer holds; the chain's step 1).
+
+
+### D58 — Compute cut before any test score: two test folds (A, B), a light LightGBM V3 control, LightGBM seeds 0–1 [guide deviation, method, evaluation, compute, NB4]
+- **Request or reason:** the author's compute cut (2026-12-12), made before any test score was seen. Reason: compute
+  only (five yearly refits ≈ 30 training-years per unit, two folds ≈ 10).
+- **Item 0 (stop; no test score seen):** the D51/D57 run was stopped at a unit boundary, 13:30:08 local, right after
+  `ridge_C_building_da_V0_dev`; it was still in the development fold. Checked: no NB4 test-year prediction, model, run
+  file or score exists for any model (naive, Ridge, LightGBM, deep): every file under `data/interim/nb4_folds/` and
+  `results/nb4_forecast/folds/` is of the development fold (`_dev`), a search of `data/interim/` and `results/` for files
+  of a 2018–2022 fold found none (NB3's test seeds are a different, earlier experiment), and the run log holds fit times
+  and round counts only (no score; no line "== fold 2018"). Nothing had to be deleted. While the code was changed, the
+  Ridge development fold ran alone (`--folds dev`; 13:30–14:01; all 48 Ridge units reproduced exactly).
+- **Item 1 (author): two test folds instead of five [guide deviation; supersedes the yearly test folds of D07].** Fold
+  A: train 2014–2017, test 2018–2019. Fold B: train 2014–2019, test 2020–2022. Development fold unchanged (train
+  2014–2016, validate 2017); selected configurations unchanged; LightGBM refits use the development best iteration
+  (3,000-round cap). Universe per fold: D43 on the fold's training years (`tools/nb4_universe.py`, folds "A" and "B";
+  checked identical to the yearly folds with the same training years, 2018 and 2020; the existing rows unchanged).
+  Scores per fold and per test year (2018, …, 2022). Every version gets the same folds. For every model: naives,
+  Ridge, LightGBM, N-HiTS and PatchTST (the deep test-fold notebook, not built yet, uses A and B). Guide §8 and §17
+  and D07 updated (guide v1.16).
+- **Item 2 (author): LightGBM V3 control, light version [guide deviation].** No search: V3 reuses V1's selected
+  configuration per (variable, level, horizon); seed 0 only; folds A and B; results labelled "control: V1
+  configuration, one seed". The agent's reading of "the development best iteration" for V3, which has no search: one
+  development refit with V1's configuration and seed 0, with early stopping on V3's own 2017 targets, as every other
+  refit (`tools/nb4_dev_run.py --config-from V1 --seeds 0`); its best iteration is the number of rounds in A and B. The
+  development-fold reproduction check runs for V3 as for every unit. Checked on the PV aggregates (configuration 7 =
+  V1's; 772 and 620 rounds).
+- **Item 3 (author's rule; the outcome): LightGBM V0–V2 seeds 0–1.** Projection of all remaining CPU work
+  (`tools/nb4_folds_progress.py`, 14:00 local), as a range: lower = every LightGBM fit at its development refit time
+  (the machine running nothing else; `--alone`); upper = the fits measured in the fold run, some of which ran alongside
+  other jobs and took 1.5–2.3 × the development time.
+  - With seeds 0–2: 43.2–57.0 h, above 36 h, so seeds 0–1, as the rule says.
+  - With seeds 0–1 (CPU hours left, lower–upper): LightGBM V0–V2 23.3–31.7; Ridge 3.3; naives < 0.1; LightGBM V3
+    control 4.7–5.9; all 31.3–40.9 h. The run has the machine to itself, so the lower end is the more likely; the
+    upper end is above 36 h. Recorded; the rule gives no further cut.
+  - Ridge and the naives: no change (deterministic).
+  - Deep test folds (`tools/nb4_deep_projection.py`, plan d58; Colab T4; 5 seeds; N-HiTS h = 1 and day-ahead,
+    PatchTST day-ahead; Electricity and Cooling; buildings and aggregates; V0–V2): **8.91 GPU-h** at 1,000 steps (the
+    yearly folds: 21.38): N-HiTS h = 1 2.62, N-HiTS day-ahead 1.70, PatchTST day-ahead 4.59. If D55 moves N-HiTS to
+    3,000 steps: 16.56 (an upper bound: N-HiTS cost a × 3, a includes fixed costs). The development-fold projection of
+    the same model was 16.13 against 15.82 measured.
+  - Deep weight storage (D56): 18 groups × 2 levels × 5 seeds × 2 folds = 360 units × 12.4 MB ≈ 4.5 GB (was 11.1 GB).
+- **Item 4 (kept, discarded):** kept: every development refit and saved model (`data/interim/nb4_dev/`), every
+  development-fold reproduction of the fold run (48 naive, 48 Ridge, 24 LightGBM units finished, and the seeds saved
+  in unfinished ones; all exact), the boosters and Ridge models of the development fold, the yearly-fold rows of the
+  universe files and the yearly plans of the deep projection (cited in results_summary). Seed-2 development-fold
+  reproductions (22 LightGBM units) are kept but no longer needed for the test folds. Discarded: nothing (no test-year
+  file existed). Removed from the code: the yearly test folds of `tools/nb4_fold_run.py` (folds dev, A, B only).
+- **Implementation:** `tools/nb4_fold_run.py` (folds dev, A, B; `--seeds`; the development fold keeps the D51 settings,
+  so finished units are skipped by their hash, and a development unit finished with more seeds is kept; A and B:
+  design "D58", evaluation years in the settings; predictions over the fold's test years); `tools/nb4_universe.py`
+  (folds A, B; E^del counts per test year); `tools/nb4_dev_run.py` (`--config-from`, `--seeds`, `--levels`; the other
+  units unchanged: dry run "keep" for all 144); `tools/nb4_deep_projection.py` (plans d58, d58_nhits3000; old plans
+  unchanged); `tools/nb4_folds_progress.py` (D58 unit counts, projection per family, `--alone`);
+  `tools/nb4_version_effect.py` (LightGBM seeds 0–1 for every unit). Checks: fold A spans 17,520 test hours, B 26,304
+  (every test hour once, asserted); finished development units skipped with seeds 0–2 and with 0–1; LightGBM
+  development reproduction exact with the new code (Heat buildings h = 1 and day-ahead V0, seeds 0–1).
+- **Relaunch:** 14:02:34 local, detached (WMI launcher), chain: (1) naives, Ridge, LightGBM V0–V2 (seeds 0–1): the
+  development fold of every unit, then A, then B; (2) the V3 control refits; (3) V3: development check, A, B
+  (`data/interim/nb4_folds/chain.sh`; reference copy `tools/nb4_folds_chain.sh`).
+- **Process note:** two of the agent's test commands started real development-fold work (13:42–14:02, alongside the
+  Ridge run): LightGBM Heat buildings V0 (both horizons, seeds 0–1) and seed 0 of Heat buildings h = 1 V1, all exact
+  reproductions and valid under D58; they are kept.
+- **After the run:** "test folds spent" for naives, Ridge and LightGBM (D08), here and in the guide.
+- **Amends:** D07 (test folds), D51 (folds; seeds 0–1; the V3 step), D53/D56 (the test-fold decomposition uses A and B;
+  LightGBM seeds 0–1), D56 (storage estimate), D57 (folds).
 

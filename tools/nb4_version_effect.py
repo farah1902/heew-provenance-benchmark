@@ -21,7 +21,7 @@ Series: those of A present in B's unit; the decomposition uses scope V0V1V2 (ser
 model), so the four scores of an effect share their series. Check (D53 d): S(A, A) from this code reproduces the saved
 prediction of every unit and seed exactly (float32), else the unit stops with an error.
 Scoring: tools/nb4_dev_report.py's (src/nb4_scoring.py), headline rows of E^all, E^meas and E^rep (D48: MASE, all
-cells; PV daytime nMAE), guide scale; LightGBM per seed 0-2, then the mean of the medians.
+cells; PV daytime nMAE), guide scale; LightGBM per seed 0-1 (D58), then the mean of the medians.
 Development fold only for now ("selection year": 2017 selected the configurations); test folds later from the saved
 models (D51 item 10). Units whose saved model is not there yet are listed as pending. Outputs are merged: the units run now replace their
 earlier rows, the others are kept (so LightGBM can be added when its boosters exist); --decompose-only recomputes the
@@ -64,7 +64,8 @@ ap.add_argument("--decompose-only", action="store_true",
 args = ap.parse_args()
 
 FOLD, YEAR_EVAL = args.fold, 2017
-VERSIONS, SEEDS = ["V0", "V1", "V2"], [0, 1, 2]
+VERSIONS, SEEDS = ["V0", "V1", "V2"], [0, 1]          # LightGBM seeds 0-1: the D58 test design (units run after
+                                                        # D58 have no seed-2 refit); scores = mean of the seed medians
 PAIRS = [("V0", "V0"), ("V1", "V1"), ("V2", "V2"), ("V1", "V0"), ("V2", "V0"), ("V0", "V1"), ("V0", "V2")]
 SETS3 = ["E_all", "E_meas", "E_rep"]
 TRAIN = (YEAR >= 2014) & (YEAR <= YEAR_EVAL - 1)

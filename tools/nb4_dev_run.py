@@ -27,6 +27,10 @@ Run from the repo root: python -E -P -X utf8 tools/nb4_dev_run.py [--families na
 [--stamp-input-hashes] (writes the input hash into finished units that lack one, from the current version files,
 and runs nothing; used once, before the D47 rebuild, on the files the units were run on)
 (--quick: PV aggregate, 2 configurations, 50 rounds, seed 0, into data/interim/nb4_dev_quick/; a code check.)
+D58 LightGBM V3 control ("control: V1 configuration, one seed"): --families lgbm --versions V3 --config-from V1
+--seeds 0: no search; the configuration selected for V1 of the same variable, level and horizon; one refit (seed 0)
+on all series with early stopping on the version's own 2017 targets, as every other refit; its best iteration is the
+number of rounds of the V3 test-fold refits (tools/nb4_fold_run.py).
 """
 import argparse
 import hashlib
@@ -51,9 +55,13 @@ import nb4_models as nbm                                       # noqa: E402  (D5
 ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,ridge,lgbm")
 ap.add_argument("--vars", default="E,C,H,PV")
+ap.add_argument("--levels", default="building,aggregate")
 ap.add_argument("--versions", default="V0,V1,V2",
                 help="training versions; V3 (C-BDG2) for the LightGBM control of D38 item 11 (D51)")
 ap.add_argument("--quick", action="store_true")
+ap.add_argument("--config-from", default=None,
+                help="D58: LightGBM without search, using the configuration selected for this version (e.g. V1)")
+ap.add_argument("--seeds", default="0,1,2", help="LightGBM refit seeds (D58 V3 control: 0)")
 ap.add_argument("--stamp-input-hashes", action="store_true",
                 help="D47: write the input hash into finished units (and LightGBM progress) without running anything")
 ap.add_argument("--dry-run", action="store_true",
@@ -63,8 +71,9 @@ args = ap.parse_args()
 
 FAMILIES = args.families.split(",")
 VARS = args.vars.split(",")
-LEVELS, HZ, VERSIONS = ["building", "aggregate"], ["h1", "da"], args.versions.split(",")
-N_CONFIGS, ROUNDS, SEEDS, THREADS = 20, 3000, [0, 1, 2], 8
+LEVELS, HZ, VERSIONS = args.levels.split(","), ["h1", "da"], args.versions.split(",")
+N_CONFIGS, ROUNDS, SEEDS, THREADS = 20, 3000, [int(s) for s in args.seeds.split(",")], 8
+CONFIG_FROM = args.config_from
 if args.quick:
     VARS, LEVELS, N_CONFIGS, ROUNDS, SEEDS = ["PV"], ["aggregate"], 2, 50, [0]
 WORK = REPO / "data" / "interim" / ("nb4_dev_quick" if args.quick else "nb4_dev")
@@ -275,7 +284,11 @@ def run_lgbm(k, level, hz, V, D, key):
     n_all = len(D["rows"])
     sub_idx = np.array([i for i, nm in enumerate(D["names"]) if nm in set(D["sub"])])
     okv = D["ok"][:, T17:]
-    if len(prog["search"]) < N_CONFIGS:
+    if CONFIG_FROM:                                                     # D58: no search, the CONFIG_FROM selection
+        src = json.loads((RUNS / f"{key_of('lgbm', k, level, hz, CONFIG_FROM)}.json").read_text(encoding="utf-8"))
+        best = int(src["selected"])
+        assert src["configs"][best] == json.loads(json.dumps(CONFIGS[best], default=float)), "configuration list differs"
+    elif len(prog["search"]) < N_CONFIGS:
         t1 = time.perf_counter()
         dtr, dva, va = build(sub_idx)
         build_s = time.perf_counter() - t1
@@ -290,8 +303,9 @@ def run_lgbm(k, level, hz, V, D, key):
             prog_path.write_text(json.dumps(prog, indent=1))
             print(f"  {key} config {i}: {m:.4f} it {bst.best_iteration} {rt:.0f} s", flush=True)
         del dtr, dva, va
-    S = pd.DataFrame([dict(config=int(c), **v) for c, v in prog["search"].items()]).sort_values("config")
-    best = int(S.loc[S.own_val_MASE.idxmin(), "config"])
+    if not CONFIG_FROM:
+        S = pd.DataFrame([dict(config=int(c), **v) for c, v in prog["search"].items()]).sort_values("config")
+        best = int(S.loc[S.own_val_MASE.idxmin(), "config"])
     if len(prog["refits"]) < len(SEEDS):
         t1 = time.perf_counter()
         dtr, dva, va = build(np.arange(n_all))
@@ -307,8 +321,12 @@ def run_lgbm(k, level, hz, V, D, key):
                                           build_s=build_s, at_round_cap=bool(bst.best_iteration >= ROUNDS - 100))
             prog_path.write_text(json.dumps(prog, indent=1))
             print(f"  {key} refit seed {s}: {m:.4f} it {bst.best_iteration} {rt:.0f} s", flush=True)
-    return dict(configs=CONFIGS, search=S.to_dict("records"), selected=best,
-                refits=[dict(seed=int(s), **v) for s, v in prog["refits"].items()])
+    out = dict(configs=CONFIGS, search=[] if CONFIG_FROM else S.to_dict("records"), selected=best,
+               refits=[dict(seed=int(s), **v) for s, v in prog["refits"].items()])
+    if CONFIG_FROM:
+        out.update(config_from=CONFIG_FROM, label=f"control: {CONFIG_FROM} configuration, one seed" if len(SEEDS) == 1
+                   else f"control: {CONFIG_FROM} configuration")
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- loop
@@ -326,6 +344,8 @@ for fam in FAMILIES:
                                     archive=ARCHIVE_SHA256[:16])
                     if fam == "ridge":                                  # D52: the widened grid reruns Ridge only
                         settings["ridge_alphas"] = "D52: logspace(-5, 5, 20)"
+                    if fam == "lgbm" and CONFIG_FROM:                   # D58 V3 control; other units unchanged
+                        settings.update(config_from=CONFIG_FROM, configs=0, design="D58 control")
                     h = settings_hash(settings)
                     js = RUNS / f"{key}.json"
                     old = json.loads(js.read_text()) if js.exists() else {}

@@ -1606,3 +1606,38 @@ version effect is the input effect. Buildings, Electricity, Cooling, Heat:
   −0.191, input −0.180 and −0.181 (headline); day-ahead total −0.028 and −0.029, training −0.015, input −0.013 and
   −0.014 (headline).
 - Per model × variable × horizon × set: `decomposition.csv`.
+
+## NB4 — D58 compute cut: test folds A and B, projections (before any test score)
+
+Sources: `results/nb4_forecast/universe_counts.csv` (folds A, B; `tools/nb4_universe.py`, 2026-12-12),
+`results/nb4_forecast/deep_timing/projection_d49.json` (plans d58, d58_nhits3000; `tools/nb4_deep_projection.py`),
+`tools/nb4_folds_progress.py` (printed 2026-12-12 14:00 local; reads the run files; an estimate). Decision D58.
+
+**Test folds:** A = train 2014–2017, test 2018–2019 (17,520 hours); B = train 2014–2019, test 2020–2022 (26,304).
+Universe (buildings, D43): A = the yearly fold 2018's, B = 2020's (same training years; checked identical):
+
+| variable | A | B |
+|---|---|---|
+| Electricity | 143 | 146 |
+| Cooling | 100 | 102 |
+| Heat | 64 | 65 |
+| PV | 46 | 46 |
+
+Present in V0 (Cooling, Heat): A 89 and 44, B 91 and 45; every other version and variable: the whole universe.
+
+**CPU hours left at the relaunch (8 threads; LightGBM V0–V2 seeds 0–1):** lower = fits at the development refit times
+(machine running nothing else); upper = fits as measured in the fold run (some alongside other jobs, 1.5–2.3 × slower).
+
+| family | lower | upper |
+|---|---|---|
+| LightGBM V0–V2 | 23.3 | 31.7 |
+| Ridge | 3.3 | 3.3 |
+| naives | < 0.1 | < 0.1 |
+| LightGBM V3 control | 4.7 | 5.9 |
+| all | 31.3 | 40.9 |
+
+With seeds 0–2 it would have been 43.2–57.0 h (above the author's 36 h, so seeds 0–1, D58 item 3).
+
+**Deep test folds (GPU-hours, Colab T4; 5 seeds; Electricity and Cooling, buildings and aggregates, V0–V2):** 8.91 at
+1,000 steps (N-HiTS h = 1 2.62, N-HiTS day-ahead 1.70, PatchTST day-ahead 4.59); the yearly folds were 21.38. With
+N-HiTS at 3,000 steps (D55 pending): 16.56 (upper bound). Weight storage (D56): 360 units, about 4.5 GB.

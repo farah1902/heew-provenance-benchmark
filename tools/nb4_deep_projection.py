@@ -12,6 +12,10 @@ Plans (per variable E, C x version V0, V1, V2):
              each with a 2017 prediction; aggregates, no search: 5 refits with the building configuration (D49 item 2).
              Test folds 2018-2022: 5 seeds x (a + predict(n_fold)), buildings and aggregates.
   d49_10cfg  the same with 10 search configurations (the effect asked for in D49 item 4).
+  d58        D58 test folds: A (train 2014-2017, predict 2018-2019) and B (train 2014-2019, predict 2020-2022),
+             5 seeds x (a + evaluation years x predict(n_fold)) (the prediction is timed for one year); development
+             as d49 (done: 15.82 GPU-h measured).
+  d58_nhits3000  d58 with N-HiTS at 3,000 steps (D55 pending): N-HiTS a x 3 (an upper bound: a includes fixed costs).
 Outputs: results/nb4_forecast/deep_timing/projection_d49.csv, projection_d49.json, timing_budget.csv.
 Run from the repo root: python -E -P -X utf8 tools/nb4_deep_projection.py
 """
@@ -29,7 +33,9 @@ RES = REPO / "results" / "nb4_forecast" / "deep_timing"
 F = pd.read_csv(RES / "timing_fits.csv").set_index(["model", "horizon"])
 U = pd.read_csv(REPO / "results" / "nb4_forecast" / "universe_counts.csv", dtype={"fold": str})
 SUB_EFF = {"E": 42, "C": 28}                                     # D44 effective building subsets (dev fold)
-PLANS = {"d49": dict(configs=20), "d49_10cfg": dict(configs=10)}
+PLANS = {"d49": dict(configs=20), "d49_10cfg": dict(configs=10), "d58": dict(configs=20, folds="AB", nhits=1),
+         "d58_nhits3000": dict(configs=20, folds="AB", nhits=3)}
+FOLDS_D58 = (("A", 2), ("B", 3))                                 # D58: test fold, evaluation years
 SCOPE = [("NHITS", "h1"), ("NHITS", "da"), ("PatchTST", "da")]   # D49 item 1
 SEEDS, TEST_YEARS, LIMIT_H = 5, range(2018, 2023), 35.0
 
@@ -59,7 +65,11 @@ for plan, spec in PLANS.items():
                     else:
                         search = 0.0                              # D49 item 2: no aggregate search
                     refit = SEEDS * (fit(n_dev) + pred(n_dev))
-                    test = sum(SEEDS * (a_train + pred(n_present(str(y), k, lvl, V))) for y in TEST_YEARS)
+                    if spec.get("folds") == "AB":                 # D58
+                        a_m = a_train * (spec["nhits"] if m == "NHITS" else 1)
+                        test = sum(SEEDS * (a_m + ey * pred(n_present(fd, k, lvl, V))) for fd, ey in FOLDS_D58)
+                    else:
+                        test = sum(SEEDS * (a_train + pred(n_present(str(y), k, lvl, V))) for y in TEST_YEARS)
                     rows.append(dict(plan=plan, model=m, horizon=hz, variable=k, level=lvl, version=V, n_dev=n_dev,
                                      search_fits=spec["configs"] if lvl == "building" else 0, refits=SEEDS,
                                      dev_search_h=search / 3600, dev_refit_h=refit / 3600,

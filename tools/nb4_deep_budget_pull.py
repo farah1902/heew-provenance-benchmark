@@ -63,7 +63,7 @@ elif args.zip:
         z.extractall(root)
     src = root / "out_budget"
 else:
-    roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path("C:/Users/Dell/My Drive")]
+    roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path.home() / "My Drive"]
     root = next(r / "heew-nb4-deep-dev" for r in roots if (r / "heew-nb4-deep-dev" / "out_budget" / "units").exists())
     src = root / "out_budget"
 

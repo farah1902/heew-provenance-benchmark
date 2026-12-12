@@ -38,7 +38,7 @@ if args.smoke:
     src = LOCAL / "out_smoke"
     res = LOCAL / "out_smoke_projection"
 else:
-    roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path("C:/Users/Dell/My Drive")]
+    roots = [Path(args.drive)] if args.drive else [Path("G:/My Drive"), Path.home() / "My Drive"]
     root = next(r / "heew-nb4-deep" for r in roots if (r / "heew-nb4-deep" / "out" / "summary.json").exists())
     src = root / "out"
     res = RES

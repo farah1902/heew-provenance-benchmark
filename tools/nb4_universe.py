@@ -13,6 +13,10 @@ D48: the evaluation (MASE) scale of every universe series per fold, from the fol
 M = 1 pairs; EX columns: valid raw pairs, D47 e; aggregates: Magg = 1 pairs of the non-EX members' raw sum). A series
 whose scale is 0 (every training pair equal) is left out of MASE and counted; so is one without a pair.
 Also the year range of the positive valid raw readings of every EX column (F35).
+Folds (D58): "dev" (train 2014-2016, evaluate 2017), the test folds "A" (train 2014-2017, evaluate 2018-2019) and "B"
+(train 2014-2019, evaluate 2020-2022). The yearly folds "2018" ... "2022" of D07/D43 (train 2014 .. Y-1) are kept as
+rows (superseded for the runs by A and B; their counts are cited in results_summary). E^del counts are per evaluation
+year, for A and B with the fold's universe.
 Run from the repo root: python -E -P -X utf8 tools/nb4_universe.py   (about 1 min)
 Writes results/nb4_forecast/universe_counts.csv, universe_series.csv.gz, guide_count_check.csv,
 edel_split_counts.csv, eval_scale_status.csv, ex_column_positive_years.csv and universe_summary.json.
@@ -34,7 +38,8 @@ import versions as vs                                           # noqa: E402
 OUT = REPO / "results" / "nb4_forecast"
 AGG = {"E": ["Total", "CN01", "CN02", "CN03", "CN04"], "C": ["Total", "CN01", "CN02", "CN03", "CN04"],
        "H": ["CN03", "Total"], "PV": ["CN03"]}
-FOLDS = {"dev": (2014, 2016, 2017), **{str(y): (2014, y - 1, y) for y in range(2018, 2023)}}
+FOLDS = {"dev": (2014, 2016, (2017,)), **{str(y): (2014, y - 1, (y,)) for y in range(2018, 2023)},
+         "A": (2014, 2017, (2018, 2019)), "B": (2014, 2019, (2020, 2021, 2022))}          # D58: A, B
 VERS = ["V0", "V1", "V2", "V3"]
 N_AGG = 5
 raw = load_energy("raw")
@@ -98,9 +103,9 @@ for k in AGG:
                             max_raw=float(np.nanmax(np.where(v[i], rb[i], np.nan))) if v[i].any() else np.nan,
                             q75_valid_raw=float(np.quantile(rb[i][v[i]], 0.75)) if v[i].any() else np.nan,
                             **{f"positive_hours_{y}": int((pos_raw[i] & (YEAR == y)).sum()) for y in YEARS}))
-    for fold, (y0, y1, ye) in FOLDS.items():
+    for fold, (y0, y1, eys) in FOLDS.items():
         tr = (YEAR >= y0) & (YEAR <= y1)
-        ev = YEAR == ye
+        ye = eys[0] if len(eys) == 1 else f"{eys[0]}-{eys[-1]}"
         uni = (pos_raw & tr).any(1)
         pres = {V: (ok[V][N_AGG:] & tr).any(1) & uni for V in VERS}
         rows.append(dict(fold=fold, train_years=f"{y0}-{y1}", eval_year=ye, variable=k, level="building",
@@ -136,26 +141,28 @@ for k in AGG:
         for j, a in enumerate(names):
             series_rows.append(dict(fold=fold, variable=k, level="aggregate", series=a, ex=False,
                                     **{f"in_{V}": bool(apres[V][j]) for V in VERS}))
-        # E^del split in the evaluation year (truth = valid raw reading)
-        col = del4 & ev[None, :] & v & ex_b[:, None]
-        cell = del4 & ev[None, :] & v & ~ex_b[:, None]
-        edel_rows.append(dict(fold=fold, eval_year=ye, variable=k,
-                              del_col_cells=int(col.sum()), del_col_buildings=int(col.any(1).sum()),
-                              del_col_cells_in_universe=int((col & uni[:, None]).sum()),
-                              del_col_buildings_in_universe=int((col & uni[:, None]).any(1).sum()),
-                              del_col_cells_in_universe_zero=int((col & uni[:, None] & (rb == 0)).sum()),
-                              del_col_cells_in_universe_positive=int((col & uni[:, None] & (rb > 0)).sum()),
-                              del_col_buildings_in_universe_positive=int((col & uni[:, None] & (rb > 0)).any(1).sum()),
-                              del_col_buildings_in_universe_all_zero=int(
-                                  ((col & uni[:, None]).any(1) & ~(col & uni[:, None] & (rb != 0)).any(1)).sum()),
-                              del_col_max_in_universe=float(np.nanmax(np.where(col & uni[:, None], rb, np.nan)))
-                              if (col & uni[:, None]).any() else np.nan,
-                              del_cell_cells=int(cell.sum()), del_cell_buildings=int(cell.any(1).sum()),
-                              del_cell_in_universe=int((cell & uni[:, None]).sum()),
-                              del_cell_buildings_in_universe=int((cell & uni[:, None]).any(1).sum()),
-                              del_cell_in_universe_zero=int((cell & uni[:, None] & (rb == 0)).sum()),
-                              **{f"ex_columns_with_value_{V}": int((ok[V][N_AGG:][ex_b] & ev).any(1).sum())
-                                 for V in VERS}))
+        # E^del split per evaluation year (truth = valid raw reading)
+        for ye1 in eys:
+            ev = YEAR == ye1
+            col = del4 & ev[None, :] & v & ex_b[:, None]
+            cell = del4 & ev[None, :] & v & ~ex_b[:, None]
+            edel_rows.append(dict(fold=fold, eval_year=ye1, variable=k,
+                                  del_col_cells=int(col.sum()), del_col_buildings=int(col.any(1).sum()),
+                                  del_col_cells_in_universe=int((col & uni[:, None]).sum()),
+                                  del_col_buildings_in_universe=int((col & uni[:, None]).any(1).sum()),
+                                  del_col_cells_in_universe_zero=int((col & uni[:, None] & (rb == 0)).sum()),
+                                  del_col_cells_in_universe_positive=int((col & uni[:, None] & (rb > 0)).sum()),
+                                  del_col_buildings_in_universe_positive=int((col & uni[:, None] & (rb > 0)).any(1).sum()),
+                                  del_col_buildings_in_universe_all_zero=int(
+                                      ((col & uni[:, None]).any(1) & ~(col & uni[:, None] & (rb != 0)).any(1)).sum()),
+                                  del_col_max_in_universe=float(np.nanmax(np.where(col & uni[:, None], rb, np.nan)))
+                                  if (col & uni[:, None]).any() else np.nan,
+                                  del_cell_cells=int(cell.sum()), del_cell_buildings=int(cell.any(1).sum()),
+                                  del_cell_in_universe=int((cell & uni[:, None]).sum()),
+                                  del_cell_buildings_in_universe=int((cell & uni[:, None]).any(1).sum()),
+                                  del_cell_in_universe_zero=int((cell & uni[:, None] & (rb == 0)).sum()),
+                                  **{f"ex_columns_with_value_{V}": int((ok[V][N_AGG:][ex_b] & ev).any(1).sum())
+                                     for V in VERS}))
 
 U = pd.DataFrame(rows)
 pd.DataFrame(scale_rows).to_csv(OUT / "eval_scale_status.csv", index=False)

@@ -1,11 +1,15 @@
 """NB4 folds for the frozen designs (D51, D57): seasonal naives (daily, weekly), LightGBM and Ridge, refitted per fold
 with the development fold's settings, and every fitted model saved with its feature pipeline.
 
-Folds (guide §8, D07): "dev" = train 2014-2016, predict 2017 (a REPRODUCTION of the development refits, the check
-that gates the test folds); "2018" ... "2022" = train 2014 .. Y-1, predict Y. TEST FOLDS ARE RUN ONCE (D08): after
-the run they are recorded as spent and no setting of these models may change.
+Folds (guide §8, D58; the yearly folds of D07 are superseded): "dev" = train 2014-2016, predict 2017 (a REPRODUCTION
+of the development refits, the check that gates the test folds); "A" = train 2014-2017, predict 2018-2019; "B" = train
+2014-2019, predict 2020-2022. Scores are reported per fold and per test year. TEST FOLDS ARE RUN ONCE (D08): after the
+run they are recorded as spent and no setting of these models may change.
 
-Order: every unit's dev fold first, then 2018, ..., 2022 for every unit. The dev fold must reproduce the saved
+Seeds (--seeds, LightGBM only): the refit seeds of the test folds (D58 item 3); the dev fold reproduces the same seeds.
+A dev-fold unit finished with more seeds is kept (its other settings must be equal).
+
+Order: every unit's dev fold first, then A, then B for every unit. The dev fold must reproduce the saved
 development predictions (data/interim/nb4_dev/pred/) exactly, for every unit and seed; any difference stops the run
 before a test year is touched.
 
@@ -30,7 +34,7 @@ per series mu, sd, coefficients for every alpha, intercept; own scales; temperat
 configuration, rounds, parameters, the naive fallback means, input hash, code hashes), so predictions with other inputs
 can be made later without refitting (D53).
 Run from the repo root: python -E -P -X utf8 -W ignore tools/nb4_fold_run.py [--families naive,ridge,lgbm]
-  [--versions V0,V1,V2] [--folds dev,2018,2019,2020,2021,2022] [--vars E,C,H,PV] [--levels building,aggregate]
+  [--versions V0,V1,V2] [--folds dev,A,B] [--seeds 0,1,2] [--vars E,C,H,PV] [--levels building,aggregate]
 """
 import argparse
 import gzip
@@ -56,7 +60,8 @@ import nb4_models as nbm                                 # noqa: E402  (D52 Ridg
 ap = argparse.ArgumentParser()
 ap.add_argument("--families", default="naive,lgbm")
 ap.add_argument("--versions", default="V0,V1,V2")
-ap.add_argument("--folds", default="dev,2018,2019,2020,2021,2022")
+ap.add_argument("--folds", default="dev,A,B")
+ap.add_argument("--seeds", default="0,1,2", help="LightGBM refit seeds (D58 item 3; V3 control: 0)")
 ap.add_argument("--vars", default="E,C,H,PV")
 ap.add_argument("--levels", default="building,aggregate")
 ap.add_argument("--horizons", default="h1,da")
@@ -64,9 +69,9 @@ args = ap.parse_args()
 
 FAMILIES, VERSIONS, FOLDS = args.families.split(","), args.versions.split(","), args.folds.split(",")
 VARS, LEVELS, HZ = args.vars.split(","), args.levels.split(","), args.horizons.split(",")
-FOLD_YEAR = {"dev": 2017, "2018": 2018, "2019": 2019, "2020": 2020, "2021": 2021, "2022": 2022}
-assert all(f in FOLD_YEAR for f in FOLDS) and FOLDS == sorted(FOLDS, key=lambda f: FOLD_YEAR[f])
-SEEDS, THREADS = [0, 1, 2], 8
+FOLD_SPEC = {"dev": (2016, (2017,)), "A": (2017, (2018, 2019)), "B": (2019, (2020, 2021, 2022))}   # D58
+assert all(f in FOLD_SPEC for f in FOLDS) and FOLDS == sorted(FOLDS, key=lambda f: FOLD_SPEC[f][0])
+SEEDS, THREADS = [int(s) for s in args.seeds.split(",")], 8
 DESIGN = "D51"
 DEV_RUNS = REPO / "results" / "nb4_forecast" / "dev" / "runs"
 DEV_PRED = REPO / "data" / "interim" / "nb4_dev" / "pred"
@@ -89,13 +94,16 @@ CODE = dict(tool=sha_file(Path(__file__)), forecast=sha_file(REPO / "src" / "for
 
 class Fold:
     def __init__(self, fold: str):
-        self.fold, self.year = fold, FOLD_YEAR[fold]
-        self.TRAIN = (YEAR >= 2014) & (YEAR <= self.year - 1)
-        self.EVAL = YEAR == self.year
-        self.NCUT = int((YEAR <= self.year).sum())
+        self.fold = fold
+        self.train_end, self.years = FOLD_SPEC[fold]
+        self.year = self.years[0]
+        assert self.years[0] == self.train_end + 1 and list(self.years) == list(range(self.years[0], self.years[-1] + 1))
+        self.TRAIN = (YEAR >= 2014) & (YEAR <= self.train_end)
+        self.EVAL = (YEAR >= self.years[0]) & (YEAR <= self.years[-1])
+        self.NCUT = int((YEAR <= self.years[-1]).sum())
         self.T0 = int(np.flatnonzero(self.EVAL)[0])
         self.NE = self.NCUT - self.T0
-        assert np.flatnonzero(YEAR <= self.year)[-1] == self.NCUT - 1 and self.EVAL[self.T0:self.NCUT].all()
+        assert np.flatnonzero(YEAR <= self.years[-1])[-1] == self.NCUT - 1 and self.EVAL[self.T0:self.NCUT].all()
         self.CAL = fc.calendar(HOL)[:self.NCUT]
         self.U = U_ALL[U_ALL.fold == fold]
         self.S = {(p, hz): fc.samples(per, hz) for p, per in (("train", self.TRAIN), ("eval", self.EVAL)) for hz in HZ}
@@ -186,8 +194,10 @@ def run_lgbm(F, k, level, hz, V, D, dev, key):
     BASE = dict(feature_pre_filter=False, verbose=-1, max_bin=255, force_row_wise=True, deterministic=True,
                 num_threads=THREADS)
     cfg = dev["configs"][dev["selected"]]
-    rounds = {int(r["seed"]): int(r["best_iteration"]) for r in dev["refits"]}
-    assert sorted(rounds) == SEEDS and all(1 <= r <= 3000 for r in rounds.values())
+    rounds_all = {int(r["seed"]): int(r["best_iteration"]) for r in dev["refits"]}
+    assert set(SEEDS) <= set(rounds_all), f"{key}: development refits lack a seed of {SEEDS}"
+    rounds = {s: rounds_all[s] for s in SEEDS}
+    assert all(1 <= r <= 3000 for r in rounds.values())
     prog_path = PROG / f"{key}.progress.json"
     prog = json.loads(prog_path.read_text()) if prog_path.exists() else {}
     if prog.get("input_hash") != D["input_hash"]:
@@ -311,7 +321,8 @@ VERSIONS_INFO = dict(python=platform.python_version(), numpy=np.__version__, pan
 T_START = time.perf_counter()
 for fold in FOLDS:
     F = Fold(fold)
-    print(f"== fold {fold}: train {F.year - 1 - 2013} years (2014-{F.year - 1}), evaluate {F.year}", flush=True)
+    print(f"== fold {fold}: train {F.train_end - 2013} years (2014-{F.train_end}), evaluate "
+          f"{'-'.join(str(y) for y in sorted({F.years[0], F.years[-1]}))}", flush=True)
     for fam in FAMILIES:
         for k in VARS:
             for V in VERSIONS:
@@ -323,13 +334,18 @@ for fold in FOLDS:
                         if dev is None or not dev.get("n_series"):
                             print(f"{key}: no development unit with series; skipped", flush=True)
                             continue
-                        settings = dict(design=DESIGN, family=fam, variable=k, level=level, horizon=hz, version=V,
-                                        fold=fold, eval_year=F.year, train_years=[2014, F.year - 1],
+                        # the dev fold keeps the D51 settings (finished units are skipped by their hash); A, B: D58
+                        settings = dict(design=DESIGN if fold == "dev" else "D58", family=fam, variable=k,
+                                        level=level, horizon=hz, version=V, fold=fold, eval_year=F.year,
+                                        train_years=[2014, F.train_end],
                                         seeds=SEEDS if fam == "lgbm" else None, archive=ARCHIVE_SHA256[:16],
                                         dev_settings_hash=dev["settings_hash"], dev_input_hash=dev.get("input_hash"),
                                         selected=dev.get("selected"),
-                                        rounds={int(r["seed"]): int(r["best_iteration"]) for r in dev["refits"]}
+                                        rounds={int(r["seed"]): int(r["best_iteration"]) for r in dev["refits"]
+                                                if fold == "dev" or int(r["seed"]) in SEEDS}
                                         if fam == "lgbm" else None)
+                        if fold != "dev":
+                            settings["eval_years"] = list(F.years)
                         if fam == "ridge":                              # D57; naive/LightGBM settings unchanged
                             settings["ridge_alphas"] = "D52: logspace(-5, 5, 20)"
                         h = hashlib.sha256(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -339,6 +355,11 @@ for fold in FOLDS:
                         old = json.loads(js.read_text()) if js.exists() else {}
                         if old.get("settings_hash") == h and old.get("input_hash") == ih:
                             continue
+                        if fold == "dev" and fam == "lgbm" and old.get("input_hash") == ih and \
+                                {a: b for a, b in old.get("settings", {}).items() if a != "seeds"} == \
+                                json.loads(json.dumps({a: b for a, b in settings.items() if a != "seeds"})) and \
+                                set(SEEDS) <= set(old["settings"].get("seeds") or []):
+                            continue                                    # D58: dev fold done with more seeds
                         if fold == "dev":
                             assert D["names"] == dev["names"], f"{key}: series differ from the development unit"
                         if not D["names"]:
@@ -361,7 +382,7 @@ for fold in FOLDS:
                             names=D["names"], own_scale=D["own"].tolist(), dropped=D["dropped"], runtime_s=rt,
                             dev_reproduced=(fold == "dev"), code=CODE, backend=f"local CPU ({platform.processor()}), "
                             f"{THREADS} threads", versions=VERSIONS_INFO,
-                            test_years_used=[] if fold == "dev" else [F.year], **res), indent=1, default=float))
+                            test_years_used=[] if fold == "dev" else list(F.years), **res), indent=1, default=float))
                         print(f"{key}: done in {rt:.0f} s", flush=True)
     print(f"== fold {fold} finished at {time.perf_counter() - T_START:.0f} s", flush=True)
 print(f"fold loop finished in {time.perf_counter() - T_START:.0f} s")

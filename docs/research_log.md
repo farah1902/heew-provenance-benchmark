@@ -702,3 +702,26 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   5-series aggregate unit had just started and is redone, seconds); relaunched 13:08 through WMI with step 1 = naive,
   Ridge, LightGBM V0–V2 (`chain.sh`; reference copy `tools/nb4_folds_chain.sh`; time stamps now local without "Z").
   `tools/nb4_folds_progress.py` counts Ridge: 95 of 976 units at 13:10; about 127 h left (an estimate).
+
+## 2026-12-12 (later) — D58: compute cut before any test score (folds A, B; V3 control light; LightGBM seeds 0–1)
+
+- **Stop (item 0):** run stopped 13:30:08 right after `ridge_C_building_da_V0_dev`, still in the development fold.
+  No NB4 test-year prediction, model, run file or score existed (all files `_dev`; a search of `data/interim/` and
+  `results/` for 2018–2022 fold files found none; the run log has fit times and rounds only). Nothing deleted.
+- **Code:** `tools/nb4_fold_run.py` folds dev, A, B and `--seeds` (development settings unchanged; a development unit
+  done with more seeds is kept); `tools/nb4_universe.py` folds A, B (A = yearly 2018, B = yearly 2020, identical;
+  old rows unchanged); `tools/nb4_dev_run.py --config-from V1 --seeds 0 --levels` (V3 control; tested on PV
+  aggregates, configuration 7 = V1's); `tools/nb4_deep_projection.py` plans d58; `tools/nb4_folds_progress.py`
+  rewritten (D58 counts, CPU projection per family, `--alone`); `tools/nb4_version_effect.py` LightGBM seeds 0–1.
+- **Interim:** the Ridge development fold ran alone 13:30–14:01 (`--folds dev`): 48 of 48 Ridge units reproduced.
+- **Two test commands of mine started real work:** a skip test that included unfinished Heat-building units ran
+  LightGBM development units (seed 0 of Heat buildings h = 1 V0; stopped), and the second command of that test (seeds
+  0–1) kept running in the background, 13:44–14:02, alongside the Ridge run, until its output pipe (`head`) closed: it
+  finished Heat buildings V0 h = 1 and day-ahead (seeds 0–1) and seed 0 of h = 1 V1. All exact development
+  reproductions, valid under D58, kept. The two runs slowed each other (Heat-building fit ratios 1.8–2.3).
+- **Projection and seeds:** seeds 0–2: 43.2–57.0 CPU-h → seeds 0–1: 31.3–40.9 (LightGBM V0–V2 23.3–31.7, Ridge 3.3,
+  V3 control 4.7–5.9). Deep test folds 8.91 GPU-h (16.56 with N-HiTS at 3,000 steps).
+- **Relaunch:** 14:02:34 local (WMI), chain: V0–V2 naive/Ridge/LightGBM (seeds 0–1) dev → A → B; V3 control refits;
+  V3 dev → A → B. At relaunch: 122 of 496 units (naives 48/144, Ridge 48/144, LightGBM V0–V2 24/144, V3 control
+  2/64). The LightGBM decomposition (F40) waits for the end of the development fold ("== fold A").
+- Guide v1.16 (§8, §17, D07 summary); D07 marked superseded for the test folds; D58 written.
