@@ -725,3 +725,10 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   V3 dev → A → B. At relaunch: 122 of 496 units (naives 48/144, Ridge 48/144, LightGBM V0–V2 24/144, V3 control
   2/64). The LightGBM decomposition (F40) waits for the end of the development fold ("== fold A").
 - Guide v1.16 (§8, §17, D07 summary); D07 marked superseded for the test folds; D58 written.
+
+## 2026-12-12 (later) — D58 item 2 confirmed
+
+- The author confirmed the agent's reading of D58 item 2 (V3: one development refit with V1's selected configuration,
+  early-stopped on V3's own 2017 targets; its round count used in A and B); recorded in D58. Next: the run continues;
+  LightGBM joins F40 when its development fold ends; the D55 budget-check pull waits for the author's Colab run, and no
+  deep test-fold run is prepared until the author decides the step count.

@@ -1499,7 +1499,8 @@ Template:
   development refit with V1's configuration and seed 0, with early stopping on V3's own 2017 targets, as every other
   refit (`tools/nb4_dev_run.py --config-from V1 --seeds 0`); its best iteration is the number of rounds in A and B. The
   development-fold reproduction check runs for V3 as for every unit. Checked on the PV aggregates (configuration 7 =
-  V1's; 772 and 620 rounds).
+  V1's; 772 and 620 rounds). **Confirmed by the author (2026-12-12):** V3 gets one development refit with V1's selected
+  configuration, early-stopped on V3's own 2017 targets, and that round count is used in folds A and B.
 - **Item 3 (author's rule; the outcome): LightGBM V0–V2 seeds 0–1.** Projection of all remaining CPU work
   (`tools/nb4_folds_progress.py`, 14:00 local), as a range: lower = every LightGBM fit at its development refit time
   (the machine running nothing else; `--alone`); upper = the fits measured in the fold run, some of which ran alongside
