@@ -977,7 +977,7 @@ in `results/audit/` (see the research log, 2026-12-04).
   reproduces every saved prediction exactly (180 of 180).
 - **Seasonal naives:** training effect exactly 0 in all rows, as expected (their only fitted part, the fallback mean,
   is never used with V0 inputs). Their whole V1/V2 − V0 gap, including F36's large E^rep gap, is the input effect.
-- **Ridge:** on E^rep the version effect (−6.6 to −11.3) comes mostly from the inputs (−4.6 to −9.1); training adds
+- **Ridge:** on E^rep (Electricity, Cooling, Heat buildings) the version effect (−6.6 to −11.3) comes mostly from the inputs (−4.6 to −9.1; PV day-ahead, 3 series, is split about evenly between training and inputs); training adds
   −0.4 to −3.0; the interaction is not negligible (−3.6 to +2.7). On E^meas and E^all all parts are within ±0.025.
   So, for these two models, what F36 called the "effect of training" on E^rep is mainly what the model is fed at
   forecast time: a V0-trained model fed V1 inputs recovers most of the gap.

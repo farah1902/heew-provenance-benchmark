@@ -1587,6 +1587,6 @@ the fallback mean, so S(V1, V0) = S(V0, V0)); interaction 0. Buildings, Electric
   −3.60 (Electricity h = 1).
 - E^meas and E^all: effects within ±0.025; Cooling day-ahead's +0.015 to +0.019 total is mostly training (+0.015);
   Heat h = 1 E^all: training −0.017 to −0.018, input +0.025.
-- PV (daytime nMAE): |effects| ≤ 0.0011 on E^meas and E^all; E^rep (3 series) total −0.028 to −0.191, mostly input.
+- PV (daytime nMAE): |effects| ≤ 0.0011 on E^meas and E^all; E^rep (3 series): h = 1 total −0.189 and −0.191, mostly input (−0.176); day-ahead total −0.028 and −0.029, split between training (−0.013 to −0.014) and input (−0.012).
 - Per model × variable × horizon × set: `decomposition.csv`.
 
