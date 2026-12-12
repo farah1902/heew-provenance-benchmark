@@ -671,3 +671,17 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   "input effect only" holds exactly for buildings and V2 only. Ridge E^rep: symmetric input 78–97 % of the total.
   F40 and results_summary rewritten.
 
+## 2026-12-12 (later) — Ridge grid answer (author's item 1); a correction to the D52 summary; D51 progress script
+
+- **Ridge, D52 grid (development fold):** 8 of 48 selections at an edge, all at the lower edge α = 1e-5 (flat score),
+  none at the upper edge. Selected α changed in 39 of 48 units, by more than 0.01 in 30. Ridge headline medians changed by
+  more than 0.01 in 22 of 192 scored rows (17 aggregate rows, mostly Heat day-ahead, at most 0.086; 5 building E^rep
+  rows, ≤ 0.6 % relative); building E^meas/E^all at most 0.0075.
+- **Correction:** results_summary said the selected α changed in 44 of 48 units. In 5 of them (α ≈ 6.158) both grids
+  contain the same value and the floats differ only in the 15th significant digit (exact float comparison); the right
+  count is 39. Corrected in results_summary; F39 extended with the counts above.
+- **D51 progress:** `tools/nb4_folds_progress.py` (reads only) counts finished units and estimates the time left from
+  the development refit times scaled by training years (calibrated on finished test folds once there are any). At
+  writing: 69 of 688 units (naives 48/288, LightGBM V0–V2 21/288, LightGBM V3 0/112 incl. its search); about 125 h
+  left (an estimate; fold-run fit times are 0.86–1.95 × the development refit times). LightGBM in the F40
+  decomposition waits for the remaining 27 development-fold units (about 6 h).

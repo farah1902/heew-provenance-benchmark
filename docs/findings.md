@@ -958,8 +958,10 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Ridge grid (D52):** at an edge in 8 of 48 units (D38 grid: 20 of 48), all at α = 1e-5 and all h = 1 (Cooling,
   Heat, PV aggregates; PV buildings). There the search score at 1e-5 and at the next grid value differs by < 5e-9
   (relative): the penalty no longer acts, so these edges are a plateau, not a missed optimum. No unit is at the upper
-  edge (the 11 at α = 1,000 before now select 784.8 or 29,763.5). Ridge medians moved by at most 13.2 %; the lowest
-  model is unchanged in all 192 headline rows. The 8 lower-edge units point to h = 1 Ridge needing no shrinkage on
+  edge (the 11 at α = 1,000 before now select 784.8 or 29,763.5). The selected α changed in 39 of 48 units (by more than
+  0.01 in 30). Ridge medians moved by at most 13.2 %, and by more than 0.01 in 22 of 192 scored headline rows (17
+  aggregate rows, mostly Heat day-ahead, at most 0.086; 5 building E^rep rows, ≤ 0.6 %); building E^meas and E^all by
+  at most 0.0075. The lowest model is unchanged in all 192 headline rows. The 8 lower-edge units point to h = 1 Ridge needing no shrinkage on
   those series, rather than to a grid that is too narrow.
 - **Lowest or tied (D54):** buildings, E^meas and E^all: LightGBM "lowest" in 21 of 24 rows each; the other 3 (Cooling
   h = 1, N-HiTS against LightGBM, 83 series) are "tied" (Holm-adjusted p 0.43–0.92). E^rep buildings (7–13 series):

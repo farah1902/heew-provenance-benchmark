@@ -211,6 +211,8 @@ python -E -P -X utf8 -W ignore tools/nb4_fold_run.py --families naive,lgbm --ver
 #     Invoke-CimMethod Win32_Process Create with "powershell -File data/interim/nb4_folds/launch.ps1" (reference copies:
 #     tools/nb4_folds_chain.sh, tools/nb4_folds_launch.ps1; keeps the PC
 #     awake; resumes per unit and seed)
+#     progress and an estimate of the time left (reads only; seconds):
+python -E -P -X utf8 tools/nb4_folds_progress.py
 # 17. D53 version effect on the development fold (swapped inputs, no refit; needs the Ridge models of 15b and the
 #     dev-fold boosters of step 16; units without them are listed as pending)
 python -E -P -X utf8 -W ignore tools/nb4_version_effect.py

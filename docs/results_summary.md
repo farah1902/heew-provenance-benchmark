@@ -1529,11 +1529,19 @@ new code give identical `scores_seed`, `scores`, `per_series`, `lowest_median`, 
   no longer acts), so a still smaller α would not change the selection score.
 - The 11 units at α = 1,000 before now select 784.8 (8 units) or 29,763.5 (3), inside the grid; of the 9 at α = 0.001,
   8 select 1e-5 and 1 selects 1.13e-4.
-- The selected α changed in 44 of 48 units. Own-target MASE on all series (the selection uses the search subset): new
-  ≤ old in 29 of 48, at most 12.1 % lower.
+- The selected α changed in 39 of 48 units (corrected 2026-12-12 from "44": in 5 units, all α ≈ 6.158, the old and new
+  grids contain the same value, 10^(15/19), and the two floats differ only in the 15th significant digit). New/old ratio
+  0.01 (α = 0.001 → 1e-5) to 29.8 (1,000 → 29,763.5); |change| > 0.01 in 30 units (the other 9 changes are α = 0.001 →
+  1e-5 or 1.13e-4, h = 1). Own-target MASE on all series (the selection uses the search subset): new ≤ old in 29 of 48,
+  at most 12.1 % lower.
 - Ridge headline medians (all levels, scopes and sets): 156 of 256 rows changed (101 lower, 55 higher), at most 13.2 %
   (relative). Building E^meas medians changed by at most 0.008 (tables above updated). The model with the lowest median
   is unchanged in all 192 headline rows (`lowest_median.csv` against the D38-grid version).
+- Ridge headline medians changed by more than 0.01 (absolute) in 22 of the 192 scored rows (a row per scope), at most
+  0.086 (Heat aggregates day-ahead V1, E^all, 0.701 → 0.615): 17 aggregate rows (Heat day-ahead 15, all three sets;
+  Electricity h = 1 V1 E^rep; Cooling day-ahead V1 E^rep) and 5 building E^rep rows (Electricity day-ahead V1 and V2,
+  Cooling day-ahead V1 and V2, Heat day-ahead V0; medians 10–17, relative change ≤ 0.6 %). Building E^meas and E^all:
+  at most 0.0075 (from `scores.csv` against the version before commit 8beb412).
 
 **"Lowest" or "tied" (D54), headline rows (192):**
 
