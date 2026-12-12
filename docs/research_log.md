@@ -666,4 +666,8 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   about 11.1 GB for 900 units (N-HiTS 14.7–19.2 MB, PatchTST 2.2 MB per unit). Guide v1.15 (§7, §12).
 - **Tool:** `tools/nb4_version_effect.py` writes the symmetric columns and stops if training + input differs from the
   total by ≥ 1e-12; outputs merged per unit; `reproduction.csv`, `naive_fallback.csv` new.
+- **D56 rerun (development fold):** 180 of 180 reproductions; max |training + input − total| 1.4e-17. Naives: training
+  with V1 inputs non-zero in 18 V1 aggregate rows (fallback mean on gapped V1 aggregate inputs; symmetric ≤ 0.008), so
+  "input effect only" holds exactly for buildings and V2 only. Ridge E^rep: symmetric input 78–97 % of the total.
+  F40 and results_summary rewritten.
 

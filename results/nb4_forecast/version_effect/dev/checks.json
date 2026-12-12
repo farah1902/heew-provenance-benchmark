@@ -1,9 +1,23 @@
 {
- "decision": "D53",
+ "decision": "D53, D56",
  "fold": "dev",
  "label": "selection year (2017 selected the configurations)",
  "reproduced": "180 of 180",
- "pending": [
+ "units_without_scores": [
+  "lgbm_C_aggregate_da",
+  "lgbm_C_aggregate_h1",
+  "lgbm_C_building_da",
+  "lgbm_C_building_h1",
+  "lgbm_E_aggregate_da",
+  "lgbm_E_aggregate_h1",
+  "lgbm_E_building_da",
+  "lgbm_E_building_h1",
+  "lgbm_H_building_da",
+  "lgbm_H_building_h1",
+  "lgbm_PV_building_da",
+  "lgbm_PV_building_h1"
+ ],
+ "pending_this_run": [
   "lgbm_E_building_h1",
   "lgbm_E_building_da",
   "lgbm_E_aggregate_h1",
@@ -18,8 +32,10 @@
   "lgbm_PV_building_da"
  ],
  "rows": 312,
- "naive_training_effect_max_abs": 0.0,
- "naive_training_effect_nonzero_rows": 0,
+ "sum_check_max_abs": 1.3877787807814457e-17,
+ "naive_training_V0_inputs_max_abs": 0.0,
+ "naive_training_B_inputs_max_abs": 0.016285582370614282,
+ "naive_training_headline_max_abs": 0.008142791185307141,
  "naive_fallback_cells_by_inputs": {
   "V0|V0": 0,
   "V0|V1": 49146,
@@ -29,6 +45,6 @@
   "V2|V0": 0,
   "V2|V2": 8992
  },
- "deep_models": "deferred (D53 f): no saved weights; refits 3.70 GPU-h > 1 h",
- "runtime_s": 870.6450242999999
+ "deep_models": "development fold: not done (D56: deferred to the test folds; weights saved by the deep test-fold notebook)",
+ "runtime_s": 691.8762246000006
 }
