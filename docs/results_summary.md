@@ -1269,7 +1269,7 @@ score from it is cited.
 
 Source: `results/nb4_forecast/dev/` — `scores.csv`, `scores_seed.csv`, `per_series.csv.gz`, `selected.csv`,
 `runtime.csv`, `runtime_outliers.csv`, `coverage_E_del_col.csv`, `series_left_out.csv`, `summary.json`, `tables.md`
-(`tools/nb4_dev_report.py`, 2026-12-07, from the 144 unit files in `runs/`; checks all true). Train 2014–2016, score
+(`tools/nb4_dev_report.py`, 2026-12-07, from the 144 unit files in `runs/`; checks all true; Ridge rows rerun with the D52 α grid and the report regenerated on 2026-12-12, see "Ridge α grid widened (D52)" below). Train 2014–2016, score
 2017. **2017 is the year the configurations were selected on: these scores are not out-of-sample.** Cells: median over
 series (series mean; leave-one-series-out range of the mean); LightGBM: mean over seeds 0–2. Scope V0V1V2: the series
 present in every version, scored on the same cells (cell counts equal across versions in every headline row). MASE; PV
@@ -1282,27 +1282,27 @@ headline = daytime nMAE (D35). Finding F36. Full grid (aggregates, E^all for eve
 |---|---|---|---|---|---|---|
 | E | da | naive_daily | 139 | 0.946 (1.007; 0.996–1.012) | 0.952 (1.142; 1.007–1.148) | 0.946 (1.142; 1.008–1.149) |
 | E | da | naive_weekly | 139 | 0.956 (1.023; 0.994–1.028) | 0.956 (1.094; 1.019–1.099) | 0.956 (1.100; 1.024–1.105) |
-| E | da | ridge | 139 | 0.713 (0.761; 0.750–0.764) | 0.713 (0.880; 0.761–0.884) | 0.712 (0.883; 0.761–0.887) |
+| E | da | ridge | 139 | 0.717 (0.766; 0.755–0.768) | 0.714 (0.882; 0.762–0.886) | 0.710 (0.880; 0.759–0.884) |
 | E | da | lgbm | 139 | 0.587 (0.626; 0.614–0.629) | 0.585 (0.672; 0.623–0.675) | 0.588 (0.675; 0.626–0.678) |
 | E | h1 | naive_daily | 139 | 0.946 (1.007; 0.996–1.012) | 0.952 (1.142; 1.007–1.148) | 0.946 (1.142; 1.008–1.149) |
 | E | h1 | naive_weekly | 139 | 0.956 (1.023; 0.994–1.028) | 0.956 (1.094; 1.019–1.099) | 0.956 (1.100; 1.024–1.105) |
-| E | h1 | ridge | 139 | 0.433 (0.471; 0.460–0.473) | 0.436 (0.552; 0.475–0.555) | 0.435 (0.549; 0.471–0.551) |
+| E | h1 | ridge | 139 | 0.433 (0.472; 0.460–0.474) | 0.436 (0.553; 0.476–0.556) | 0.434 (0.548; 0.471–0.550) |
 | E | h1 | lgbm | 139 | 0.391 (0.408; 0.400–0.410) | 0.387 (0.419; 0.403–0.421) | 0.391 (0.423; 0.407–0.425) |
 | C | da | naive_daily | 83 | 0.659 (0.787; 0.770–0.795) | 0.659 (0.822; 0.802–0.831) | 0.659 (0.822; 0.802–0.831) |
 | C | da | naive_weekly | 83 | 1.029 (1.020; 1.012–1.030) | 1.030 (1.051; 1.029–1.061) | 1.030 (1.051; 1.029–1.061) |
-| C | da | ridge | 83 | 0.651 (0.688; 0.677–0.692) | 0.669 (0.773; 0.723–0.778) | 0.665 (0.773; 0.719–0.778) |
+| C | da | ridge | 83 | 0.652 (0.686; 0.676–0.691) | 0.670 (0.772; 0.722–0.778) | 0.667 (0.773; 0.718–0.778) |
 | C | da | lgbm | 83 | 0.493 (0.518; 0.509–0.523) | 0.498 (0.526; 0.514–0.531) | 0.499 (0.528; 0.514–0.534) |
 | C | h1 | naive_daily | 83 | 0.659 (0.787; 0.770–0.795) | 0.659 (0.822; 0.802–0.831) | 0.659 (0.822; 0.802–0.831) |
 | C | h1 | naive_weekly | 83 | 1.029 (1.020; 1.012–1.030) | 1.030 (1.051; 1.029–1.061) | 1.030 (1.051; 1.029–1.061) |
-| C | h1 | ridge | 83 | 0.356 (0.405; 0.398–0.409) | 0.355 (0.436; 0.419–0.440) | 0.355 (0.436; 0.418–0.439) |
+| C | h1 | ridge | 83 | 0.355 (0.406; 0.398–0.409) | 0.355 (0.436; 0.419–0.440) | 0.355 (0.436; 0.418–0.439) |
 | C | h1 | lgbm | 83 | 0.279 (0.307; 0.303–0.311) | 0.286 (0.321; 0.308–0.325) | 0.285 (0.320; 0.308–0.324) |
 | H | da | naive_daily | 44 | 0.604 (0.654; 0.623–0.670) | 0.654 (0.688; 0.658–0.704) | 0.654 (0.688; 0.658–0.704) |
 | H | da | naive_weekly | 44 | 1.015 (1.068; 1.020–1.093) | 1.062 (1.121; 1.074–1.147) | 1.062 (1.121; 1.074–1.147) |
-| H | da | ridge | 44 | 0.735 (0.874; 0.806–0.888) | 0.729 (1.033; 0.954–1.049) | 0.731 (1.029; 0.953–1.046) |
+| H | da | ridge | 44 | 0.727 (0.866; 0.799–0.879) | 0.729 (1.033; 0.954–1.049) | 0.731 (1.029; 0.953–1.046) |
 | H | da | lgbm | 44 | 0.514 (0.600; 0.573–0.614) | 0.544 (0.622; 0.596–0.636) | 0.544 (0.616; 0.589–0.630) |
 | H | h1 | naive_daily | 44 | 0.604 (0.654; 0.623–0.670) | 0.654 (0.688; 0.658–0.704) | 0.654 (0.688; 0.658–0.704) |
 | H | h1 | naive_weekly | 44 | 1.015 (1.068; 1.020–1.093) | 1.062 (1.121; 1.074–1.147) | 1.062 (1.121; 1.074–1.147) |
-| H | h1 | ridge | 44 | 0.476 (0.531; 0.507–0.540) | 0.458 (0.620; 0.568–0.631) | 0.457 (0.619; 0.569–0.630) |
+| H | h1 | ridge | 44 | 0.476 (0.531; 0.507–0.540) | 0.458 (0.622; 0.571–0.633) | 0.457 (0.622; 0.571–0.633) |
 | H | h1 | lgbm | 44 | 0.343 (0.384; 0.359–0.393) | 0.356 (0.390; 0.365–0.399) | 0.360 (0.391; 0.366–0.400) |
 | PV | da | naive_daily | 46 | 0.069 (0.070; 0.069–0.070) | 0.069 (0.100; 0.069–0.101) | 0.069 (0.098; 0.069–0.099) |
 | PV | da | naive_weekly | 46 | 0.087 (0.090; 0.088–0.090) | 0.086 (0.131; 0.088–0.132) | 0.087 (0.128; 0.089–0.130) |
@@ -1359,7 +1359,7 @@ no E^del-col cell. Accuracy second, cells with raw > 0, V1- and V2-trained model
 | H | da | lgbm | 9 | – | 1.930 (7.371; 2.113–8.224) | 1.929 (7.375; 2.126–8.233) |
 | H | h1 | naive_daily | 9 | – | 1.713 (6.347; 2.011–7.077) | 1.713 (6.347; 2.011–7.077) |
 | H | h1 | naive_weekly | 9 | – | 2.808 (8.548; 2.769–9.543) | 2.808 (8.548; 2.769–9.543) |
-| H | h1 | ridge | 9 | – | 1.369 (4.258; 1.718–4.728) | 1.387 (4.261; 1.718–4.731) |
+| H | h1 | ridge | 9 | – | 1.369 (4.260; 1.718–4.729) | 1.387 (4.263; 1.719–4.733) |
 | H | h1 | lgbm | 9 | – | 0.922 (5.998; 1.457–6.695) | 0.917 (6.059; 1.463–6.763) |
 
 BN088's MASE is 24.6–54.8 across models, horizons and versions; it sets the means.
@@ -1369,8 +1369,8 @@ BN088's MASE is 24.6–54.8 across models, horizons and versions; it sets the me
 **Series left out (D48):** Cooling BN055 and BN105 (zero evaluation scale), in every unit; BN055 is also left out of
 the V1 and V2 Cooling units (zero own-version training scale).
 
-**Selections:** same configuration in V0, V1, V2: LightGBM 7 of 16 groups, Ridge 6 of 16. Ridge at a grid edge: 20 of
-48 units (11 at α = 1,000, 9 at α = 0.001). LightGBM refits at the 3,000-round cap: 46 of 144. Per unit:
+**Selections:** same configuration in V0, V1, V2: LightGBM 7 of 16 groups, Ridge 6 of 16. Ridge at a grid edge (D52 grid): 8 of
+48 units, all at α = 1e-5 (D38 grid: 20 of 48, 11 at α = 1,000, 9 at α = 0.001). LightGBM refits at the 3,000-round cap: 46 of 144. Per unit:
 `selected.csv`, `tables.md`.
 
 **Runtime per family (wall time, local CPU, 8 threads):**
@@ -1378,10 +1378,10 @@ the V1 and V2 Cooling units (zero own-version training scale).
 | family | units | recorded (h) | without the flagged excess (h) |
 |---|---|---|---|
 | seasonal naive | 48 | 0.003 | 0.003 |
-| Ridge | 48 | 0.61 | 0.61 |
+| Ridge | 48 | 1.14 | 1.14 |
 | LightGBM | 48 | 20.54 | 14.58 |
 
-The flagged excess is one LightGBM configuration (Cooling buildings, day-ahead, V2, configuration 5: 21,504 s against
+Ridge: the D52 rerun (2026-12-12), which shared the CPU with the D51 fold run and saves every fitted model; the D38-grid run took 0.61 h. The flagged excess is one LightGBM configuration (Cooling buildings, day-ahead, V2, configuration 5: 21,504 s against
 27.9 s in V0 and V1), whose wall time spans a 5.1 h Windows standby.
 
 ## NB4 — deep models on the development fold (budget-capped; selection year, not out-of-sample)
@@ -1431,14 +1431,14 @@ seeds); the aggregates reuse the building configuration (D49 item 2). Same sets,
 
 | variable | horizon | model | series | V0 | V2 |
 |---|---|---|---|---|---|
-| E | da | ridge | 5 | 0.608 (0.572; 0.541–0.609) | 0.587 (0.569; 0.537–0.603) |
+| E | da | ridge | 5 | 0.608 (0.572; 0.541–0.609) | 0.588 (0.569; 0.537–0.603) |
 | E | da | lgbm | 5 | 0.625 (0.606; 0.547–0.655) | 0.636 (0.612; 0.551–0.662) |
 | E | da | nhits (budget-capped) | 5 | 0.758 (0.674; 0.635–0.726) | 0.718 (0.658; 0.617–0.706) |
 | E | da | patchtst (budget-capped) | 5 | 0.668 (0.628; 0.600–0.662) | 0.626 (0.613; 0.587–0.644) |
 | E | h1 | ridge | 5 | 0.386 (0.339; 0.314–0.365) | 0.379 (0.334; 0.309–0.361) |
 | E | h1 | lgbm | 5 | 0.388 (0.351; 0.314–0.383) | 0.387 (0.350; 0.316–0.381) |
 | E | h1 | nhits (budget-capped) | 5 | 0.321 (0.308; 0.285–0.330) | 0.309 (0.302; 0.278–0.323) |
-| C | da | ridge | 5 | 0.567 (0.524; 0.469–0.571) | 0.624 (0.682; 0.523–0.764) |
+| C | da | ridge | 5 | 0.567 (0.525; 0.469–0.571) | 0.624 (0.682; 0.523–0.764) |
 | C | da | lgbm | 5 | 0.509 (0.600; 0.427–0.671) | 0.514 (0.578; 0.417–0.650) |
 | C | da | nhits (budget-capped) | 5 | 0.610 (0.578; 0.494–0.632) | 0.598 (0.581; 0.496–0.637) |
 | C | da | patchtst (budget-capped) | 5 | 0.574 (0.563; 0.509–0.599) | 0.583 (0.564; 0.514–0.602) |
@@ -1511,3 +1511,45 @@ groups, 0.0111–0.0355 below the second-best search score.
 2026-12-11 21:51 – 12-12 02:27 (160, 4.55). Sessions 1–2 on the free tier (each ended by Colab's GPU usage limit);
 the author then moved to Colab Pro for the rest. Software: Python 3.13.16 (126 units) and 3.13.18 (414 units);
 otherwise identical (torch 2.14.1+cu130, neuralforecast 3.0.2, Lightning 2.6.6, numpy 2.4.6, pandas 2.2.3).
+
+## NB4 — development fold: Ridge α grid widened (D52) and "lowest" or "tied" (D54)
+
+Source: `results/nb4_forecast/dev/` regenerated on 2026-12-12 (`tools/nb4_dev_report.py`; `selected.csv`, `scores.csv`,
+`lowest_median.csv`, `lowest_test.csv`, `summary.json`), Ridge unit files `runs/ridge_*.json` (D52 rerun, 48 units,
+4,115 s). Development fold, 2017 = selection year. Finding F39.
+
+**Refactor check:** the report's scoring moved to `src/nb4_scoring.py`; on the same inputs the pre-refactor code and the
+new code give identical `scores_seed`, `scores`, `per_series`, `lowest_median`, `selected`, `series_left_out`,
+`coverage_E_del_col` and `deep_budget` (exact frame equality); `summary.json` differs only by the new D54 key.
+
+**Ridge grid (D52, `np.logspace(-5, 5, 20)`):**
+- At a grid edge: 8 of 48 units (D38 grid: 20 of 48). All 8 at the lower edge α = 1e-5, all h = 1: Cooling aggregates
+  V0 and V2, Heat aggregates V0 and V1, PV aggregates V0 and V2, PV buildings V0 and V1. In each, the search score at
+  α = 1e-5 and at the next value (3.36e-5) differ by less than 5e-9 (relative): the score is flat there (the penalty
+  no longer acts), so a still smaller α would not change the selection score.
+- The 11 units at α = 1,000 before now select 784.8 (8 units) or 29,763.5 (3), inside the grid; of the 9 at α = 0.001,
+  8 select 1e-5 and 1 selects 1.13e-4.
+- The selected α changed in 44 of 48 units. Own-target MASE on all series (the selection uses the search subset): new
+  ≤ old in 29 of 48, at most 12.1 % lower.
+- Ridge headline medians (all levels, scopes and sets): 156 of 256 rows changed (101 lower, 55 higher), at most 13.2 %
+  (relative). Building E^meas medians changed by at most 0.008 (tables above updated). The model with the lowest median
+  is unchanged in all 192 headline rows (`lowest_median.csv` against the D38-grid version).
+
+**"Lowest" or "tied" (D54), headline rows (192):**
+
+| level | set | lowest | tied | not tested |
+|---|---|---|---|---|
+| building | E^meas | 21 | 3 | 0 |
+| building | E^all | 21 | 3 | 0 |
+| building | E^rep | 0 | 18 | 6 |
+| aggregate | E^meas, E^all, E^rep | 0 | 0 | 120 |
+
+- Every "lowest" row is LightGBM (42 rows: Electricity, Heat, PV both horizons, Cooling day-ahead; buildings, E^meas and
+  E^all).
+- Cooling h = 1 buildings, N-HiTS (lowest median) against LightGBM, 83 series: tied in all 3 versions and both sets;
+  median paired difference −0.0021 to +0.0022; Holm-adjusted p 0.431–0.917 (raw p 0.144–0.917).
+- E^rep buildings: 7 (Electricity), 11 (Cooling) and 13 (Heat) series: tied in all 18 tested rows (lowest Holm-adjusted p
+  0.145, Heat h = 1 V0, Ridge against LightGBM); PV (3 series): not tested.
+- Aggregates (≤ 5 series): not tested (ranking only).
+- Families (fold × level × scope × set × subset × metric): 18 tested rows in each building MASE family (E^meas, E^all,
+  E^rep), 6 in each building PV nMAE family (E^meas, E^all).

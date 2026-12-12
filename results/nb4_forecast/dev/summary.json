@@ -10,12 +10,12 @@
  "runtime_h_per_family": {
   "lgbm": 20.543,
   "naive": 0.003,
-  "ridge": 0.611
+  "ridge": 1.139
  },
  "runtime_h_per_family_without_flagged_excess": {
   "lgbm": 14.577,
   "naive": 0.003,
-  "ridge": 0.611
+  "ridge": 1.139
  },
  "runtime_note": "wall time (perf_counter); items over 10x the same item's median in the other versions and over 600 s above it are listed in runtime_outliers.csv (excess not removed from runtime_s)",
  "runtime_outliers": [
@@ -316,6 +316,62 @@
    "buildings_positive": 0,
    "cells_positive": 0,
    "buildings_with_series_in_version": 0
+  }
+ ],
+ "lowest_or_tied_D54": [
+  {
+   "level": "aggregate",
+   "set": "E_all",
+   "label": "not tested",
+   "rows": 40
+  },
+  {
+   "level": "aggregate",
+   "set": "E_meas",
+   "label": "not tested",
+   "rows": 40
+  },
+  {
+   "level": "aggregate",
+   "set": "E_rep",
+   "label": "not tested",
+   "rows": 40
+  },
+  {
+   "level": "building",
+   "set": "E_all",
+   "label": "lowest",
+   "rows": 21
+  },
+  {
+   "level": "building",
+   "set": "E_all",
+   "label": "tied",
+   "rows": 3
+  },
+  {
+   "level": "building",
+   "set": "E_meas",
+   "label": "lowest",
+   "rows": 21
+  },
+  {
+   "level": "building",
+   "set": "E_meas",
+   "label": "tied",
+   "rows": 3
+  },
+  {
+   "level": "building",
+   "set": "E_rep",
+   "label": "not tested",
+   "rows": 6
+  },
+  {
+   "level": "building",
+   "set": "E_rep",
+   "label": "tied",
+   "rows": 18
   }
  ]
 }

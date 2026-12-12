@@ -643,3 +643,10 @@ One entry per work session: what was asked, what was done, key numbers, what is 
   effect is exactly 0 in all 96 naive decomposition rows (V0 inputs never need the fallback, so S(V1, V0) = S(V0, V0)):
   the naives' version effect is all input effect, as the author expected. Ridge and LightGBM wait for their saved
   models (Ridge rerun, fold-runner dev boosters). Deep models deferred (D53 f).
+- **D52 result:** Ridge rerun finished (48 units, 4,115 s, alongside the fold run). Report regenerated after a refactor
+  check (old and new report code on the same inputs: 8 tables identical). 8 of 48 Ridge selections at an edge, all at
+  α = 1e-5 where the search score is flat (< 5e-9 relative to the next value); none at the upper edge; lowest model
+  unchanged in all 192 headline rows. Ridge rows of results_summary regenerated (format checked on 34 unchanged rows).
+- **D54 result:** `lowest_test.csv`: buildings E^meas/E^all LightGBM "lowest" in 21 of 24 rows each, Cooling h = 1
+  "tied" (Holm-adjusted p 0.43–0.92); E^rep buildings all "tied"; aggregates "not tested". F39; update notes on F36, F38.
+

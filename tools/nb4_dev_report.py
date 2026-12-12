@@ -30,8 +30,8 @@ over seeds 0-4; labelled "budget-capped" (1,000 steps, weights of the best valid
 building search (aggregates reuse it, D49 item 2); their runtime is GPU time on a Colab T4 (deep_budget.csv), not
 comparable with the CPU wall times.
 Outputs (results/nb4_forecast/dev/): scores_seed.csv, scores.csv, per_series.csv.gz, selected.csv, runtime.csv,
-runtime_outliers.csv, coverage_E_del_col.csv, series_left_out.csv, deep_budget.csv, summary.json, tables.md (the
-report as tables).
+runtime_outliers.csv, coverage_E_del_col.csv, series_left_out.csv, deep_budget.csv, lowest_median.csv,
+lowest_test.csv (D54: lowest or tied), summary.json, tables.md (the report as tables).
 Run from the repo root: python -E -P -X utf8 tools/nb4_dev_report.py   (about 2 min)
 """
 import json
@@ -44,8 +44,7 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
-from heew_io import BN, BN_ROWS, ENTITIES, GRID, YEAR, load_energy   # noqa: E402
-from provenance import valid_raw                                      # noqa: E402
+from heew_io import ENTITIES, YEAR                                     # noqa: E402
 import forecast as fc                                                 # noqa: E402
 import versions as vs                                                 # noqa: E402
 
@@ -57,106 +56,8 @@ PRED_DEEP = REPO / "data" / "interim" / "nb4_dev_deep" / "pred"
 DEEP, DEEP_UNITS, DEEP_SEEDS = ["nhits", "patchtst"], 540, 5            # D49, D50
 TRAIN = (YEAR >= 2014) & (YEAR <= 2016)
 VAL = YEAR == 2017
-SETS = ["E_all", "E_meas", "E_rep", "E_del_cell", "E_del_col"]
-
-
-def row_specs(k: str) -> list:
-    """(set, subset, metric, role) rows per variable (D48; PV labels amended: daytime nMAE is PV's headline)."""
-    if k == "PV":
-        spec = [(st, "daytime", "nMAE", "headline") for st in SETS[:4]]
-        spec += [(st, "all, includes night zeros", "MASE", "secondary") for st in SETS[:4]]
-    else:
-        spec = [(st, "all", "MASE", "headline") for st in SETS[:4]]
-    if k in ("C", "H"):
-        spec += [(st, "truth>0", "MASE", "secondary") for st in ("E_all", "E_meas", "E_rep")]
-    return spec + [("E_del_col", "truth>0", "MASE", "secondary")]             # D48: coverage is the headline
-AGG = {"E": ["Total", "CN01", "CN02", "CN03", "CN04"], "C": ["Total", "CN01", "CN02", "CN03", "CN04"],
-       "H": ["CN03", "Total"], "PV": ["CN03"]}
-RAW, PUB = load_energy("raw"), load_energy("published")
-HR = vs.load_version("flags", "hourly")
-GBC = HR["G"] | HR["B"] | HR["C"]
-pvd = pd.read_csv(REPO / "results" / "nb3_injection" / "pv_daytime.csv")
-DAY = set(zip(pvd.month[pvd.daytime], pvd.hour[pvd.daytime]))
-DAYTIME = np.array([(m, h) in DAY for m, h in zip(GRID.month, GRID.hour)])
-
-
-def eval_sets(k: str, level: str) -> dict:
-    """{name -> row index}, sets {set: (n, 8760) bool}, truth {set: (n, 8760)}, scale (n,), p99 (n,)."""
-    fl = vs.load_version("flags", k)
-    m, M, ex, ni = fl["m"], fl["M"], fl["EX"].astype(bool), fl["NI"]
-    raw_b = RAW[k][BN_ROWS]
-    pub = vs.load_version("V0", k)["value"]
-    r5 = vs.load_version("V2", k)["r5_outlier"]
-    if level == "building":
-        names = list(BN)
-        v = valid_raw(raw_b)
-        pb = pub[vs.N_AGG:]
-        sets = {"E_all": ~np.isnan(pb) & (pb != -1), "E_meas": M, "E_rep": vs.rep_cells(m, r5),
-                "E_del_cell": (m == 4) & v & ~ex[:, None], "E_del_col": (m == 4) & v & ex[:, None]}
-        truth = {"E_all": pb, "E_meas": raw_b, "E_rep": raw_b, "E_del_cell": raw_b, "E_del_col": raw_b}
-        ok_scale, base = M.copy(), raw_b
-        ok_scale[ex] = v[ex]                                   # D47 e: EX columns have no M = 1 cell
-    else:
-        names = AGG[k]
-        idx = [vs.AGGS.index(a) for a in names]
-        v = valid_raw(raw_b)
-        tsum = np.zeros((len(idx), raw_b.shape[1]))
-        for j, a in enumerate(names):
-            rows = vs.aggregate_rows(a, ex)
-            tsum[j] = np.where(v[rows], raw_b[rows], 0.0).sum(0)
-        pa = pub[idx]
-        rep = vs.rep_aggregate_hours(M, vs.rep_cells(m, r5), ni, ex, GBC)[idx]
-        empty = np.zeros_like(rep)
-        sets = {"E_all": ~np.isnan(pa) & (pa != -1), "E_meas": fl["Magg"][idx], "E_rep": rep,
-                "E_del_cell": empty, "E_del_col": empty}
-        truth = {"E_all": pa, "E_meas": tsum, "E_rep": tsum, "E_del_cell": tsum, "E_del_col": tsum}
-        ok_scale, base = fl["Magg"][idx], tsum
-    sc_mean, sc_pairs = fc.weekly_scale_parts(base, ok_scale, TRAIN)
-    status = fc.scale_status(sc_mean, sc_pairs)                                 # D48: zero / no_pairs left out
-    scale = np.where(status == "ok", sc_mean, np.nan)
-    assert level == "aggregate" or not (M[ex] & TRAIN[None, :]).any()
-    with np.errstate(invalid="ignore"):
-        p99 = np.array([np.nanpercentile(np.where(ok_scale[i] & TRAIN, base[i], np.nan), 99)
-                        if (ok_scale[i] & TRAIN).any() else np.nan for i in range(len(names))])
-    p99 = np.where(p99 > 0, p99, np.nan)
-    return dict(row={n: i for i, n in enumerate(names)}, names=names, sets={s: c[:, VAL] for s, c in sets.items()},
-                truth={s: np.asarray(t, float)[:, VAL] for s, t in truth.items()}, scale=scale, p99=p99,
-                status=status, ex=ex if level == "building" else np.zeros(len(names), bool))
-
-
-def per_series(pred, E, rows, k):
-    """{(set, subset, metric, role): (per-series metric (n,), cells (n,), abs-error sum / denominator (n,), cells of
-    the set before the subset (int))}."""
-    out = {}
-    for st, sub, met, role in row_specs(k):
-        den = E["p99"][rows] if met == "nMAE" else E["scale"][rows]
-        tr = E["truth"][st][rows]
-        c = E["sets"][st][rows] & np.isfinite(pred) & np.isfinite(tr) & np.isfinite(den)[:, None]
-        n_set = int(c.sum())
-        if sub == "truth>0":
-            with np.errstate(invalid="ignore"):
-                c &= tr > 0
-        elif sub == "daytime":
-            c &= DAYTIME[VAL][None, :]
-        e = np.where(c, np.abs(np.nan_to_num(pred) - np.nan_to_num(tr)), 0.0)
-        n = c.sum(1)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            out[(st, sub, met, role)] = (np.where(n > 0, e.sum(1) / np.maximum(n, 1) / den, np.nan), n,
-                                         e.sum(1) / den, n_set)
-    return out
-
-
-def summarise(vals, cells, esum, n_set, st, status):
-    ok = np.isfinite(vals)
-    lo, hi = fc.loo_range(vals[ok])
-    nc = int(cells[ok].sum())
-    flag = "scored" if nc else ("no positive cells" if st == "E_del_col" and n_set else "no cells")
-    return dict(status=flag, series=int(ok.sum()), cells=nc,
-                median=float(np.median(vals[ok])) if ok.any() else np.nan,
-                mean=float(vals[ok].mean()) if ok.any() else np.nan, loo_min=lo, loo_max=hi,
-                pooled=float(esum[ok].sum() / nc) if nc else np.nan,
-                series_left_out_scale_zero=int((status == "zero").sum()),
-                series_left_out_no_scale_pair=int((status == "no_pairs").sum()))
+# evaluation sets, rows, per-series metrics, summary: src/nb4_scoring.py (moved there unchanged, 2026-12-12)
+from nb4_scoring import SETS, AGG, row_specs, eval_sets, per_series, summarise, holm   # noqa: E402
 
 
 units = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RUNS.glob("*.json"))]
@@ -263,6 +164,34 @@ PS = pd.DataFrame(rows_ser)
 PS = PS.groupby(["model", "variable", "level", "horizon", "version", "scope", "set", "subset", "metric", "series"]).agg(
     value=("value", "mean"), cells=("cells", "first"), seeds=("seed", "nunique")).reset_index()
 PS.to_csv(DEV / "per_series.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
+# D54: "lowest" or "tied" per headline row. The lowest-median model against the next (second-lowest median): Wilcoxon
+# signed-rank across the row's series on the paired per-series values (LightGBM and deep models: seed means),
+# two-sided (scipy, zero differences dropped), Holm-adjusted within the row family = one table of one fold (level,
+# scope, set, subset, metric; every variable, horizon and version in it). "lowest" if the adjusted p < 0.05 and the
+# median paired difference < 0; otherwise "tied". Rows with <= 5 paired series (every aggregate row) are "not tested".
+from scipy import stats as _st   # noqa: E402
+_lt = []
+for r in LW.itertuples():
+    sub_, met_ = next((s2, m2) for s2t, s2, m2, ro in row_specs(r.variable) if s2t == r.set and ro == "headline")
+    q = PS[(PS.level == r.level) & (PS.scope == r.scope) & (PS.set == r.set) & (PS.subset == sub_)
+           & (PS.metric == met_) & (PS.variable == r.variable) & (PS.horizon == r.horizon) & (PS.version == r.version)]
+    a = q[q.model == r.lowest].set_index("series").value
+    b = q[q.model == r.second].set_index("series").value
+    d = (a - b).dropna()
+    row = dict(fold="dev", level=r.level, scope=r.scope, set=r.set, subset=sub_, metric=met_, variable=r.variable,
+               horizon=r.horizon, version=r.version, lowest=r.lowest, next=r.second, series_paired=len(d),
+               median_diff=float(d.median()) if len(d) else np.nan, lowest_better_series=int((d < 0).sum()),
+               W=np.nan, p=np.nan, family=f"dev | {r.level} | {r.scope} | {r.set} | {sub_} | {met_}")
+    if len(d) > 5 and (d != 0).any():
+        w_ = _st.wilcoxon(d.values, alternative="two-sided")
+        row.update(W=float(w_.statistic), p=float(w_.pvalue))
+    _lt.append(row)
+LT = pd.DataFrame(_lt)
+LT["family_size"] = LT.groupby("family").p.transform(lambda s: int(s.notna().sum()))
+LT["p_holm"] = LT.groupby("family").p.transform(lambda s: pd.Series(holm(s.values), index=s.index))
+LT["label"] = np.where(LT.series_paired <= 5, "not tested",
+                       np.where((LT.p_holm < 0.05) & (LT.median_diff < 0), "lowest", "tied"))
+LT.to_csv(DEV / "lowest_test.csv", index=False)
 
 sel_rows, rt_rows = [], []
 for u in units:
@@ -458,6 +387,8 @@ summary = dict(tool="tools/nb4_dev_report.py", label="2017 = selection year, not
                                on=["variable", "level", "series"]).shape[0])),
                series_left_out=LO.to_dict("records"),
                E_del_col_coverage=COV.to_dict("records"))
+summary["lowest_or_tied_D54"] = [dict(level=lv, set=st, label=lb, rows=int(n)) for (lv, st, lb), n in
+                                LT.groupby(["level", "set", "label"]).size().items()]
 (DEV / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
 
 # tables.md: the report as markdown tables; every number is from the frames written above.
@@ -514,6 +445,21 @@ for (lv, sc, st), g in LW.groupby(["level", "scope", "set"]):
     cnt = "; ".join(f"{SHOW.get(m, m)} {n}" for m, n in g.lowest.value_counts().items())
     md.append(f"| {lv} | {sc} | {st} | {len(g)} | {cnt} | {int(g.deep_in_row.sum())} | "
               f"{int(g.lowest.isin(DEEP).sum())} |")
+md.append("")
+md.extend(["## Lowest or tied (D54; lowest_test.csv)", "",
+           "The lowest-median model against the next: Wilcoxon signed-rank across series (two-sided), Holm within the "
+           "family (one table: level, scope, set, subset, metric), p < 0.05 and a negative median difference = "
+           "\"lowest\"; otherwise \"tied\"; <= 5 series (all aggregate rows) = \"not tested\" (ranking only).", "",
+           "| level | scope | set | rows | lowest | tied | not tested |", "|---|---|---|---|---|---|---|"])
+for (lv, sc, st), g in LT.groupby(["level", "scope", "set"]):
+    md.append(f"| {lv} | {sc} | {st} | {len(g)} | {int((g.label == 'lowest').sum())} | "
+              f"{int((g.label == 'tied').sum())} | {int((g.label == 'not tested').sum())} |")
+md.extend(["", "| variable | horizon | set | version | lowest median | next | series | median difference | p (Holm) "
+           "| label |", "|---|---|---|---|---|---|---|---|---|---|"])
+for r in LT[(LT.level == "building") & LT.set.isin(["E_meas", "E_all"])].assign(
+        _v=lambda d: d.variable.map(VARS_.index)).sort_values(["_v", "horizon", "set", "version"]).itertuples():
+    md.append(f"| {r.variable} | {r.horizon} | {r.set} | {r.version} | {SHOW.get(r.lowest, r.lowest)} | "
+              f"{SHOW.get(r.next, r.next)} | {r.series_paired} | {r.median_diff:.4f} | {_f(r.p_holm, 4)} | {r.label} |")
 md.append("")
 score_table("Secondary rows (Heat and Cooling truth > 0; PV MASE on all cells, includes night zeros)",
             (S.role == "secondary") & (S.set != "E_del_col") & (S.status == "scored"))

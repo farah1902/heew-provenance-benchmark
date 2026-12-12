@@ -878,6 +878,7 @@ in `results/audit/` (see the research log, 2026-12-04).
 - **Update (F38, 2026-12-12):** with N-HiTS and PatchTST joined (Electricity and Cooling only, budget-capped),
   LightGBM has the lowest median in 42 of the 48 building rows of E^meas and E^all; N-HiTS is lowest in the 6 Cooling
   h = 1 rows, by 0.0003–0.0047.
+- **Update (2026-12-12, D52; F39):** the Ridge rows above use the D38 grid (1e-3 … 1e3). With the D52 grid (1e-5 … 1e5) Ridge is at an edge in 8 of 48 units (all at 1e-5, where the search score is flat), its headline medians moved by at most 13.2 % (building E^meas by at most 0.008), and the lowest model is unchanged in every headline row; current numbers in `results_summary.md`. Ridge development runtime: 1.14 h (rerun alongside the D51 fold run).
 
 ### F37 — N-HiTS and PatchTST on a Colab T4 (D45 timing check): a fit takes 1–12 min at 1,000 steps; NB4's deep-model grid projects to 48.3 GPU-hours for the development fold and 36.4 for the test folds, PatchTST 73 % of it; both models learn, and the validation loss is still falling at 1,000 steps in 6 of 8 runs — *solid* (measured times, one session, one GPU); *provisional* (projection: two points per model × horizon, one configuration, fixed steps; scores: seed 0, no search, the selection year)
 - **Source:** `results/nb4_forecast/deep_timing/` (8 run JSONs, `summary.json`, `timing_fits.csv`, `projection.csv`,
@@ -946,4 +947,25 @@ in `results/audit/` (see the research log, 2026-12-04).
   are a tie between N-HiTS and LightGBM at the seed precision; (c) N-HiTS Cooling day-ahead has a larger V1/V2 − V0 gap
   than LightGBM; (d) PatchTST's selection was configuration 0 everywhere; (e) no test fold has been run for any model
   (D08).
+- **Update (2026-12-12, D52, D54; F39):** the Ridge numbers here are unchanged in the rows cited or moved within the quoted ranges (aggregate h = 1 Ridge and LightGBM 0.3795–0.4052); the lowest model is unchanged in every row. Under D54, the Cooling h = 1 building rows are "tied" (Holm-adjusted p 0.43–0.92) and the aggregate rows "not tested"; open point (b) is settled as a tie.
 
+### F39 — NB4 development fold: with the widened Ridge grid (D52), 8 of 48 Ridge selections are at an edge, all at the flat lower end; under D54, LightGBM is "lowest" in 42 building rows and every other tested row is "tied", Cooling h = 1 included — *solid* (counts, checks); *provisional* (scores: one year, the selection year, not out-of-sample)
+- **Source:** `results/nb4_forecast/dev/` regenerated 2026-12-12 (`tools/nb4_dev_report.py`; `selected.csv`,
+  `scores.csv`, `lowest_median.csv`, `lowest_test.csv`); Ridge `runs/ridge_*.json` (D52 rerun); numbers in
+  `docs/results_summary.md` ("Ridge α grid widened (D52) and "lowest" or "tied" (D54)").
+- **Check:** the scoring refactor (`src/nb4_scoring.py`) gives the same outputs as the previous report code on the same
+  inputs (exact frame equality for 8 tables).
+- **Ridge grid (D52):** at an edge in 8 of 48 units (D38 grid: 20 of 48), all at α = 1e-5 and all h = 1 (Cooling,
+  Heat, PV aggregates; PV buildings). There the search score at 1e-5 and at the next grid value differs by < 5e-9
+  (relative): the penalty no longer acts, so these edges are a plateau, not a missed optimum. No unit is at the upper
+  edge (the 11 at α = 1,000 before now select 784.8 or 29,763.5). Ridge medians moved by at most 13.2 %; the lowest
+  model is unchanged in all 192 headline rows. The 8 lower-edge units point to h = 1 Ridge needing no shrinkage on
+  those series, rather than to a grid that is too narrow.
+- **Lowest or tied (D54):** buildings, E^meas and E^all: LightGBM "lowest" in 21 of 24 rows each; the other 3 (Cooling
+  h = 1, N-HiTS against LightGBM, 83 series) are "tied" (Holm-adjusted p 0.43–0.92). E^rep buildings (7–13 series):
+  "tied" in all 18 tested rows. Aggregates (≤ 5 series) and PV E^rep (3 series): "not tested". No row has a deep model
+  or Ridge as "lowest".
+- **Choices for the author's review (D54 implementation):** two-sided test; "next" = the second-lowest median; family =
+  one table of one fold; a row whose lowest-median model has a positive median paired difference is "tied" (happens in
+  E^rep rows).
+- **Not done:** Ridge test folds (wait for the author, D52); deep budget check (D55, the author's Colab run).
